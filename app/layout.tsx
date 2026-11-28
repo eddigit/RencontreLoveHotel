@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://rencontrelovehotel.com'),
   referrer: 'origin',
   applicationName: 'Joug Rencontre',
-  appleWebApp: { capable: true, title: 'Joug', statusBarStyle: 'black', startupImage: iphoneStartupImages },
+  appleWebApp: { capable: true, title: 'Joug', statusBarStyle: 'black-translucent', startupImage: iphoneStartupImages },
   icons: { icon: '/favicon.ico', apple: [{ url: '/icons/joug-180.png', sizes: '180x180', type: 'image/png' }] },
   title: 'Joug',
   description:
@@ -28,6 +28,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  viewportFit: 'cover',
   themeColor: '#0d0e11'
 }
 

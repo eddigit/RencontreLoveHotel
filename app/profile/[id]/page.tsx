@@ -111,20 +111,24 @@ export default async function ProfilePage ({
           {canShowActions && <ProfileVisitTracker profileUserId={String(profile.user_id)} />}
         </div>
         <header className='-mx-3 overflow-hidden bg-[#141519] sm:mx-0 sm:rounded-2xl'>
+          <div aria-hidden='true' className='relative h-40 overflow-hidden bg-[#16181d] sm:hidden'>
+            <div className='absolute inset-0 scale-125 bg-cover bg-[center_30%] blur-2xl saturate-[.7]' style={{ backgroundImage: `url(${JSON.stringify(avatar)})` }} />
+            <div className='absolute inset-0 bg-gradient-to-t from-[#141519] to-transparent' />
+          </div>
           <div aria-hidden='true' className='hidden sm:block bg-[#16181d] bg-cover bg-[center_48%] saturate-[.35] sm:h-36' style={{backgroundImage: "var(--joug-graphite-light), linear-gradient(0deg, #141519, #12131870 75%), url('/guide-love-rooms.webp')"}} />
           <div className='relative grid sm:-mt-8 sm:flex sm:flex-wrap sm:items-end gap-x-5 gap-y-4 pb-5 sm:px-6'>
             <div className='flex w-full min-w-0 flex-col gap-4 sm:w-auto sm:flex-1 sm:flex-row sm:items-end sm:gap-5'>
-              <div className='relative aspect-[3/4] max-h-[68svh] w-full shrink-0 bg-[#111214] sm:aspect-square sm:max-h-none sm:w-32 sm:rounded-full sm:ring-4 sm:ring-[#141519]'>
+              <div className='relative mx-auto -mt-16 size-32 shrink-0 rounded-full bg-[#111214] ring-4 ring-[#141519] sm:mx-0 sm:mt-0'>
                 {avatar.startsWith('http') ? (
-                  <img data-member-photo src={avatar} alt={displayMemberName(profile.name)} className='h-full w-full object-cover object-[center_35%] sm:rounded-full' />
+                  <img data-member-photo src={avatar} alt={displayMemberName(profile.name)} className='h-full w-full rounded-full object-cover object-[center_35%]' />
                 ) : (
                   <Image
                     data-member-photo
                     src={avatar}
                     alt={displayMemberName(profile.name)}
                     fill
-                    className='object-cover object-[center_35%] sm:rounded-full'
-                    sizes='(min-width: 640px) 128px, 100vw'
+                    className='rounded-full object-cover object-[center_35%]'
+                    sizes='128px'
                     priority
                   />
                 )}
@@ -132,9 +136,9 @@ export default async function ProfilePage ({
                   <PresenceDot className='bottom-[8%] right-[8%]' />
                 )}
               </div>
-              <div className='min-w-0 px-4 sm:flex-1 sm:px-0'>
-                <h1 className='flex min-w-0 whitespace-nowrap text-xl font-bold tracking-tight sm:text-3xl'><span className='truncate' title={displayMemberName(profile.name)}>{displayMemberName(profile.name)}</span>{profile.age ? <span className='shrink-0'>{`, ${profile.age}`}</span> : null}</h1>
-                <div className='mt-2 flex flex-wrap gap-2'>
+              <div className='min-w-0 px-4 text-center sm:flex-1 sm:px-0 sm:text-left'>
+                <h1 className='flex min-w-0 justify-center whitespace-nowrap text-2xl font-bold tracking-tight sm:justify-start sm:text-3xl'><span className='truncate' title={displayMemberName(profile.name)}>{displayMemberName(profile.name)}</span>{profile.age ? <span className='shrink-0'>{`, ${profile.age}`}</span> : null}</h1>
+                <div className='mt-2 flex flex-wrap justify-center gap-2 sm:justify-start'>
                   <span className='self-center text-sm text-stone-300'>{directoryProfileTypeLabel(profile)}</span>
                   {photoVerified && <VerifiedProfileBadge />}
                   {profile.location && <Badge className='rounded-full border border-[#d6bc87]/45 bg-graphite px-3 py-1.5 text-[#ecebe7]'>

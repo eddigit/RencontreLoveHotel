@@ -285,6 +285,7 @@ html:is(.ivoire, .blanc) .from-\[\#0d0e13\] { --tw-gradient-from: rgb(var(--jt-g
 html:is(.ivoire, .blanc) .from-\[\#0d0e13\]\/90 { --tw-gradient-from: rgb(var(--jt-ground) / 0.9) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#121318\]\/65 { --tw-gradient-from: rgb(var(--jt-ground) / 0.65) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#141416\]\/80 { --tw-gradient-from: rgb(var(--jt-surface) / 0.8) var(--tw-gradient-from-position) }
+html:is(.ivoire, .blanc) .from-\[\#141519\] { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#1a0d2e\] { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#1c1d20\] { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#292d36\] { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
@@ -352,6 +353,7 @@ html:is(.ivoire, .blanc) .placeholder\:text-white\/35::placeholder { color: rgb(
 html:is(.ivoire, .blanc) .placeholder\:text-white\/40::placeholder { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .placeholder\:text-white\/60::placeholder { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .placeholder\:text-zinc-500::placeholder { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .ring-\[\#141519\] { --tw-ring-color: rgb(var(--jt-line)) }
 html:is(.ivoire, .blanc) .ring-\[\#aaa69e\]\/30 { --tw-ring-color: rgb(var(--jt-ink) / 0.3) }
 html:is(.ivoire, .blanc) .ring-\[\#d6bc87\] { --tw-ring-color: rgb(var(--jt-goldline)) }
 html:is(.ivoire, .blanc) .ring-\[\#d6bc87\]\/35 { --tw-ring-color: rgb(var(--jt-goldline) / 0.35) }
@@ -515,9 +517,6 @@ html:is(.ivoire, .blanc) .via-\[\#0a0f15\]\/40 { --tw-gradient-stops: var(--tw-g
 html:is(.ivoire, .blanc) .via-\[\#0d0e13\]\/20 { --tw-gradient-stops: var(--tw-gradient-from), rgb(var(--jt-ground) / 0.2) var(--tw-gradient-via-position), var(--tw-gradient-to) }
 html:is(.ivoire, .blanc) .via-\[\#1c1d20\] { --tw-gradient-stops: var(--tw-gradient-from), rgb(var(--jt-surface)) var(--tw-gradient-via-position), var(--tw-gradient-to) }
 html:is(.ivoire, .blanc) .via-graphite { --tw-gradient-stops: var(--tw-gradient-from), rgb(var(--jt-surface)) var(--tw-gradient-via-position), var(--tw-gradient-to) }
-@media (min-width: 640px) {
-  html:is(.ivoire, .blanc) .sm\:ring-\[\#141519\] { --tw-ring-color: rgb(var(--jt-line)) }
-}
 @media (min-width: 768px) {
   html:is(.ivoire, .blanc) .md\:to-\[\#0d0e11\] { --tw-gradient-to: rgb(var(--jt-ground)) var(--tw-gradient-to-position) }
   html:is(.ivoire, .blanc) .md\:to-\[\#121318\]\/35 { --tw-gradient-to: rgb(var(--jt-ground) / 0.35) var(--tw-gradient-to-position) }

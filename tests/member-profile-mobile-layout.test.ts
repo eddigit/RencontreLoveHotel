@@ -5,7 +5,7 @@ describe('member profile mobile layout', () => {
   it('keeps identity and contact action independent on narrow screens', () => {
     const page = readFileSync('app/profile/[id]/page.tsx', 'utf8')
 
-    expect(page).toContain('flex min-w-0 whitespace-nowrap text-xl')
+    expect(page).toContain('flex min-w-0 justify-center whitespace-nowrap text-2xl')
     expect(page).toContain("<span className='shrink-0'>")
     expect(page).toContain('min-h-11 flex-1 items-center')
     expect(page).toContain('sm:w-auto')

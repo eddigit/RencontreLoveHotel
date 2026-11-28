@@ -21,7 +21,8 @@ describe('installed application', () => {
     }
     const layout = readFileSync('app/layout.tsx', 'utf8')
     expect(layout).toContain('startupImage: iphoneStartupImages')
-    expect(layout).toContain("statusBarStyle: 'black'")
+    expect(layout).toContain("statusBarStyle: 'black-translucent'")
+    expect(layout).toContain("viewportFit: 'cover'")
   })
 
   it('gives members a phone tab bar and an install invitation, away from conversations and administration', () => {
