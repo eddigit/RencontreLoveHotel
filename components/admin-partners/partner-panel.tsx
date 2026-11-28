@@ -2,7 +2,7 @@
 
 import type React from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Mail, Plus, Save, Trash2, X } from 'lucide-react'
+import { ExternalLink, Mail, Plus, Save, Trash2, Wand2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   addPartnerInteraction,
@@ -14,6 +14,7 @@ import {
   sendPartnerEmail,
   updatePartner,
   updatePartnerOffer,
+  updatePartnerShowcase,
   upsertPartnerVenue,
   type PartnerDetail,
   type PartnerMailStatus
@@ -40,13 +41,22 @@ import {
   PARTNER_VENUE_TYPES,
   VENUE_STATUS_LABELS,
   VENUE_TYPE_LABELS,
+  PARTNER_FEATURED_RANK_MAX,
+  PARTNER_SHOWCASE_PATH,
+  PARTNER_SLUG_MAX,
+  isOfferVisibleToMembers,
+  isValidPartnerSlug,
   optOutFooterText,
+  parisDate,
+  safePhotoUrl,
+  slugifyPartnerName,
   partnerTemplateValues,
   renderPartnerTemplate,
   type PartnerEmailTemplate,
   type PartnerOffer,
   type PartnerStatus
 } from '@/lib/partners'
+import { PartnerCard } from '@/components/partner-showcase/partner-cards'
 import { Feedback, Field, cardClass, controlClass, formValues, formatDate, formatDateTime, textareaClass, type FeedbackMessage } from './partner-fields'
 
 const FAILURE = 'L’opération n’a pas abouti. Réessayez dans un instant.'
@@ -116,6 +126,7 @@ export function PartnerPanel ({ partnerId, templates, mailStatus, onChanged, onD
       </div>
       <PartnerInfoForm key={`info-${version}`} detail={detail} onSaved={refreshAll} onDeleted={onDeleted} />
       <VenueForm key={`venue-${version}`} detail={detail} onSaved={reload} />
+      <ShowcaseForm key={`showcase-${version}`} detail={detail} onSaved={reload} />
       <InteractionsSection key={`interactions-${version}`} detail={detail} onSaved={refreshAll} />
       <OffersSection key={`offers-${version}`} detail={detail} onSaved={reload} />
       <EmailSection detail={detail} templates={templates} mailStatus={mailStatus} onSent={refreshAll} />
@@ -367,6 +378,101 @@ function VenueForm ({ detail, onSaved }: { detail: PartnerDetail; onSaved: () =>
       </div>
       <Feedback message={message} />
       <Button type='submit' disabled={busy} className='min-h-11'><Save aria-hidden='true' />Enregistrer le lieu</Button>
+    </form>
+  )
+}
+
+/** « Vitrine membres »: what signed-in members see on /partenaires. */
+function ShowcaseForm ({ detail, onSaved }: { detail: PartnerDetail; onSaved: () => void }) {
+  const p = detail.partner
+  const saved = detail.showcase
+  const [message, setMessage] = useState<FeedbackMessage>(null)
+  const [busy, setBusy] = useState(false)
+  const [featured, setFeatured] = useState(saved.featured)
+  const [slug, setSlug] = useState(saved.publicSlug ?? slugifyPartnerName(p.venueName))
+  const [headline, setHeadline] = useState(saved.headline ?? '')
+  const [cover, setCover] = useState(saved.coverPhotoUrl ?? '')
+
+  const published = detail.venue?.status === 'published'
+  const today = parisDate()
+  const visibleOffers = detail.offers.filter(offer => isOfferVisibleToMembers(offer, today))
+  const slugOk = isValidPartnerSlug(slug)
+  const savedSlug = saved.publicSlug
+  const visible = published && Boolean(savedSlug)
+
+  async function save (event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      const result = await updatePartnerShowcase(p.id, formValues(event.currentTarget))
+      if (result.ok) { setMessage({ kind: 'success', text: 'Vitrine enregistrée.' }); onSaved() } else setMessage({ kind: 'error', text: result.error })
+    } catch { setMessage({ kind: 'error', text: FAILURE }) } finally { setBusy(false) }
+  }
+
+  const preview = {
+    slug: slugOk ? slug : 'apercu',
+    name: p.venueName,
+    category: p.category || VENUE_TYPE_LABELS[p.venueType],
+    headline: headline.trim() || null,
+    coverPhotoUrl: safePhotoUrl(cover) ?? (detail.venue?.photoUrls ?? []).map(safePhotoUrl).find(Boolean) ?? null,
+    arrondissement: p.arrondissement,
+    city: p.city,
+    featured,
+    dealTitle: visibleOffers[0]?.title ?? null
+  }
+
+  return (
+    <form onSubmit={save} className={`${cardClass} space-y-4`} aria-labelledby='partner-showcase-heading'>
+      <h4 id='partner-showcase-heading' className='text-lg font-bold text-[#d6bc87]'>Vitrine membres</h4>
+      <p className='text-sm text-white/70'>
+        Ce que les membres connectés voient sur la page « Nos partenaires ». Le lieu n’y apparaît qu’une fois sa présentation
+        publiée et son adresse publique enregistrée ; seules les offres actives et en cours de validité sont montrées.
+      </p>
+      <div className='grid gap-3 sm:grid-cols-2'>
+        <label className='flex min-h-11 items-center gap-3 text-sm font-semibold'>
+          <input type='checkbox' name='featured' checked={featured} onChange={event => setFeatured(event.target.checked)} className='h-5 w-5 accent-[#d6bc87]' />
+          À la une
+        </label>
+        <Field label='Rang à la une' hint={`1 en premier, jusqu’à ${PARTNER_FEATURED_RANK_MAX}.`}>
+          <input name='featuredRank' type='number' min={1} max={PARTNER_FEATURED_RANK_MAX} step={1} disabled={!featured}
+            defaultValue={saved.featuredRank ?? ''} className={controlClass} /></Field>
+        <Field label='Adresse publique' hint={`${PARTNER_SHOWCASE_PATH}/${slug || '…'} — minuscules sans accent, chiffres et tirets.`}>
+          <span className='flex gap-2'>
+            <input name='publicSlug' maxLength={PARTNER_SLUG_MAX} value={slug} onChange={event => setSlug(event.target.value.toLowerCase())}
+              aria-invalid={slug !== '' && !slugOk} className={controlClass} />
+            <Button type='button' variant='ghost' className='min-h-11 shrink-0' onClick={() => setSlug(slugifyPartnerName(p.venueName))}
+              aria-label='Proposer une adresse à partir du nom'><Wand2 aria-hidden='true' /></Button>
+          </span></Field>
+        <Field label='Accroche' hint='Une ligne, 160 caractères au plus.'>
+          <input name='headline' maxLength={160} value={headline} onChange={event => setHeadline(event.target.value)} className={controlClass} /></Field>
+        <Field label='Photo de couverture' hint='Adresse https. Sans couverture, la première photo du lieu est utilisée.' className='sm:col-span-2'>
+          <input name='coverPhotoUrl' type='url' maxLength={500} value={cover} onChange={event => setCover(event.target.value)} className={controlClass} /></Field>
+      </div>
+
+      <div className='space-y-2 rounded-xl border border-white/10 bg-black/20 p-3 text-sm' aria-label='État de la vitrine'>
+        <p>{visible ? 'Visible par les membres.' : 'Non visible par les membres pour l’instant.'}</p>
+        {!published && <p className='text-amber-100'>La présentation du lieu est en brouillon : publiez-la pour l’afficher.</p>}
+        {!savedSlug && <p className='text-amber-100'>Enregistrez une adresse publique pour créer la fiche membre.</p>}
+        <p className='text-white/70'>
+          {visibleOffers.length === 0
+            ? 'Aucune offre active et en cours de validité : la fiche n’affichera pas d’avantage.'
+            : `${visibleOffers.length} offre${visibleOffers.length > 1 ? 's' : ''} visible${visibleOffers.length > 1 ? 's' : ''} aujourd’hui.`}
+        </p>
+        {savedSlug && <a href={`${PARTNER_SHOWCASE_PATH}/${savedSlug}`} target='_blank' rel='noopener noreferrer'
+          className='inline-flex min-h-11 items-center gap-2 font-semibold text-[#d6bc87] underline-offset-4 hover:underline'>
+          Ouvrir la fiche membre <ExternalLink className='h-4 w-4' aria-hidden='true' /><span className='sr-only'>(nouvel onglet)</span>
+        </a>}
+      </div>
+
+      <div className='max-w-sm' aria-label='Aperçu de la carte membre'>
+        <p className='mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-white/55'>Aperçu</p>
+        <div inert>
+          <PartnerCard card={preview} prominent={featured} />
+        </div>
+      </div>
+
+      <Feedback message={message} />
+      <Button type='submit' disabled={busy} className='min-h-11'><Save aria-hidden='true' />Enregistrer la vitrine</Button>
     </form>
   )
 }

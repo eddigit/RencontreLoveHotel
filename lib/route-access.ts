@@ -53,6 +53,7 @@ const protectedPagePrefixes = [
   '/moderation',
   '/notifications',
   '/onboarding',
+  '/partenaires',
   '/profile',
   '/unsubscribe'
 ]
@@ -89,6 +90,9 @@ export function isAdminPath(pathname: string) {
 
 export function isProtectedPagePath(pathname: string) {
   const normalized = normalizePath(pathname)
+  // An exact public page wins over a protected prefix: /partenaires is for
+  // members, but /partenaires/ne-plus-contacter (the e-mail opt-out link) is not.
+  if (exactPublicPaths.has(normalized)) return false
   return protectedPagePrefixes.some(prefix => matchesPrefix(normalized, prefix))
 }
 

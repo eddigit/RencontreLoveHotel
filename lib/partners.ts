@@ -550,6 +550,121 @@ export function validateOfferInput (raw: Record<string, unknown>): Validation<Pa
   }
 }
 
+// ---------------------------------------------------------------------------
+// Vitrine membres (« Nos partenaires »)
+
+export const PARTNER_SHOWCASE_PATH = '/partenaires'
+/** Static pages under /partenaires that a slug must never shadow. */
+export const RESERVED_PARTNER_SLUGS: readonly string[] = ['ne-plus-contacter']
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+/** A record id is never a public address: /partenaires/<uuid> stays a 404. */
+const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+export const PARTNER_SLUG_MAX = 80
+export const PARTNER_FEATURED_RANK_MAX = 99
+
+export type PartnerShowcaseSettings = {
+  featured: boolean
+  featuredRank: number | null
+  publicSlug: string | null
+  headline: string | null
+  coverPhotoUrl: string | null
+}
+
+/** Lowercase ASCII words joined by hyphens: « Love Hôtel Châtelet » → love-hotel-chatelet. */
+export function slugifyPartnerName (name: string): string {
+  return normalizeLabel(name).split(' ').filter(Boolean).join('-').slice(0, PARTNER_SLUG_MAX).replace(/-+$/, '')
+}
+
+export function isValidPartnerSlug (value: unknown): value is string {
+  return typeof value === 'string' &&
+    value.length >= 2 && value.length <= PARTNER_SLUG_MAX &&
+    SLUG_PATTERN.test(value) &&
+    !UUID_LIKE.test(value) &&
+    !RESERVED_PARTNER_SLUGS.includes(value)
+}
+
+/** The https URL, or null: anything else (http, javascript:, relative…) is not shown. */
+export function safePhotoUrl (value: unknown): string | null {
+  if (typeof value !== 'string' || !value.trim()) return null
+  try {
+    const url = new URL(value.trim())
+    return url.protocol === 'https:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+/** http(s) links only, for « Réserver / contacter ». */
+export function safeExternalUrl (value: unknown): string | null {
+  if (typeof value !== 'string' || !value.trim()) return null
+  try {
+    const url = new URL(value.trim())
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+export function validateShowcaseInput (raw: Record<string, unknown>): Validation<PartnerShowcaseSettings> {
+  const featured = bool(raw.featured)
+  const rankText = String(raw.featuredRank ?? '').trim()
+  let featuredRank: number | null = null
+  if (rankText) {
+    const rank = Number(rankText)
+    if (!Number.isInteger(rank) || rank < 1 || rank > PARTNER_FEATURED_RANK_MAX) {
+      return { ok: false, error: `Le rang est un nombre entier de 1 à ${PARTNER_FEATURED_RANK_MAX}.` }
+    }
+    featuredRank = rank
+  }
+  const slugText = String(raw.publicSlug ?? '').trim().toLowerCase()
+  if (slugText && !isValidPartnerSlug(slugText)) {
+    return {
+      ok: false,
+      error: RESERVED_PARTNER_SLUGS.includes(slugText)
+        ? 'Cette adresse publique est réservée.'
+        : 'Adresse publique : lettres minuscules sans accent, chiffres et tirets (2 à 80 caractères).'
+    }
+  }
+  // Same rule as the venue photos (validateVenueInput): an absolute https URL.
+  const coverText = oneLine(raw.coverPhotoUrl, 500)
+  let coverPhotoUrl: string | null = null
+  if (coverText) {
+    let url: URL
+    try { url = new URL(coverText) } catch { return { ok: false, error: 'Adresse de la photo de couverture invalide.' } }
+    if (url.protocol !== 'https:') return { ok: false, error: 'Les photos doivent être servies en https.' }
+    coverPhotoUrl = url.toString()
+  }
+  if (featured && !slugText) {
+    return { ok: false, error: 'Donnez une adresse publique au partenaire avant de le mettre à la une.' }
+  }
+  return {
+    ok: true,
+    value: {
+      featured,
+      featuredRank: featured ? featuredRank : null,
+      publicSlug: slugText || null,
+      headline: oneLine(raw.headline, 160),
+      coverPhotoUrl
+    }
+  }
+}
+
+/** Same rule as the member pages' SQL: active, and today (Paris) within the optional bounds. */
+export function isOfferVisibleToMembers (
+  offer: Pick<PartnerOffer, 'status' | 'validFrom' | 'validUntil'>,
+  parisToday: string
+): boolean {
+  if (offer.status !== 'active') return false
+  if (offer.validFrom && offer.validFrom > parisToday) return false
+  if (offer.validUntil && offer.validUntil < parisToday) return false
+  return true
+}
+
+/** `YYYY-MM-DD` for today in Paris. */
+export function parisDate (now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+}
+
 export function validateTemplateInput (raw: Record<string, unknown>): Validation<{ name: string; subject: string; body: string }> {
   const name = oneLine(raw.name, 120)
   const subject = oneLine(raw.subject, 200)

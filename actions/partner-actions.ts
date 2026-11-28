@@ -30,6 +30,7 @@ import {
   validateInteractionInput,
   validateOfferInput,
   validatePartnerInput,
+  validateShowcaseInput,
   validateTemplateInput,
   validateVenueInput,
   type Partner,
@@ -43,6 +44,7 @@ import {
   type PartnerInteraction,
   type PartnerOffer,
   type PartnerPossibleOffer,
+  type PartnerShowcaseSettings,
   type PartnerStatus,
   type PartnerVenue,
   type PartnerVenueType
@@ -56,6 +58,8 @@ export type PartnerDetail = {
   offers: PartnerOffer[]
   emails: PartnerEmailLogEntry[]
   interactions: PartnerInteraction[]
+  /** « Vitrine membres »: what the member pages use, edited apart from the prospecting file. */
+  showcase: PartnerShowcaseSettings
 }
 
 export type PartnerOverview = {
@@ -346,7 +350,7 @@ export async function getPartnerDetail (partnerId: string): Promise<PartnerDetai
   await requireAdmin()
   if (!UUID.test(String(partnerId))) return null
   const [partnerRows, venueRows, offerRows, logRows, interactionRows] = await Promise.all([
-    sql.query<any[]>(`SELECT ${PARTNER_COLUMNS} FROM partners p WHERE p.id = $1`, [partnerId]),
+    sql.query<any[]>(`SELECT ${PARTNER_COLUMNS}, ${SHOWCASE_PARTNER_COLUMNS} FROM partners p WHERE p.id = $1`, [partnerId]),
     sql.query<any[]>('SELECT * FROM partner_venues WHERE partner_id = $1', [partnerId]),
     sql.query<any[]>(`
       SELECT id, partner_id, title, description, promo_code, status, updated_at,
@@ -368,7 +372,8 @@ export async function getPartnerDetail (partnerId: string): Promise<PartnerDetai
     venue: venueRows[0] ? mapVenue(venueRows[0]) : null,
     offers: offerRows.map(mapOffer),
     emails: logRows.map(mapLog),
-    interactions: interactionRows.map(mapInteraction)
+    interactions: interactionRows.map(mapInteraction),
+    showcase: mapShowcase(partnerRows[0], venueRows[0])
   }
 }
 
@@ -583,6 +588,54 @@ export async function upsertPartnerVenue (partnerId: string, raw: Record<string,
   `, [partnerId, v.description, v.address, v.openingHours, v.ambiance, v.photoUrls, v.status])
   if (!rows[0]) return { ok: false, error: 'Partenaire introuvable.' }
   return { ok: true, value: mapVenue(rows[0]) }
+}
+
+// ---------------------------------------------------------------------------
+// « Vitrine membres »: featured flag, rank, public slug, headline, cover photo.
+// Written apart from the prospecting file so it never touches status, owner or
+// any prospecting column; the venue's own « published » status stays the gate.
+
+const SHOWCASE_PARTNER_COLUMNS = 'p.featured, p.featured_rank, p.public_slug'
+const DUPLICATE_SLUG = 'Cette adresse publique est déjà utilisée par un autre partenaire.'
+
+function mapShowcase (partnerRow: any, venueRow: any): PartnerShowcaseSettings {
+  return {
+    featured: partnerRow?.featured === true,
+    featuredRank: num(partnerRow?.featured_rank),
+    publicSlug: str(partnerRow?.public_slug),
+    headline: str(venueRow?.headline),
+    coverPhotoUrl: str(venueRow?.cover_photo_url)
+  }
+}
+
+export async function updatePartnerShowcase (partnerId: string, raw: Record<string, unknown>): Promise<PartnerActionResult<PartnerShowcaseSettings>> {
+  await requireAdmin()
+  if (!UUID.test(String(partnerId))) return { ok: false, error: 'Partenaire introuvable.' }
+  const parsed = validateShowcaseInput(raw)
+  if (!parsed.ok) return parsed
+  const v = parsed.value
+  let partnerRows: any[]
+  try {
+    partnerRows = await sql.query<any[]>(`
+      UPDATE partners
+      SET featured = $2, featured_rank = $3, public_slug = $4, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $1
+      RETURNING featured, featured_rank, public_slug
+    `, [partnerId, v.featured, v.featuredRank, v.publicSlug])
+  } catch (error) {
+    if (isUniqueViolation(error)) return { ok: false, error: DUPLICATE_SLUG }
+    throw error
+  }
+  if (!partnerRows[0]) return { ok: false, error: 'Partenaire introuvable.' }
+  // The venue row is created as a draft when missing; its status is never changed here.
+  const venueRows = await sql.query<any[]>(`
+    INSERT INTO partner_venues (partner_id, headline, cover_photo_url)
+    VALUES ($1, $2, $3)
+    ON CONFLICT (partner_id) DO UPDATE
+    SET headline = EXCLUDED.headline, cover_photo_url = EXCLUDED.cover_photo_url, updated_at = CURRENT_TIMESTAMP
+    RETURNING headline, cover_photo_url
+  `, [partnerId, v.headline, v.coverPhotoUrl])
+  return { ok: true, value: mapShowcase(partnerRows[0], venueRows[0]) }
 }
 
 const OFFER_RETURNING = `RETURNING id, partner_id, title, description, promo_code, status, updated_at,

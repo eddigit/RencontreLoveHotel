@@ -9,6 +9,7 @@ import { usePathname } from 'next/navigation'
 import {
   CalendarDays,
   Bug,
+  Gem,
   MapPin,
   Heart,
   Home,
@@ -49,6 +50,7 @@ const memberNavItems: NavigationItem[] = [
   { href: '/events', label: 'Événements', icon: CalendarDays },
   { href: '/lieux', label: 'Lieux', icon: MapPin },
   { href: '/conciergerie', label: 'Conciergerie', icon: Sparkles },
+  { href: '/partenaires', label: 'Partenaires', icon: Gem },
   { href: '/community-safety', label: 'Règles', icon: ShieldCheck },
   { href: '/profile', label: 'Profil', icon: UserRound }
 ]
