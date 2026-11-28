@@ -40,6 +40,7 @@ const publicPrefixes = [
 const protectedPagePrefixes = [
   '/admin',
   '/account',
+  '/boite-a-idees',
   '/conciergerie',
   '/discover',
   '/en-direct',

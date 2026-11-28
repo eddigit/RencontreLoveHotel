@@ -510,7 +510,7 @@ export default function DiscoverPage () {
           <h1 className='sr-only'>Mon cercle</h1>
           <div className='mb-3 flex gap-4 text-sm text-[#d6bc87] xl:hidden'>
             <Link href='#agenda-du-cercle'>Présence et agenda ↓</Link>
-            <Link href='#boite-a-idees'>Boîte à idées</Link>
+            <Link href='/boite-a-idees'>Boîte à idées</Link>
           </div>
           <div className='grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(17rem,30%)]'>
             <div className='min-w-0 space-y-5'>

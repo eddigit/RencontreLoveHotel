@@ -7,7 +7,7 @@ const PUBLIC_PATHS = new Set([
   '/verify-email', '/verify-email-pending'
 ])
 
-const MEMBER_PREFIXES = ['/account', '/conciergerie', '/discover', '/en-direct', '/matches', '/members', '/messages', '/notifications', '/onboarding', '/profile', '/unsubscribe']
+const MEMBER_PREFIXES = ['/account', '/boite-a-idees', '/conciergerie', '/discover', '/en-direct', '/matches', '/members', '/messages', '/notifications', '/onboarding', '/profile', '/unsubscribe']
 
 export function sanitizeAnalyticsPath(rawUrl: string): string | null {
   const pathname = new URL(rawUrl, 'https://rencontrelovehotel.com').pathname

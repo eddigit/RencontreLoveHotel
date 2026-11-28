@@ -222,7 +222,7 @@ export default function VenueGuide({ requestedCategory }: { requestedCategory?: 
               <Link href='/events' className='mt-5 inline-flex items-center gap-2 text-sm font-bold text-amber-200 hover:text-amber-100'>
                 <CalendarDays className='h-4 w-4' /> Voir les événements publiés
               </Link>
-              <Link href='/discover#boite-a-idees' className='mt-4 inline-flex items-center gap-2 text-sm font-bold text-fuchsia-200 hover:text-fuchsia-100'>
+              <Link href='/boite-a-idees' className='mt-4 inline-flex items-center gap-2 text-sm font-bold text-fuchsia-200 hover:text-fuchsia-100'>
                 <Sparkles className='h-4 w-4' /> Membre : suggérer une adresse
               </Link>
               <div className='mt-8 border-t border-white/10 pt-5 text-xs leading-5 text-white/45'>

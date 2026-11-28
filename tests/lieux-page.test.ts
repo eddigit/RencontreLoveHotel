@@ -23,6 +23,6 @@ describe('public places guide', () => {
     expect(page).toContain('href={`/lieux?categorie=${category.id}`}')
     expect(page).toContain("href: '/love-rooms'")
     expect(page).toContain("href: '/events'")
-    expect(page).toContain("href='/discover#boite-a-idees'")
+    expect(page).toContain("href='/boite-a-idees'")
   })
 })

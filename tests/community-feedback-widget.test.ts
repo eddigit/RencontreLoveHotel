@@ -23,7 +23,7 @@ describe('community feedback widget', () => {
     expect(widget).toContain('Votre retour a bien été enregistré. L’équipe le traitera.')
     expect(widget).toContain('} catch {')
     expect(widget).toContain('} finally {')
-    expect(discoverPage).toContain("href='#boite-a-idees'")
+    expect(discoverPage).toContain("href='/boite-a-idees'")
     expect(discoverPage).toContain("id='boite-a-idees'")
     expect(widget).toContain('submitCommunityFeedback')
   })
@@ -44,7 +44,7 @@ describe('community feedback widget', () => {
     const adminPage = readFileSync('app/admin/idees/page.tsx', 'utf8')
     const statusControl = readFileSync('app/admin/idees/status-control.tsx', 'utf8')
 
-    expect(shell).toContain('feedback=bug&from=')
+    expect(shell).toContain('type=bug&from=')
     expect(shell).toContain("label: 'Signaler un bug'")
     expect(shell).toContain('anonymizeFeedbackPath')
     expect(readFileSync('app/discover/page.tsx', 'utf8')).toContain("searchParams.get('feedback') === 'bug'")

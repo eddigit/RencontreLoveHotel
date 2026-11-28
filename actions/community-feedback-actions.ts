@@ -5,7 +5,7 @@ import nodemailer from 'nodemailer'
 import { authOptions } from '@/lib/auth'
 import { sql } from '@/lib/db'
 import { ensureFeedbackSchema } from '@/lib/community-feedback-schema'
-import { FEEDBACK_RECIPIENT_EMAIL } from '@/lib/community-feedback-config'
+import { FEEDBACK_RECIPIENT_EMAIL, feedbackEmailRecipients } from '@/lib/community-feedback-config'
 import { createAppNotificationInternal as createAppNotification } from '@/lib/notification-service'
 import { requireAdmin } from '@/lib/server-auth'
 import { getUserByEmail } from '@/lib/user-service'
@@ -249,6 +249,52 @@ export async function importHistoricalCommunityFeedbackNotifications(limit = 100
   return { importedCount: imported.length, imported }
 }
 
+export type MyCommunityFeedback = {
+  items: Array<{ id: string; kind: CommunityFeedbackKind; message: string; status: CommunityFeedbackStatus; createdAt: string; resolvedAt: string | null }>
+  /** What the team has handled for the whole circle: counts only, no content. */
+  followUp: { received: number; inProgress: number; resolved: number }
+}
+
+/** The signed-in member's own ideas and bug reports, with the status the team gave them. */
+export async function getMyCommunityFeedback(): Promise<MyCommunityFeedback> {
+  const session = await getServerSession(authOptions)
+  if (!session?.user?.id) throw new Error('Vous devez être connecté pour consulter vos retours.')
+
+  await ensureFeedbackSchema()
+  const [rows, [counts]] = await Promise.all([
+    sql.query<Array<{ id: string; kind: string; message: string; status: string; created_at: string; resolved_at: string | null }>>(
+      `SELECT id, kind, message, status, created_at, resolved_at
+       FROM community_feedback
+       WHERE reporter_id = $1
+       ORDER BY created_at DESC, id DESC
+       LIMIT 50`,
+      [session.user.id]
+    ),
+    sql.query<Array<{ received: number; in_progress: number; resolved: number }>>(
+      `SELECT COUNT(*)::int AS received,
+              COUNT(*) FILTER (WHERE status = 'in_progress')::int AS in_progress,
+              COUNT(*) FILTER (WHERE status = 'resolved')::int AS resolved
+       FROM community_feedback`
+    )
+  ])
+
+  return {
+    items: rows.map(row => ({
+      id: String(row.id),
+      kind: row.kind === 'bug' ? 'bug' as const : 'suggestion' as const,
+      message: String(row.message || ''),
+      status: row.status === 'resolved' ? 'resolved' as const : row.status === 'in_progress' ? 'in_progress' as const : 'open' as const,
+      createdAt: new Date(row.created_at).toISOString(),
+      resolvedAt: row.resolved_at ? new Date(row.resolved_at).toISOString() : null
+    })),
+    followUp: {
+      received: Number(counts?.received || 0),
+      inProgress: Number(counts?.in_progress || 0),
+      resolved: Number(counts?.resolved || 0)
+    }
+  }
+}
+
 export async function submitCommunityFeedback(input: CommunityFeedbackInput) {
   const session = await getServerSession(authOptions)
 
@@ -326,10 +372,11 @@ export async function submitCommunityFeedback(input: CommunityFeedbackInput) {
 
     try {
       const transporter = createFeedbackTransporter()
+      const adminUrl = `${(process.env.NEXT_PUBLIC_BASE_URL || process.env.NEXTAUTH_URL || 'https://rencontrelovehotel.com').replace(/\/$/, '')}/admin/idees`
       await transporter.sendMail({
         from: process.env.SMTP_FROM || 'no-reply@rencontrelovehotel.com',
-        to: FEEDBACK_RECIPIENT_EMAIL,
-        subject: `[Love Hotel Rencontre] ${label}`,
+        to: feedbackEmailRecipients(),
+        subject: `[Joug] ${label} — ${reporterName}`,
         html: `
         <div style="font-family:Arial,sans-serif;line-height:1.5;color:#1f102f">
           <h2>${escapeHtml(label)}</h2>
@@ -339,9 +386,10 @@ export async function submitCommunityFeedback(input: CommunityFeedbackInput) {
           <div style="white-space:pre-wrap;border-left:4px solid #ff3b8b;padding:12px;background:#f9eef6">
             ${escapeHtml(feedback.message)}
           </div>
+          <p><a href="${adminUrl}">Ouvrir la boîte à idées dans l’administration</a> pour le suivre et changer son état.</p>
         </div>
       `,
-        text: `${label}\n\nMembre: ${reporterName} (${session.user.email})\nPage: ${feedback.page}\n\n${feedback.message}`
+        text: `${label}\n\nMembre: ${reporterName} (${session.user.email})\nPage: ${feedback.page}\n\n${feedback.message}\n\nSuivi : ${adminUrl}`
       })
     } catch (error) {
       console.error('Email de retour communauté non envoyé')

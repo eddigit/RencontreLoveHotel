@@ -205,7 +205,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         ))}
         {user ? <NavigationLink
           item={{
-            href: `/discover?feedback=bug&from=${encodeURIComponent(anonymizeFeedbackPath(pathname))}#boite-a-idees`,
+            href: `/boite-a-idees?type=bug&from=${encodeURIComponent(anonymizeFeedbackPath(pathname))}`,
             label: 'Signaler un bug',
             icon: Bug
           }}
@@ -304,7 +304,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 />
               </form>
               <div className='flex items-center gap-4'>
-                <Link href='/discover#boite-a-idees' className={styles.feedbackLink}>Boîte à idées</Link>
+                <Link href='/boite-a-idees' className={styles.feedbackLink}>Boîte à idées</Link>
                 <Link href='/community-safety' aria-label='Ouvrir les règles de la communauté' title='Règles de la communauté' className='rounded-xl p-2 text-[#d6bc87] transition hover:bg-white/10 hover:text-[#e5d1aa]'>
                   <ShieldCheck className='size-5' aria-hidden />
                 </Link>
