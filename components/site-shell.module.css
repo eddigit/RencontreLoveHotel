@@ -544,3 +544,23 @@
   .compactHeader { height: calc(52px + env(safe-area-inset-top)); }
   .discoverShell:not([data-chat-thread]) [data-site-panel] { padding-top: calc(52px + env(safe-area-inset-top)); }
 }
+
+/*
+ * Installed app. iOS 26.1+ keeps the status bar opaque, in the theme colour.
+ * The header and the spotlight therefore start from that same colour at the
+ * top edge, so the bar and the header read as one surface.
+ */
+@media (display-mode: standalone) {
+  .mobileHeader,
+  .stitchMobileHeader {
+    background: var(--joug-gold-edge), linear-gradient(to bottom, #101115, rgb(16 17 21 / 0) 80%), var(--joug-graphite-light), #101115 !important;
+  }
+  :global(html:is(.ivoire, .blanc)) .mobileHeader,
+  :global(html:is(.ivoire, .blanc)) .stitchMobileHeader {
+    background: var(--joug-gold-edge), linear-gradient(to bottom, rgb(var(--jt-rail)), rgb(var(--jt-rail) / 0) 80%), var(--joug-graphite-light), rgb(var(--jt-rail)) !important;
+  }
+  :global(html:not(.ivoire):not(.blanc)) .panel::before {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 72px);
+    mask-image: linear-gradient(to bottom, transparent, #000 72px);
+  }
+}

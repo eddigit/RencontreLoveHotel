@@ -21,9 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://rencontrelovehotel.com'),
   referrer: 'origin',
   applicationName: 'Joug Rencontre',
-  appleWebApp: { capable: true, title: 'Joug', statusBarStyle: 'black-translucent', startupImage: iphoneStartupImages },
-  // Next emits only `mobile-web-app-capable`; iOS ignores the status bar style without the Apple-prefixed tag.
-  other: { 'apple-mobile-web-app-capable': 'yes' },
+  appleWebApp: { capable: true, title: 'Joug', statusBarStyle: 'default', startupImage: iphoneStartupImages },
   icons: { icon: '/favicon.ico', apple: [{ url: '/icons/joug-180.png', sizes: '180x180', type: 'image/png' }] },
   title: 'Joug',
   description:
@@ -32,7 +30,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: 'cover',
-  themeColor: '#0d0e11'
+  // iOS 26.1+ no longer lets a web app draw under the status bar; the bar takes this colour instead.
+  themeColor: '#101115'
 }
 
 export default function RootLayout ({

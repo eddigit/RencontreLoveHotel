@@ -88,8 +88,8 @@ describe('member moods', () => {
 describe('site appearances', () => {
   it('keeps Nuit as the default and adds Ivoire and Blanc', () => {
     expect(SITE_THEMES.map(theme => theme.label)).toEqual(['Nuit', 'Ivoire', 'Blanc'])
-    expect(themeColor(undefined)).toBe('#0d0e11')
-    expect(themeColor('ivoire')).toBe('#f1e9d8')
+    expect(themeColor(undefined)).toBe('#101115')
+    expect(themeColor('ivoire')).toBe('#ece3cf')
     const providers = readFileSync('components/providers.tsx', 'utf8')
     expect(providers).toContain('defaultTheme="dark"')
     expect(providers).toContain('themes={[...SITE_THEME_IDS]}')

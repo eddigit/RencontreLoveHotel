@@ -113,12 +113,3 @@ html:not(.ivoire):not(.blanc) .site-shell:not([class*='discoverShell']) [data-si
 body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 :is(.visitor-landing-shell, .auth-shell) { padding-top: env(safe-area-inset-top); }
 body:not(:has(.site-shell, .visitor-landing-shell, .auth-shell)) { padding-top: env(safe-area-inset-top); }
-/* The clock is always white there: light appearances keep a dark strip behind it. */
-html:is(.ivoire, .blanc) body::before {
-  content: '';
-  position: fixed;
-  inset: 0 0 auto 0;
-  height: env(safe-area-inset-top);
-  background: #0d0e11;
-  z-index: 100;
-}

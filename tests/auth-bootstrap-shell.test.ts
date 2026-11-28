@@ -9,7 +9,7 @@ describe('auth bootstrap shell', () => {
     const globals = source('app/globals.css')
     const providers = source('components/providers.tsx')
 
-    expect(layout).toContain("themeColor: '#0d0e11'")
+    expect(layout).toContain("themeColor: '#101115'")
     expect(layout).toContain('bg-[#0d0e11] text-[#f1eee8]')
     expect(layout).not.toContain('from-[#1a0d2e] to-[#3d1155]')
     expect(globals).toContain('.auth-bootstrap-frame')
