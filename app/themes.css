@@ -166,6 +166,7 @@ html:is(.ivoire, .blanc) .bg-rose-950\/40 { background-color: rgb(var(--jt-pink)
 html:is(.ivoire, .blanc) .bg-slate-500\/10 { background-color: rgb(var(--jt-soft) / 0.1) }
 html:is(.ivoire, .blanc) .bg-white\/\[\.04\] { background-color: rgb(var(--jt-veil) / 0.04) }
 html:is(.ivoire, .blanc) .bg-white\/\[\.045\] { background-color: rgb(var(--jt-veil) / 0.045) }
+html:is(.ivoire, .blanc) .bg-white\/\[\.06\] { background-color: rgb(var(--jt-veil) / 0.06) }
 html:is(.ivoire, .blanc) .bg-white\/\[0\.025\] { background-color: rgb(var(--jt-veil) / 0.025) }
 html:is(.ivoire, .blanc) .bg-white\/\[0\.03\] { background-color: rgb(var(--jt-veil) / 0.03) }
 html:is(.ivoire, .blanc) .bg-white\/\[0\.035\] { background-color: rgb(var(--jt-veil) / 0.035) }
