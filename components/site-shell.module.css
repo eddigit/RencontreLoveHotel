@@ -486,3 +486,16 @@
   box-shadow: inset 0 0 0 1px rgb(var(--jt-goldline) / 0.6);
 }
 :global(html:is(.ivoire, .blanc)) .menuLinks nav svg { color: rgb(var(--jt-gold)); }
+
+/* Nuit: a soft spotlight falls from the top centre of the page, over the header and the first screen. */
+.panel { position: relative; }
+:global(html:not(.ivoire):not(.blanc)) .panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: clamp(220px, 36vh, 400px);
+  background: radial-gradient(ellipse 55% 100% at 50% 0, rgb(172 180 198 / 0.4), rgb(160 168 188 / 0.15) 42%, transparent 74%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 41;
+}
