@@ -85,3 +85,22 @@ html:is(.ivoire, .blanc) .joug-tab-active::before {
     linear-gradient(90deg, transparent, rgb(var(--jt-goldline)), transparent) center top / 56% 1px no-repeat,
     radial-gradient(ellipse 62% 100% at 50% 0, rgb(var(--jt-goldline) / 0.28), transparent 74%);
 }
+
+/*
+ * Public pages get the same spotlight as member pages. The visitor home and
+ * the sign-in screens stay dark in every appearance; other signed-out pages
+ * follow the appearance, so they are lit in Nuit only.
+ */
+:is(.visitor-landing-shell, .auth-shell) { position: relative; }
+html:not(.ivoire):not(.blanc) .site-shell:not([class*='discoverShell']) [data-site-panel] { position: relative; }
+:is(.visitor-landing-shell, .auth-shell)::before,
+html:not(.ivoire):not(.blanc) .site-shell:not([class*='discoverShell']) [data-site-panel]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: clamp(220px, 36vh, 400px);
+  background: radial-gradient(ellipse 55% 100% at 50% 0, rgb(172 180 198 / 0.4), rgb(160 168 188 / 0.15) 42%, transparent 74%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 41;
+}
