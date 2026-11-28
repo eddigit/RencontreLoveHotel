@@ -7,14 +7,18 @@ import { Button } from '@/components/ui/button'
 import {
   createPartner,
   getPartnerMailStatus,
+  getPartnerOverview,
   importPartners,
   listPartnerTemplates,
   listPartners,
   sendPartnerEmailToSelection,
-  type PartnerMailStatus
+  type PartnerMailStatus,
+  type PartnerOverview
 } from '@/actions/partner-actions'
 import {
   PARTNER_BULK_MAX_RECIPIENTS,
+  PARTNER_SCOPES,
+  PARTNER_SCOPE_LABELS,
   PARTNER_STATUSES,
   PARTNER_STATUS_LABELS,
   PARTNER_VENUE_TYPES,
@@ -23,14 +27,19 @@ import {
   type PartnerEmailTemplate
 } from '@/lib/partners'
 import { Feedback, Field, cardClass, controlClass, formValues, formatDate, formatDateTime, textareaClass, type FeedbackMessage } from './partner-fields'
-import { PartnerPanel, describeSendOutcome, sendBlockReason } from './partner-panel'
+import { PartnerPanel, describeSendOutcome, formatArrondissement, sendBlockReason } from './partner-panel'
+import { ProspectImport } from './partner-import'
 import { PartnerTemplatesEditor } from './partner-templates-editor'
 
 const FAILURE = 'L’opération n’a pas abouti. Réessayez dans un instant.'
-type Filters = { status: string; type: string; search: string }
+type Filters = { status: string; type: string; category: string; arrondissement: string; owner: string; due: boolean; search: string }
+const NO_FILTERS: Filters = { status: '', type: '', category: '', arrondissement: '', owner: '', due: false, search: '' }
+const ARRONDISSEMENTS = Array.from({ length: 20 }, (_, index) => index + 1)
 
 export function PartnersManager () {
-  const [filters, setFilters] = useState<Filters>({ status: '', type: '', search: '' })
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const [filterVersion, setFilterVersion] = useState(0)
+  const [overview, setOverview] = useState<PartnerOverview | null>(null)
   const [partners, setPartners] = useState<Partner[]>([])
   const [loading, setLoading] = useState(true)
   const [listError, setListError] = useState<string | null>(null)
@@ -54,24 +63,50 @@ export function PartnersManager () {
     try { setMailStatus(await getPartnerMailStatus()) } catch { setMailStatus(null) }
   }, [])
 
+  const loadOverview = useCallback(async () => {
+    try { setOverview(await getPartnerOverview()) } catch { setOverview(null) }
+  }, [])
+
   useEffect(() => {
     loadList(filters)
     loadMailStatus()
+    loadOverview()
     listPartnerTemplates().then(setTemplates).catch(() => setTemplates([]))
     // Initial load only; later loads follow the filter form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const refresh = useCallback(() => { loadList(filters); loadMailStatus() }, [filters, loadList, loadMailStatus])
+  const refresh = useCallback(() => { loadList(filters); loadMailStatus(); loadOverview() }, [filters, loadList, loadMailStatus, loadOverview])
 
-  function applyFilters (event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const values = formValues(event.currentTarget)
-    const next = { status: values.status ?? '', type: values.type ?? '', search: values.search ?? '' }
+  function showFilters (next: Filters) {
     setFilters(next)
     setSelected(new Set())
     loadList(next)
   }
+
+  function applyFilters (event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const values = formValues(event.currentTarget)
+    showFilters({
+      status: values.status ?? '',
+      type: values.type ?? '',
+      category: values.category ?? '',
+      arrondissement: values.arrondissement ?? '',
+      owner: values.owner ?? '',
+      due: values.due === 'on',
+      search: values.search ?? ''
+    })
+  }
+
+  /** Shortcut buttons (counts, due follow-ups) also redraw the filter form. */
+  function quickFilter (patch: Partial<Filters>) {
+    showFilters({ ...NO_FILTERS, ...patch })
+    setFilterVersion(v => v + 1)
+  }
+
+  const categories = Array.from(new Set([...(overview?.categories ?? []), ...(filters.category ? [filters.category] : [])]))
+  const owners = Array.from(new Set([...(overview?.owners ?? []), ...(filters.owner ? [filters.owner] : [])]))
+  const filtered = Object.entries(filters).some(([, value]) => Boolean(value))
 
   function toggle (id: string) {
     setSelected(previous => {
@@ -97,25 +132,51 @@ export function PartnersManager () {
         <Handshake aria-hidden='true' className='h-9 w-9 shrink-0 text-[#d6bc87]' />
         <div className='min-w-0 flex-1'>
           <h2 id='partners-heading' className='text-3xl font-bold tracking-tight sm:text-4xl'>Partenaires</h2>
-          <p className='mt-1 text-sm text-white/70'>Restaurants, Love Rooms, clubs, bars, spas et autres lieux où nos membres peuvent se retrouver.</p>
+          <p className='mt-1 text-sm text-white/70'>Clubs, love rooms, hôtels, théâtres, saunas, restaurants et autres lieux à démarcher puis à suivre jusqu’au partenariat.</p>
         </div>
         <MailStatusBadge status={mailStatus} />
       </header>
 
-      <form onSubmit={applyFilters} role='search' aria-label='Filtrer les partenaires' className={`${cardClass} grid items-end gap-3 sm:grid-cols-[1fr_1fr_2fr_auto]`}>
-        <Field label='Statut'>
-          <select name='status' defaultValue={filters.status} className={controlClass}>
-            <option value=''>Tous les statuts</option>
-            {PARTNER_STATUSES.map(s => <option key={s} value={s}>{PARTNER_STATUS_LABELS[s]}</option>)}
-          </select></Field>
-        <Field label='Type de lieu'>
-          <select name='type' defaultValue={filters.type} className={controlClass}>
-            <option value=''>Tous les types</option>
-            {PARTNER_VENUE_TYPES.map(t => <option key={t} value={t}>{VENUE_TYPE_LABELS[t]}</option>)}
-          </select></Field>
-        <Field label='Recherche'>
-          <input name='search' type='search' defaultValue={filters.search} placeholder='Nom, email, ville, contact' maxLength={120} className={controlClass} /></Field>
-        <Button type='submit' className='min-h-11'><Search aria-hidden='true' />Filtrer</Button>
+      <StatusCounts overview={overview} active={filters.status} due={filters.due} onPick={quickFilter} />
+
+      <form key={filterVersion} onSubmit={applyFilters} role='search' aria-label='Filtrer les partenaires' className={`${cardClass} space-y-3`}>
+        <div className='grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+          <Field label='Statut'>
+            <select name='status' defaultValue={filters.status} className={controlClass}>
+              <option value=''>Tous les statuts</option>
+              {PARTNER_STATUSES.map(s => <option key={s} value={s}>{PARTNER_STATUS_LABELS[s]}</option>)}
+            </select></Field>
+          <Field label='Catégorie'>
+            <select name='category' defaultValue={filters.category} className={controlClass}>
+              <option value=''>Toutes les catégories</option>
+              {categories.map(category => <option key={category} value={category}>{category}</option>)}
+            </select></Field>
+          <Field label='Arrondissement'>
+            <select name='arrondissement' defaultValue={filters.arrondissement} className={controlClass}>
+              <option value=''>Tous les arrondissements</option>
+              {ARRONDISSEMENTS.map(value => <option key={value} value={value}>{formatArrondissement(value)}</option>)}
+            </select></Field>
+          <Field label='Responsable'>
+            <select name='owner' defaultValue={filters.owner} className={controlClass}>
+              <option value=''>Tous les responsables</option>
+              {owners.map(owner => <option key={owner} value={owner}>{owner}</option>)}
+            </select></Field>
+          <Field label='Type de lieu'>
+            <select name='type' defaultValue={filters.type} className={controlClass}>
+              <option value=''>Tous les types</option>
+              {PARTNER_VENUE_TYPES.map(t => <option key={t} value={t}>{VENUE_TYPE_LABELS[t]}</option>)}
+            </select></Field>
+          <Field label='Recherche' className='lg:col-span-2'>
+            <input name='search' type='search' defaultValue={filters.search} placeholder='Nom, email, adresse, catégorie, responsable' maxLength={120} className={controlClass} /></Field>
+          <label className='flex min-h-11 items-center gap-2 text-sm font-semibold'>
+            <input type='checkbox' name='due' defaultChecked={filters.due} className='h-5 w-5 accent-[#d6bc87]' />
+            Relances dues (échéance passée ou aujourd’hui)
+          </label>
+        </div>
+        <div className='flex flex-wrap gap-2'>
+          <Button type='submit' className='min-h-11'><Search aria-hidden='true' />Filtrer</Button>
+          {filtered && <Button type='button' variant='ghost' className='min-h-11' onClick={() => quickFilter({})}>Effacer les filtres</Button>}
+        </div>
       </form>
 
       <section aria-labelledby='partners-list-heading' className='space-y-3'>
@@ -141,12 +202,18 @@ export function PartnersManager () {
               </label>
               <div className='min-w-0 flex-1'>
                 <p className='font-semibold'>{partner.venueName}
-                  <span className='font-normal text-white/65'> · {VENUE_TYPE_LABELS[partner.venueType]}{partner.city ? ` · ${partner.city}` : ''}</span></p>
+                  <span className='font-normal text-white/65'>
+                    {' · '}{partner.category ?? VENUE_TYPE_LABELS[partner.venueType]}
+                    {partner.arrondissement ? ` · Paris ${formatArrondissement(partner.arrondissement)}` : partner.city ? ` · ${partner.city}` : ''}
+                    {partner.scope ? ` · ${PARTNER_SCOPE_LABELS[partner.scope]}` : ''}
+                  </span></p>
                 <p className='text-sm text-white/65'>
-                  {partner.email ?? 'Pas d’email'}{partner.optedOut ? ' (désinscrit)' : ''}
+                  {partner.email ?? 'Pas d’email'}{partner.optedOut ? ' (désinscrit)' : ''}{partner.contactOpposed ? ' · Opposition au contact' : ''}
+                  {partner.owner ? ` · Responsable : ${partner.owner}` : ''}
                   {' · '}Dernier contact : {formatDateTime(partner.lastContactedAt)}
                   {partner.nextFollowUpOn ? ` · Relance : ${formatDate(partner.nextFollowUpOn)}` : ''}
                 </p>
+                {partner.nextAction && <p className='text-sm text-white/75'>Prochaine action : {partner.nextAction}</p>}
               </div>
               <span className='rounded-full border border-[#d6bc87]/40 px-3 py-1 text-xs font-semibold text-[#d6bc87]'>{PARTNER_STATUS_LABELS[partner.status]}</span>
               <Button type='button' variant='ghost' className='min-h-11' onClick={() => open(partner.id)} aria-label={`Ouvrir la fiche de ${partner.venueName}`}>Ouvrir</Button>
@@ -168,6 +235,8 @@ export function PartnersManager () {
         />}
       </div>
 
+      <ProspectImport onImported={refresh} />
+
       <div className='grid gap-6 lg:grid-cols-2'>
         <AddPartnerForm onCreated={partner => { refresh(); open(partner.id) }} />
         <ImportForm onImported={refresh} />
@@ -175,6 +244,25 @@ export function PartnersManager () {
 
       <PartnerTemplatesEditor templates={templates} onSaved={template => setTemplates(prev => prev.map(t => t.key === template.key ? template : t))} />
     </div>
+  )
+}
+
+function StatusCounts ({ overview, active, due, onPick }: { overview: PartnerOverview | null; active: string; due: boolean; onPick: (patch: Partial<Filters>) => void }) {
+  if (!overview) return null
+  const chip = (selected: boolean) => `inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm ${selected ? 'border-[#d6bc87]/70 bg-white/[.08] text-[#d6bc87]' : 'border-white/15 text-white/80 hover:bg-white/[.06]'}`
+  return (
+    <nav aria-label='Fiches par statut' className='space-y-2'>
+      <ul className='flex flex-wrap gap-2'>
+        <li><button type='button' className={chip(!active && !due)} aria-pressed={!active && !due} onClick={() => onPick({})}>
+          Toutes <span className='font-semibold tabular-nums'>{overview.total}</span></button></li>
+        {PARTNER_STATUSES.map(status => <li key={status}>
+          <button type='button' className={chip(active === status)} aria-pressed={active === status} onClick={() => onPick({ status })}>
+            {PARTNER_STATUS_LABELS[status]} <span className='font-semibold tabular-nums'>{overview.counts[status]}</span>
+          </button></li>)}
+        <li><button type='button' className={chip(due)} aria-pressed={due} onClick={() => onPick({ due: true })}>
+          Relances dues <span className='font-semibold tabular-nums'>{overview.due}</span></button></li>
+      </ul>
+    </nav>
   )
 }
 
@@ -262,6 +350,19 @@ function AddPartnerForm ({ onCreated }: { onCreated: (partner: Partner) => void 
         <Field label='Email'><input name='email' type='email' maxLength={254} className={controlClass} /></Field>
         <Field label='Téléphone'><input name='phone' type='tel' maxLength={40} className={controlClass} /></Field>
         <Field label='Ville'><input name='city' maxLength={120} defaultValue='Paris' className={controlClass} /></Field>
+        <Field label='Catégorie'><input name='category' maxLength={160} placeholder='Club libertin, love room…' className={controlClass} /></Field>
+        <Field label='Adresse'><input name='address' maxLength={300} className={controlClass} /></Field>
+        <Field label='Code postal'><input name='postalCode' inputMode='numeric' pattern='[0-9]{5}' maxLength={5} className={controlClass} /></Field>
+        <Field label='Périmètre'>
+          <select name='scope' defaultValue='' className={controlClass}>
+            <option value=''>Non renseigné</option>
+            {PARTNER_SCOPES.map(scope => <option key={scope} value={scope}>{PARTNER_SCOPE_LABELS[scope]}</option>)}
+          </select></Field>
+        <Field label='Statut'>
+          <select name='status' defaultValue='to_contact' className={controlClass}>
+            {PARTNER_STATUSES.filter(status => !['partner', 'declined', 'no_follow_up'].includes(status)).map(status => <option key={status} value={status}>{PARTNER_STATUS_LABELS[status]}</option>)}
+          </select></Field>
+        <Field label='Responsable'><input name='owner' maxLength={120} className={controlClass} /></Field>
         <Field label='Site web'><input name='website' maxLength={500} className={controlClass} /></Field>
         <Field label='Prochaine relance'><input name='nextFollowUpOn' type='date' className={controlClass} /></Field>
       </div>
@@ -297,8 +398,8 @@ function ImportForm ({ onImported }: { onImported: () => void }) {
 
   return (
     <form onSubmit={submit} aria-labelledby='import-heading' className={`${cardClass} space-y-3`}>
-      <h3 id='import-heading' className='text-xl font-bold'>Importer une liste</h3>
-      <Field label='Une ligne par lieu' hint='Format : nom ; email ; type ; ville. Types : restaurant, love room, club, bar, spa, autre. Seul le nom est obligatoire.'>
+      <h3 id='import-heading' className='text-xl font-bold'>Import rapide</h3>
+      <Field label='Une ligne par lieu' hint='Format : nom ; email ; type ; ville. Types : restaurant, love room, club, bar, spa, hôtel, théâtre, sauna, autre. Seul le nom est obligatoire.'>
         <textarea name='lines' required rows={8} placeholder={'Le Bar Doré ; contact@bardore.fr ; bar ; Paris\nSpa Lumière ; ; spa ; Paris'} className={`${textareaClass} font-mono`} />
       </Field>
       <Feedback message={message} />

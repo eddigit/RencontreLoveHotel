@@ -19,6 +19,11 @@ async function confirmOptOut (formData: FormData) {
   const email = verifyOptOutToken(token)
   if (!email) redirect('/partenaires/ne-plus-contacter')
   await sql.query('INSERT INTO partner_email_optouts (email) VALUES ($1) ON CONFLICT (email) DO NOTHING', [email])
+  // A known partner with this address is marked « opposition au contact » on its file too.
+  await sql.query(`
+    UPDATE partners SET contact_opposed = TRUE, updated_at = CURRENT_TIMESTAMP
+    WHERE lower(email) = $1 AND contact_opposed = FALSE
+  `, [email])
   redirect(`/partenaires/ne-plus-contacter?t=${encodeURIComponent(token)}&fait=1`)
 }
 

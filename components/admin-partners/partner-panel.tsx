@@ -2,11 +2,13 @@
 
 import type React from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Mail, Save, Trash2, X } from 'lucide-react'
+import { Mail, Plus, Save, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
+  addPartnerInteraction,
   createPartnerOffer,
   deletePartner,
+  deletePartnerInteraction,
   deletePartnerOffer,
   getPartnerDetail,
   sendPartnerEmail,
@@ -18,13 +20,22 @@ import {
 } from '@/actions/partner-actions'
 import {
   AMBIANCE_LABELS,
+  CONTACT_CHANNEL_LABELS,
   EMAIL_SKIP_LABELS,
   EMAIL_STATUS_LABELS,
   OFFER_STATUS_LABELS,
   PARTNER_AMBIANCES,
+  PARTNER_CONTACT_CHANNELS,
+  PARTNER_LOST_STATUSES,
   PARTNER_OFFER_STATUSES,
+  PARTNER_POSSIBLE_OFFERS,
+  PARTNER_PRIORITIES,
+  PARTNER_SCOPES,
+  PARTNER_SCOPE_LABELS,
   PARTNER_STATUSES,
   PARTNER_STATUS_LABELS,
+  POSSIBLE_OFFER_LABELS,
+  PRIORITY_LABELS,
   PARTNER_VENUE_STATUSES,
   PARTNER_VENUE_TYPES,
   VENUE_STATUS_LABELS,
@@ -33,7 +44,8 @@ import {
   partnerTemplateValues,
   renderPartnerTemplate,
   type PartnerEmailTemplate,
-  type PartnerOffer
+  type PartnerOffer,
+  type PartnerStatus
 } from '@/lib/partners'
 import { Feedback, Field, cardClass, controlClass, formValues, formatDate, formatDateTime, textareaClass, type FeedbackMessage } from './partner-fields'
 
@@ -104,6 +116,7 @@ export function PartnerPanel ({ partnerId, templates, mailStatus, onChanged, onD
       </div>
       <PartnerInfoForm key={`info-${version}`} detail={detail} onSaved={refreshAll} onDeleted={onDeleted} />
       <VenueForm key={`venue-${version}`} detail={detail} onSaved={reload} />
+      <InteractionsSection key={`interactions-${version}`} detail={detail} onSaved={refreshAll} />
       <OffersSection key={`offers-${version}`} detail={detail} onSaved={reload} />
       <EmailSection detail={detail} templates={templates} mailStatus={mailStatus} onSent={refreshAll} />
     </section>
@@ -115,12 +128,18 @@ function PartnerInfoForm ({ detail, onSaved, onDeleted }: { detail: PartnerDetai
   const [message, setMessage] = useState<FeedbackMessage>(null)
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [status, setStatus] = useState<PartnerStatus>(p.status)
+  const lost = PARTNER_LOST_STATUSES.includes(status)
+  const concluded = status === 'partner'
 
   async function save (event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const form = event.currentTarget
+    const values = formValues(form)
+    values.possibleOffers = new FormData(form).getAll('possibleOffers').map(String).join(',')
     setBusy(true)
     try {
-      const result = await updatePartner(p.id, formValues(event.currentTarget))
+      const result = await updatePartner(p.id, values)
       if (result.ok) { setMessage({ kind: 'success', text: 'Fiche enregistrée.' }); onSaved() } else setMessage({ kind: 'error', text: result.error })
     } catch { setMessage({ kind: 'error', text: FAILURE }) } finally { setBusy(false) }
   }
@@ -134,27 +153,111 @@ function PartnerInfoForm ({ detail, onSaved, onDeleted }: { detail: PartnerDetai
   }
 
   return (
-    <form onSubmit={save} className={`${cardClass} space-y-4`} aria-labelledby='partner-info-heading'>
+    <form onSubmit={save} className={`${cardClass} space-y-5`} aria-labelledby='partner-info-heading'>
       <h4 id='partner-info-heading' className='text-lg font-bold text-[#d6bc87]'>Fiche</h4>
-      <div className='grid gap-3 sm:grid-cols-2'>
-        <Field label='Nom du lieu'><input name='venueName' required maxLength={160} defaultValue={p.venueName} className={controlClass} /></Field>
-        <Field label='Type de lieu'>
-          <select name='venueType' defaultValue={p.venueType} className={controlClass}>
-            {PARTNER_VENUE_TYPES.map(type => <option key={type} value={type}>{VENUE_TYPE_LABELS[type]}</option>)}
-          </select></Field>
-        <Field label='Contact'><input name='contactName' maxLength={120} defaultValue={p.contactName ?? ''} className={controlClass} /></Field>
-        <Field label='Email' hint={p.optedOut ? 'Cette adresse a demandé à ne plus être contactée.' : undefined}>
-          <input name='email' type='email' maxLength={254} defaultValue={p.email ?? ''} className={controlClass} /></Field>
-        <Field label='Téléphone'><input name='phone' type='tel' maxLength={40} defaultValue={p.phone ?? ''} className={controlClass} /></Field>
-        <Field label='Ville'><input name='city' maxLength={120} defaultValue={p.city ?? ''} className={controlClass} /></Field>
-        <Field label='Site web'><input name='website' maxLength={500} defaultValue={p.website ?? ''} className={controlClass} /></Field>
-        <Field label='Statut'>
-          <select name='status' defaultValue={p.status} className={controlClass}>
-            {PARTNER_STATUSES.map(status => <option key={status} value={status}>{PARTNER_STATUS_LABELS[status]}</option>)}
-          </select></Field>
-        <Field label='Prochaine relance'><input name='nextFollowUpOn' type='date' defaultValue={p.nextFollowUpOn ?? ''} className={controlClass} /></Field>
-        <p className='self-end text-sm text-white/65'>Dernier contact : {formatDateTime(p.lastContactedAt)}</p>
-      </div>
+
+      <fieldset className='space-y-3'>
+        <legend className='mb-2 font-semibold'>Établissement</legend>
+        <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
+          <Field label='Nom du lieu'><input name='venueName' required maxLength={160} defaultValue={p.venueName} className={controlClass} /></Field>
+          <Field label='Type de lieu'>
+            <select name='venueType' defaultValue={p.venueType} className={controlClass}>
+              {PARTNER_VENUE_TYPES.map(type => <option key={type} value={type}>{VENUE_TYPE_LABELS[type]}</option>)}
+            </select></Field>
+          <Field label='Catégorie' hint='Libellé libre, par exemple « Club libertin ».'><input name='category' maxLength={160} defaultValue={p.category ?? ''} className={controlClass} /></Field>
+          <Field label='Sous-catégorie'><input name='subcategory' maxLength={160} defaultValue={p.subcategory ?? ''} className={controlClass} /></Field>
+          <Field label='Enseigne / groupe'><input name='brandGroup' maxLength={120} defaultValue={p.brandGroup ?? ''} className={controlClass} /></Field>
+          <Field label='Site distinct'><input name='siteLabel' maxLength={120} defaultValue={p.siteLabel ?? ''} className={controlClass} /></Field>
+          <Field label='Adresse'><input name='address' maxLength={300} defaultValue={p.address ?? ''} className={controlClass} /></Field>
+          <Field label='Code postal' hint={p.arrondissement ? `Arrondissement : ${formatArrondissement(p.arrondissement)}` : 'L’arrondissement se déduit d’un code 750xx.'}>
+            <input name='postalCode' inputMode='numeric' pattern='[0-9]{5}' maxLength={5} defaultValue={p.postalCode ?? ''} className={controlClass} /></Field>
+          <Field label='Ville'><input name='city' maxLength={120} defaultValue={p.city ?? ''} className={controlClass} /></Field>
+          <Field label='Quartier'><input name='district' maxLength={120} defaultValue={p.district ?? ''} className={controlClass} /></Field>
+          <Field label='Périmètre'>
+            <select name='scope' defaultValue={p.scope ?? ''} className={controlClass}>
+              <option value=''>Non renseigné</option>
+              {PARTNER_SCOPES.map(scope => <option key={scope} value={scope}>{PARTNER_SCOPE_LABELS[scope]}</option>)}
+            </select></Field>
+          <Field label='Priorité'>
+            <select name='priority' defaultValue={p.priority ? String(p.priority) : ''} className={controlClass}>
+              <option value=''>Non renseignée</option>
+              {PARTNER_PRIORITIES.map(value => <option key={value} value={value}>{PRIORITY_LABELS[value]}</option>)}
+            </select></Field>
+        </div>
+        <fieldset>
+          <legend className='mb-1 text-sm font-semibold'>Offre envisageable</legend>
+          <div className='flex flex-wrap gap-x-4'>
+            {PARTNER_POSSIBLE_OFFERS.map(offer => <label key={offer} className='flex min-h-11 items-center gap-2 text-sm'>
+              <input type='checkbox' name='possibleOffers' value={offer} defaultChecked={p.possibleOffers.includes(offer)} className='h-5 w-5 accent-[#d6bc87]' />
+              {POSSIBLE_OFFER_LABELS[offer]}
+            </label>)}
+          </div>
+        </fieldset>
+      </fieldset>
+
+      <fieldset className='space-y-3'>
+        <legend className='mb-2 font-semibold'>Contacts et sources</legend>
+        <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
+          <Field label='Contact'><input name='contactName' maxLength={120} defaultValue={p.contactName ?? ''} className={controlClass} /></Field>
+          <Field label='Service ou interlocuteur à demander'><input name='contactRole' maxLength={160} defaultValue={p.contactRole ?? ''} className={controlClass} /></Field>
+          <Field label='Email' hint={p.optedOut ? 'Cette adresse a demandé à ne plus être contactée.' : undefined}>
+            <input name='email' type='email' maxLength={254} defaultValue={p.email ?? ''} className={controlClass} /></Field>
+          <Field label='Téléphone'><input name='phone' type='tel' maxLength={40} defaultValue={p.phone ?? ''} className={controlClass} /></Field>
+          <Field label='Site web'><input name='website' maxLength={500} defaultValue={p.website ?? ''} className={controlClass} /></Field>
+          <Field label='Formulaire de contact'><input name='contactFormUrl' maxLength={500} defaultValue={p.contactFormUrl ?? ''} className={controlClass} /></Field>
+          <Field label='Source principale'><input name='sourceUrl' maxLength={500} defaultValue={p.sourceUrl ?? ''} className={controlClass} /></Field>
+          <Field label='Niveau de source'><input name='sourceLevel' maxLength={120} defaultValue={p.sourceLevel ?? ''} className={controlClass} /></Field>
+          <Field label='Vérifié le'><input name='verifiedOn' type='date' defaultValue={p.verifiedOn ?? ''} className={controlClass} /></Field>
+        </div>
+        {p.sourceNote && <div className='rounded-xl border border-white/10 bg-black/20 p-3 text-sm'>
+          <p className='font-semibold'>Note du fichier importé</p>
+          <p className='mt-1 whitespace-pre-wrap break-words text-white/75'>{p.sourceNote}</p>
+          <p className='mt-1 text-xs text-white/55'>Mise à jour par l’import ; vos propres notes restent dans le champ Notes.</p>
+        </div>}
+      </fieldset>
+
+      <fieldset className='space-y-3'>
+        <legend className='mb-2 font-semibold'>Suivi de prospection</legend>
+        <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
+          <Field label='Responsable'><input name='owner' maxLength={120} defaultValue={p.owner ?? ''} className={controlClass} /></Field>
+          <Field label='Statut'>
+            <select name='status' value={status} onChange={event => setStatus(event.target.value as PartnerStatus)} className={controlClass}>
+              {PARTNER_STATUSES.map(value => <option key={value} value={value}>{PARTNER_STATUS_LABELS[value]}</option>)}
+            </select></Field>
+          <Field label='Prochaine action'><input name='nextAction' maxLength={300} defaultValue={p.nextAction ?? ''} className={controlClass} /></Field>
+          <Field label='Échéance de relance'><input name='nextFollowUpOn' type='date' defaultValue={p.nextFollowUpOn ?? ''} className={controlClass} /></Field>
+          <Field label='Date du RDV'><input name='meetingOn' type='date' defaultValue={p.meetingOn ?? ''} className={controlClass} /></Field>
+          <p className='self-end text-sm text-white/65'>
+            Dernier contact : {formatDateTime(p.lastContactedAt)}{p.lastContactChannel ? ` (${CONTACT_CHANNEL_LABELS[p.lastContactChannel]})` : ''}
+          </p>
+        </div>
+        <Field label='Compte rendu du RDV'><textarea name='meetingReport' maxLength={5000} defaultValue={p.meetingReport ?? ''} className={textareaClass} /></Field>
+        {lost && <Field label='Motif de refus ou de perte' hint='Obligatoire pour « Non intéressé » et « Sans suite ».'>
+          <textarea name='lossReason' required maxLength={1000} defaultValue={p.lossReason ?? ''} className={textareaClass} /></Field>}
+        {!lost && p.lossReason && <input type='hidden' name='lossReason' value={p.lossReason} />}
+        {concluded
+          ? <fieldset className='rounded-xl border border-[#d6bc87]/40 p-3'>
+              <legend className='px-1 text-sm font-semibold text-[#d6bc87]'>Partenariat conclu</legend>
+              <div className='grid gap-3 sm:grid-cols-2'>
+                <Field label='Date d’accord'><input name='agreementOn' type='date' required defaultValue={p.agreementOn ?? ''} className={controlClass} /></Field>
+                <Field label='Formule retenue'><input name='agreementFormula' required maxLength={300} defaultValue={p.agreementFormula ?? ''} className={controlClass} /></Field>
+                <Field label='Référent du partenaire'><input name='partnerReferent' maxLength={160} defaultValue={p.partnerReferent ?? ''} className={controlClass} /></Field>
+                <Field label='Date de revue'><input name='reviewOn' type='date' defaultValue={p.reviewOn ?? ''} className={controlClass} /></Field>
+              </div>
+            </fieldset>
+          : <>
+              {/* Kept when the status moves away from « Partenariat conclu ». */}
+              {p.agreementOn && <input type='hidden' name='agreementOn' value={p.agreementOn} />}
+              {p.agreementFormula && <input type='hidden' name='agreementFormula' value={p.agreementFormula} />}
+              {p.partnerReferent && <input type='hidden' name='partnerReferent' value={p.partnerReferent} />}
+              {p.reviewOn && <input type='hidden' name='reviewOn' value={p.reviewOn} />}
+            </>}
+        <label className='flex min-h-11 items-center gap-3 text-sm font-semibold'>
+          <input type='checkbox' name='contactOpposed' defaultChecked={p.contactOpposed} className='h-5 w-5 accent-[#d6bc87]' />
+          Opposition au contact : ne plus écrire à cet établissement
+        </label>
+      </fieldset>
+
       <Field label='Notes'><textarea name='notes' maxLength={5000} defaultValue={p.notes ?? ''} className={textareaClass} /></Field>
       <Feedback message={message} />
       <div className='flex flex-wrap gap-3'>
@@ -169,6 +272,65 @@ function PartnerInfoForm ({ detail, onSaved, onDeleted }: { detail: PartnerDetai
       </div>
     </form>
   )
+}
+
+function InteractionsSection ({ detail, onSaved }: { detail: PartnerDetail; onSaved: () => void }) {
+  const [message, setMessage] = useState<FeedbackMessage>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function add (event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    setBusy(true)
+    try {
+      const result = await addPartnerInteraction(detail.partner.id, formValues(form))
+      if (result.ok) { form.reset(); setMessage({ kind: 'success', text: 'Échange ajouté à l’historique.' }); onSaved() } else setMessage({ kind: 'error', text: result.error })
+    } catch { setMessage({ kind: 'error', text: FAILURE }) } finally { setBusy(false) }
+  }
+
+  async function remove (id: string) {
+    setBusy(true)
+    try {
+      const result = await deletePartnerInteraction(id)
+      if (result.ok) onSaved(); else setMessage({ kind: 'error', text: result.error })
+    } catch { setMessage({ kind: 'error', text: FAILURE }) } finally { setBusy(false) }
+  }
+
+  return (
+    <section className={`${cardClass} space-y-4`} aria-labelledby='partner-interactions-heading'>
+      <h4 id='partner-interactions-heading' className='text-lg font-bold text-[#d6bc87]'>Historique des échanges</h4>
+      <form onSubmit={add} aria-label='Ajouter un échange' className='space-y-3'>
+        <div className='grid gap-3 sm:grid-cols-2'>
+          <Field label='Date et heure' hint='Laissez vide pour maintenant.'><input name='occurredAt' type='datetime-local' className={controlClass} /></Field>
+          <Field label='Canal'>
+            <select name='channel' defaultValue='phone' className={controlClass}>
+              {PARTNER_CONTACT_CHANNELS.map(channel => <option key={channel} value={channel}>{CONTACT_CHANNEL_LABELS[channel]}</option>)}
+            </select></Field>
+        </div>
+        <Field label='Résumé'><textarea name='summary' required maxLength={4000} className={textareaClass} /></Field>
+        <Feedback message={message} />
+        <Button type='submit' disabled={busy} className='min-h-11'><Plus aria-hidden='true' />Ajouter l’échange</Button>
+      </form>
+      {detail.interactions.length === 0
+        ? <p className='text-sm text-white/65'>Aucun échange consigné pour l’instant.</p>
+        : <ul className='space-y-2 text-sm'>
+            {detail.interactions.map(entry => <li key={entry.id} className='flex flex-wrap items-start gap-3 rounded-xl border border-white/10 px-3 py-2'>
+              <div className='min-w-0 flex-1'>
+                <p className='font-semibold'>{formatDateTime(entry.occurredAt)} · {CONTACT_CHANNEL_LABELS[entry.channel]}</p>
+                <p className='whitespace-pre-wrap break-words text-white/75'>{entry.summary}</p>
+              </div>
+              <Button type='button' variant='ghost' disabled={busy} className='min-h-11 text-rose-200' onClick={() => remove(entry.id)} aria-label={`Supprimer l’échange du ${formatDateTime(entry.occurredAt)}`}>
+                <Trash2 aria-hidden='true' />
+              </Button>
+            </li>)}
+          </ul>}
+    </section>
+  )
+}
+
+export function formatArrondissement (value: number | null) {
+  if (!value) return '—'
+  return value === 1 ? '1er' : `${value}e`
 }
 
 function VenueForm ({ detail, onSaved }: { detail: PartnerDetail; onSaved: () => void }) {
@@ -290,6 +452,7 @@ function EmailSection ({ detail, templates, mailStatus, onSent }: { detail: Part
   const blocked = sendBlockReason(mailStatus)
     ?? (!p.email ? 'Ce partenaire n’a pas d’adresse email.' : null)
     ?? (p.optedOut ? 'Cette adresse a demandé à ne plus être contactée.' : null)
+    ?? (p.contactOpposed ? 'Opposition au contact enregistrée : aucun email ne sera envoyé.' : null)
     ?? (!template ? 'Aucun modèle disponible.' : null)
 
   async function send () {

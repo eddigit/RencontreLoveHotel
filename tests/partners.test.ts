@@ -118,9 +118,9 @@ describe('validation', () => {
 
   it('filters and searches the list with bound parameters', async () => {
     await listPartners({ status: 'contacted', type: 'spa', search: "50%_l'eau" })
-    expect(query.mock.calls[0][1]).toEqual(['contacted', 'spa', "%50\\%\\_l'eau%"])
+    expect(query.mock.calls[0][1]).toEqual(['contacted', 'spa', "%50\\%\\_l'eau%", null, null, null, false])
     await listPartners({ status: 'nope', type: 'nope' })
-    expect(query.mock.calls[1][1]).toEqual([null, null, null])
+    expect(query.mock.calls[1][1]).toEqual([null, null, null, null, null, null, false])
   })
 })
 
