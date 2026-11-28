@@ -26,6 +26,8 @@ import { getOwnPostMeetingWords, getReceivedPostMeetingWords, respondToPostMeeti
 import { PostMeetingWordInbox } from '@/components/post-meeting-word'
 import { ensureProfileLikesDislikesSchema, normalizeProfileTags, parseProfileTags } from '@/lib/profile-likes-dislikes'
 
+import { ProfileMoodsCard } from '@/components/profile-moods-card'
+import { AppearancePicker } from '@/components/appearance-picker'
 export const metadata: Metadata = {
   title: 'Profil | Joug',
   description: 'Gérez votre profil Joug'
@@ -410,6 +412,8 @@ export default async function ProfilePage ({
         <div className='-m-3 min-w-0 bg-[#04070b] p-3 text-[#ecebe7] sm:-m-4 sm:p-4 lg:-m-5 lg:p-5'>
         <div className='grid min-w-0 gap-5 xl:grid-cols-[300px_minmax(0,1fr)_300px]'>
           <aside className='space-y-4'>
+            <ProfileMoodsCard />
+            <AppearancePicker />
             <div className='rounded-2xl border border-[#111821] bg-[#0a0f15] p-5'>
               <div className='flex items-center gap-3'>
                 <div className='flex h-14 w-14 items-center justify-center rounded-2xl bg-[#04070b]'>

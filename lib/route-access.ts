@@ -44,6 +44,7 @@ const protectedPagePrefixes = [
   '/conciergerie',
   '/discover',
   '/en-direct',
+  '/humeurs',
   '/matches',
   '/members',
   '/messages',

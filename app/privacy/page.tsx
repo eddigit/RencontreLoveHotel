@@ -160,6 +160,8 @@ export default function PrivacyPage () {
             <p><b className='text-white'>Mots après rencontre.</b> Un mot envoyé à un autre membre reste en attente de son accord. Après confirmation, les membres qui consultent sa fiche peuvent y lire le texte et le pseudo de son auteur. Chacun des deux membres peut retirer le mot.</p>
             <p><b className='text-white'>Visites de votre profil.</b> Quand un membre connecté ouvre votre fiche, vous pouvez retrouver son profil dans votre accueil pendant 30 jours après sa dernière visite. Plusieurs visites du même membre donnent une seule entrée. Les profils masqués ou bloqués sont exclus de cette liste.</p>
             <p><b className='text-white'>Dossiers de modération.</b> Seules les personnes nominativement habilitées accèdent au contenu strictement nécessaire d’un dossier. Les adhérents-modérateurs voient une identité pseudonymisée. Chaque consultation est journalisée. Durées provisoires : 90 jours pour un dossier classé sans suite ou un avertissement simple ; 12 mois pour une restriction, une sanction ou un recours ; plus longtemps uniquement sous gel juridique documenté.</p>
+            <p><b className='text-white'>Envies du moment.</b> Vous pouvez indiquer une ou plusieurs envies (rencontre durable, une soirée, liaison discrète, libertin). Ce choix est facultatif, enregistré sur votre compte et modifiable ou effaçable à tout moment depuis votre profil. Il n’est pas affiché aux autres membres.</p>
+            <p><b className='text-white'>Apparence.</b> Le thème choisi (Nuit, Ivoire ou Blanc) est conservé uniquement dans votre navigateur.</p>
           </Section>
         </div>
       </main>

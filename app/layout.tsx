@@ -2,6 +2,7 @@ import type React from 'react'
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
+import './themes.css'
 import { Providers } from '@/components/providers'
 import PwaUpdateNotification from '@/components/PwaUpdateNotification'
 import { SiteShell } from '@/components/site-shell'
@@ -10,6 +11,7 @@ import { JougRenameAnnouncement } from '@/components/joug-rename-announcement'
 import { iphoneStartupImages } from '@/lib/pwa-splash'
 import { InstallAppBanner } from '@/components/install-app-banner'
 import { PublicAnalytics } from '@/components/public-analytics'
+import { MoodWelcomeGate } from '@/components/mood-welcome-gate'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -46,6 +48,7 @@ export default function RootLayout ({
           <MemberPhotoGuard />
           <JougRenameAnnouncement />
           <InstallAppBanner />
+          <MoodWelcomeGate />
         </Providers>
       </body>
     </html>

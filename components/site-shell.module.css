@@ -434,3 +434,55 @@
     padding-top: 52px;
   }
 }
+
+/* Ivoire and Blanc appearances. The --jt-* tokens come from app/themes.css. */
+:global(html:is(.ivoire, .blanc)) .discoverShell,
+:global(html:is(.ivoire, .blanc)) .stitchDiscoverShell,
+:global(html:is(.ivoire, .blanc)) .communityStrip,
+:global(html:is(.ivoire, .blanc)) .stitchCommunityStrip,
+:global(html:is(.ivoire, .blanc)) .menuSheet {
+  --discover-canvas: rgb(var(--jt-ground));
+  --discover-paper: rgb(var(--jt-surface));
+  --discover-ink: rgb(var(--jt-ink));
+  --discover-muted: rgb(var(--jt-muted));
+  --discover-charcoal: rgb(var(--jt-rail));
+  --discover-accent: rgb(var(--jt-gold));
+  --discover-line: rgb(var(--jt-line));
+}
+:global(html:is(.ivoire, .blanc)) .authResolvingFrame { background: rgb(var(--jt-ground)); color: rgb(var(--jt-ink)); }
+:global(html:is(.ivoire, .blanc)) .navigationLink { color: rgb(var(--jt-muted)); }
+:global(html:is(.ivoire, .blanc)) .navigationLink:hover { background: rgb(var(--jt-veil) / 0.08); }
+:global(html:is(.ivoire, .blanc)) .navigationLinkActive { background: rgb(var(--jt-soft)); box-shadow: inset 2px 0 rgb(var(--jt-goldline)); }
+:global(html:is(.ivoire, .blanc)) .profileLink { background: rgb(var(--jt-veil) / 0.06); }
+:global(html:is(.ivoire, .blanc)) .discoverHeader { background: var(--joug-gold-edge), var(--joug-graphite-light), rgb(var(--jt-rail)); }
+:global(html:is(.ivoire, .blanc)) .searchForm { background: rgb(var(--jt-surface)); border-color: rgb(var(--jt-line)); }
+:global(html:is(.ivoire, .blanc)) .searchForm:focus-within { background: rgb(var(--jt-ground)); }
+:global(html:is(.ivoire, .blanc)) .mobileHeader button[aria-label="Ouvrir le menu"] { background: rgb(var(--jt-surface)); }
+:global(html:is(.ivoire, .blanc)) .mobileRail { border-color: rgb(var(--jt-veil) / 0.14); }
+:global(html:is(.ivoire, .blanc)) .portraitControls button:is(:hover, :focus-visible) { background: rgb(var(--jt-veil) / 0.08); }
+:global(html:is(.ivoire, .blanc)) .portraitPhoto { background: rgb(var(--jt-soft)); }
+:global(html:is(.ivoire, .blanc)) .portraitInitials { color: rgb(var(--jt-ink)); }
+:global(html:is(.ivoire, .blanc)) .portraitItem[data-profile-type='Femme'] { --portrait-accent: #7a3fa8; }
+:global(html:is(.ivoire, .blanc)) .portraitItem[data-profile-type='Homme'] { --portrait-accent: #2f6690; }
+:global(html:is(.ivoire, .blanc)) .portraitItem[data-profile-type='Couple'] { --portrait-accent: #6e5217; }
+:global(html:is(.ivoire, .blanc)) .portraitItem[data-profile-type='Personne trans'] { --portrait-accent: #2b7a6b; }
+:global(html:is(.ivoire, .blanc)) .stitchDiscoverShell .navigationLink:hover { background: rgb(var(--jt-soft)); }
+:global(html:is(.ivoire, .blanc)) .stitchDiscoverShell .navigationLinkActive { background: var(--joug-gold-light), rgb(var(--jt-surface)); box-shadow: inset 2px 0 rgb(var(--jt-goldline)); }
+:global(html:is(.ivoire, .blanc)) .stitchDiscoverShell .profileLink { background: rgb(var(--jt-surface)); }
+:global(html:is(.ivoire, .blanc)) .stitchMobileHeader { background: var(--joug-gold-edge), var(--joug-graphite-light), rgb(var(--jt-rail)) !important; }
+:global(html:is(.ivoire, .blanc)) .feedbackLink:hover { background: rgb(var(--jt-soft)); }
+:global(html:is(.ivoire, .blanc)) .stitchCommunityStrip .portraitPhoto { background: rgb(var(--jt-soft)); }
+:global(html:is(.ivoire, .blanc)) .menuSheet {
+  color: rgb(var(--jt-ink));
+  background: var(--joug-graphite-light) center top / 100% 9rem no-repeat, rgb(var(--jt-rail));
+  box-shadow: 0 -12px 50px rgb(var(--jt-veil) / 0.18);
+}
+:global(html:is(.ivoire, .blanc)) .menuLinks nav > a { background: rgb(var(--jt-surface)); color: rgb(var(--jt-ink)); }
+:global(html:is(.ivoire, .blanc)) .menuLinks nav > a:hover,
+:global(html:is(.ivoire, .blanc)) .menuLinks nav > a:focus-visible { background: rgb(var(--jt-soft)); }
+:global(html:is(.ivoire, .blanc)) .menuLinks nav a[aria-current='page'] {
+  background: rgb(var(--jt-soft));
+  color: rgb(var(--jt-gold));
+  box-shadow: inset 0 0 0 1px rgb(var(--jt-goldline) / 0.6);
+}
+:global(html:is(.ivoire, .blanc)) .menuLinks nav svg { color: rgb(var(--jt-gold)); }
