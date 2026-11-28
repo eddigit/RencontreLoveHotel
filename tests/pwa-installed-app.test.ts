@@ -40,3 +40,18 @@ describe('installed application', () => {
     expect(banner).toContain("display-mode: standalone")
   })
 })
+
+describe('Google sign-in from the installed app', () => {
+  it('marks the return and tells the member to close the in-app browser', async () => {
+    const { readFileSync } = await import('fs')
+    const helper = readFileSync('lib/installed-app.ts', 'utf8')
+    expect(helper).toContain("'(display-mode: standalone)'")
+    expect(helper).toContain('/discover?${RETURN_TO_APP_PARAM}=${RETURN_TO_APP_VALUE}')
+    expect(readFileSync('app/login/page.tsx', 'utf8')).toContain("signIn('google', { callbackUrl: googleCallbackUrl() })")
+    const notice = readFileSync('components/return-to-app-notice.tsx', 'utf8')
+    expect(notice).toContain('if (!isInstalledApp()) setOpen(true)')
+    expect(notice).toContain('Touchez la croix en haut à gauche')
+    expect(notice).toContain("window.location.assign('/discover')")
+    expect(readFileSync('app/layout.tsx', 'utf8')).toContain('<ReturnToAppNotice />')
+  })
+})

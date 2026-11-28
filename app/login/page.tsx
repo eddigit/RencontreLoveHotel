@@ -1,5 +1,6 @@
 'use client'
 
+import { googleCallbackUrl } from '@/lib/installed-app'
 import type React from 'react'
 
 import { useState } from 'react'
@@ -173,7 +174,7 @@ export default function LoginPage () {
                         variant='outline'
                         className='w-full h-11'
                         onClick={() =>
-                          signIn('google', { callbackUrl: '/discover' })
+                          signIn('google', { callbackUrl: googleCallbackUrl() })
                         }
                       >
                         <svg className='mr-2 h-4 w-4' viewBox='0 0 24 24'>
