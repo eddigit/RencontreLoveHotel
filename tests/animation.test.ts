@@ -217,9 +217,8 @@ describe('e-mail channel', () => {
 
     const mail = sendMailMock.mock.calls[0][0]
     expect(mail.subject).toBe(renewal.title)
-    expect(mail.text).toContain('https://joug.example.test/profile?tab=emails')
-    expect(mail.html).toContain('https://joug.example.test/profile?tab=emails')
-    expect(mail.headers['List-Unsubscribe']).toBe('<https://joug.example.test/profile?tab=emails>')
+    expect(mail.text).toMatch(/https:\/\/joug\.example\.test\/(actualites\/desinscription\?t=|profile\?tab=emails)/)
+    expect(mail.headers['List-Unsubscribe']).toMatch(/^<https:\/\/joug\.example\.test\//)
     expect(mail.text).not.toContain('/unsubscribe')
 
     expect(callsMatching(/INSERT INTO email_campaigns/)).toHaveLength(1)

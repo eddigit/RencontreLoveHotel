@@ -12,6 +12,7 @@ const exactPublicPaths = new Set([
   '/loolyyb-memecoin',
   '/mentions-legales',
   '/partenaires/ne-plus-contacter',
+  '/actualites/desinscription',
   '/love-rooms',
   '/publicite',
   '/premium',

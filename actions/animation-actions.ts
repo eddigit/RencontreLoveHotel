@@ -1,5 +1,6 @@
 'use server'
 
+import { newsUnsubscribeUrl } from '@/lib/news-unsubscribe'
 import nodemailer from 'nodemailer'
 import { sql } from '@/lib/db'
 import { requireAdmin } from '@/lib/server-auth'
@@ -177,11 +178,11 @@ function appUrl (path: string) {
 }
 
 /**
- * Where a member stops news e-mails: the e-mail preferences tab of the
- * profile. Not /unsubscribe, which deletes the account.
+ * Where a member stops news e-mails: a signed link that works without signing
+ * in. Not /unsubscribe, which deletes the account.
  */
-function unsubscribeUrl () {
-  return appUrl('/profile?tab=emails')
+function unsubscribeUrl (memberId: string) {
+  return newsUnsubscribeUrl(memberId, appUrl('/'))
 }
 
 function escapeHtml (value: string) {
@@ -193,9 +194,9 @@ function escapeHtml (value: string) {
     .replace(/'/g, '&#39;')
 }
 
-async function buildAnimationEmail (title: string, body: string) {
+async function buildAnimationEmail (title: string, body: string, memberId: string) {
   const siteUrl = appUrl('/')
-  const optOut = unsubscribeUrl()
+  const optOut = unsubscribeUrl(memberId)
   const footer = 'Vous recevez cet e-mail car vous avez accepté de recevoir les actualités de Joug Rencontre.'
   const text = `${body}\n\nOuvrir Joug Rencontre : ${siteUrl}\n\n--\n${footer}\nPour ne plus les recevoir : ${optOut}`
   const paragraphs = body
@@ -447,7 +448,6 @@ export async function sendAnimationMessage (input: AnimationSendInput): Promise<
   let emailSent = 0
   let emailFailed = 0
   if (wantsEmail && emailRecipients.length > 0) {
-    const content = await buildAnimationEmail(title, body)
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: Number(process.env.SMTP_PORT),
@@ -464,6 +464,7 @@ export async function sendAnimationMessage (input: AnimationSendInput): Promise<
       let providerId: string | null = null
       let errorMessage: string | null = null
       try {
+        const content = await buildAnimationEmail(title, body, recipient.id)
         const info = await transporter.sendMail({
           from: process.env.SMTP_FROM || 'no-reply@rencontrelovehotel.com',
           to: recipient.email,

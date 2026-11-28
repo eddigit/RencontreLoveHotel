@@ -11,6 +11,8 @@ const tabs = [
   { label: 'Boîte à idées', href: '/admin/idees' },
   { label: 'Événements', href: '/admin/events' },
   { label: 'Messages', href: '/admin/messages' },
+  { label: 'Animation', href: '/admin/animation' },
+  { label: 'Partenaires', href: '/admin/partenaires' },
   { label: 'Messages internes', href: '/admin/internal-messages' },
   { label: 'Modération', href: '/admin/moderation' },
   { label: 'Emails', href: '/admin/email-campaigns' },
