@@ -82,6 +82,7 @@
     "ui": "latest",
     "uuid": "latest",
     "vaul": "^0.9.6",
+    "web-push": "^3.6.7",
     "zod": "^3.25.20"
   },
   "devDependencies": {
@@ -92,6 +93,7 @@
     "@types/nodemailer": "^6.4.17",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "husky": "^9.0.11",
     "postcss": "^8",
     "tailwindcss": "^3.4.17",

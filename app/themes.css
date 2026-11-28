@@ -111,6 +111,7 @@ html:is(.ivoire, .blanc) .bg-\[\#130d18\]\/92 { background-color: rgb(var(--jt-s
 html:is(.ivoire, .blanc) .bg-\[\#131416\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#141519\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#15171b\] { background-color: rgb(var(--jt-surface)) }
+html:is(.ivoire, .blanc) .bg-\[\#16171b\]\/95 { background-color: rgb(var(--jt-surface) / 0.95) }
 html:is(.ivoire, .blanc) .bg-\[\#16181d\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#16181f\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#171819\]\/78 { background-color: rgb(var(--jt-surface) / 0.78) }

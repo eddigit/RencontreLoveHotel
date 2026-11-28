@@ -16,6 +16,24 @@ const OFFLINE_HTML = '<!doctype html><html lang="fr"><meta charset="utf-8"><meta
 self.addEventListener('install', () => {});
 self.addEventListener('message', event => { if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('activate', event => { event.waitUntil((async () => { const keys = await caches.keys(); await Promise.all(keys.filter(key => key.startsWith('lhr-public-assets-') && key !== PUBLIC_ASSET_CACHE).map(key => caches.delete(key))); await self.clients.claim(); })()); });
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (error) { data = {}; }
+  const notice = data.notification || {};
+  const title = notice.title || 'Joug';
+  const target = notice.navigate || '/notifications';
+  event.waitUntil(self.registration.showNotification(title, { body: notice.body || 'Du nouveau vous attend sur Joug.', icon: '/icons/joug-192.png', badge: '/icons/joug-192.png', tag: 'joug', renotify: true, data: { url: target } }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || '/notifications', self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) { if ('focus' in client) { await client.focus(); if ('navigate' in client) await client.navigate(target.href); return; } }
+    await self.clients.openWindow(target.href);
+  })());
+});
 self.addEventListener('fetch', event => {
   const request = event.request; const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;

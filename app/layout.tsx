@@ -13,6 +13,7 @@ import { iphoneStartupImages } from '@/lib/pwa-splash'
 import { InstallAppBanner } from '@/components/install-app-banner'
 import { PublicAnalytics } from '@/components/public-analytics'
 import { MoodWelcomeGate } from '@/components/mood-welcome-gate'
+import { PushInviteBanner } from '@/components/push-invite-banner'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -52,6 +53,7 @@ export default function RootLayout ({
           <JougRenameAnnouncement />
           <InstallAppBanner />
           <MoodWelcomeGate />
+          <PushInviteBanner />
         </Providers>
       </body>
     </html>

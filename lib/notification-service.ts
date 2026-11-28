@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { sendDiscreetPush } from '@/lib/push-notifications'
 
 export type NotificationPriority = 'low' | 'normal' | 'high' | 'critical'
 export type NotificationAudience = 'user' | 'admin'
@@ -56,6 +57,9 @@ export async function createAppNotificationInternal(input: AppNotificationInput)
       input.createdBy || null
     ]
   )
+
+  // Phones get a neutral lock-screen notice for the types listed in DISCREET_PUSH_TEXT.
+  await sendDiscreetPush(input.userId, input.type, input.link)
 
   return { success: true, notification }
 }

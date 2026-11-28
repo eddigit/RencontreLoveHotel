@@ -672,7 +672,7 @@ export async function sendMessage({ conversationId, senderId, content, attachmen
       recipientId: recipient.user_id,
       purpose: 'message_alert',
       notificationKey: `message:${newMessage.id}`,
-      subject: 'Nouveau message sur Love Hotel Rencontre',
+      subject: 'Nouveau message sur Joug Rencontre',
       text: 'Vous avez reçu un nouveau message. Connectez-vous pour le consulter en toute confidentialité.',
       path: `/messages/${conversationId}`
     })
