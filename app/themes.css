@@ -3,7 +3,7 @@
 html.ivoire {
   --jt-ground: 241 233 216; --jt-surface: 251 247 238; --jt-soft: 230 219 197; --jt-soft2: 220 207 180;
   --jt-rail: 236 227 207; --jt-line: 213 198 168; --jt-ink: 28 26 23; --jt-muted: 95 90 80; --jt-veil: 28 26 23;
-  --jt-gold: 110 82 23; --jt-goldline: 168 134 62; --jt-pink: 163 18 79; --jt-green: 15 107 63; --jt-red: 155 28 28;
+  --jt-gold: 110 82 23; --jt-goldline: 168 134 62; --jt-pink: 163 18 79; --jt-green: 15 107 63; --jt-red: 155 28 28; --jt-blue: 26 82 140;
   --background: 41 47% 90%; --foreground: 36 10% 10%; --card: 42 62% 96%; --card-foreground: 36 10% 10%;
   --popover: 42 62% 96%; --popover-foreground: 36 10% 10%; --primary: 41 65% 26%; --primary-foreground: 42 62% 96%;
   --secondary: 40 40% 84%; --secondary-foreground: 36 10% 10%; --muted: 40 40% 84%; --muted-foreground: 40 9% 34%;
@@ -13,7 +13,7 @@ html.ivoire {
 html.blanc {
   --jt-ground: 255 255 255; --jt-surface: 245 245 243; --jt-soft: 235 235 232; --jt-soft2: 222 222 218;
   --jt-rail: 250 250 249; --jt-line: 226 226 222; --jt-ink: 20 20 20; --jt-muted: 92 92 88; --jt-veil: 20 20 20;
-  --jt-gold: 110 82 23; --jt-goldline: 168 134 62; --jt-pink: 163 18 79; --jt-green: 15 107 63; --jt-red: 155 28 28;
+  --jt-gold: 110 82 23; --jt-goldline: 168 134 62; --jt-pink: 163 18 79; --jt-green: 15 107 63; --jt-red: 155 28 28; --jt-blue: 26 82 140;
   --background: 0 0% 100%; --foreground: 0 0% 8%; --card: 60 9% 96%; --card-foreground: 0 0% 8%;
   --popover: 0 0% 100%; --popover-foreground: 0 0% 8%; --primary: 41 65% 26%; --primary-foreground: 0 0% 100%;
   --secondary: 60 7% 92%; --secondary-foreground: 0 0% 8%; --muted: 60 7% 92%; --muted-foreground: 60 2% 35%;
@@ -39,6 +39,9 @@ html:is(.ivoire, .blanc) :is(
   .profile-gradient,
   [class*="bg-[linear-gradient"],
   [class*="bg-[radial-gradient"],
+  [class~="bg-[#21b56f]"],
+  [class~="bg-[#24103d]"],
+  [class~="bg-[#3b1749]"],
   [class~="bg-[#c1121f]"],
   [class~="bg-[#ff3b8b]"],
   [class~="bg-[#ff4fa3]"],
@@ -49,28 +52,45 @@ html:is(.ivoire, .blanc) :is(
   [class~="bg-black/75"],
   [class~="bg-black/80"],
   [class~="bg-black/85"],
-  [class~="from-[#1a0d2e]"],
+  [class~="bg-emerald-500"],
+  [class~="bg-green-600"],
+  [class~="bg-pink-600"],
+  [class~="bg-pink-600/90"],
+  [class~="bg-purple-700"],
+  [class~="bg-purple-800"],
+  [class~="bg-red-500"],
+  [class~="bg-red-600"],
   [class~="from-[#2d1155]/70"],
   [class~="from-[#2d1155]/80"],
   [class~="from-[#2d1155]/90"],
   [class~="from-[#3d1155]"],
   [class~="from-black/80"],
   [class~="from-black/85"],
-  [class~="to-[#1a0d2e]"],
-  [class~="to-[#1a0d2e]/90"],
+  [class~="from-pink-800"],
+  [class~="from-pink-900"],
+  [class~="from-purple-800"],
+  [class~="from-purple-900"],
   [class~="to-[#3d1155]"],
   [class~="to-[#3d1155]/50"],
   [class~="to-[#3d1155]/60"],
   [class~="to-[#3d1155]/80"],
   [class~="to-black/40"],
+  [class~="to-pink-600"],
+  [class~="to-pink-700"],
+  [class~="to-pink-800"],
+  [class~="to-pink-900"],
+  [class~="to-purple-900"],
+  [class~="to-rose-600"],
   [class~="via-[#3d1155]"],
   [data-theme-island]
 ) {
   --jt-ground: 13 14 17; --jt-surface: 25 27 32; --jt-soft: 32 35 42; --jt-soft2: 43 48 57; --jt-rail: 16 17 19;
   --jt-line: 73 65 54; --jt-ink: 241 238 232; --jt-muted: 201 199 194; --jt-veil: 255 255 255;
-  --jt-gold: 214 188 135; --jt-goldline: 214 188 135; --jt-pink: 255 59 139; --jt-green: 148 255 201; --jt-red: 255 179 178;
+  --jt-gold: 214 188 135; --jt-goldline: 214 188 135; --jt-pink: 255 59 139; --jt-green: 148 255 201; --jt-red: 255 179 178; --jt-blue: 125 211 252;
 }
 
+html:is(.ivoire, .blanc) .aria-pressed\:ring-\[\#fae092\][aria-pressed="true"] { --tw-ring-color: rgb(var(--jt-goldline)) }
+html:is(.ivoire, .blanc) .aria-pressed\:text-\[\#fae092\][aria-pressed="true"] { color: rgb(var(--jt-gold)) }
 html:is(.ivoire, .blanc) .bg-\[\#04070b\] { background-color: rgb(var(--jt-ground)) }
 html:is(.ivoire, .blanc) .bg-\[\#04070b\]\/90 { background-color: rgb(var(--jt-ground) / 0.9) }
 html:is(.ivoire, .blanc) .bg-\[\#0a0f15\] { background-color: rgb(var(--jt-ground)) }
@@ -79,9 +99,10 @@ html:is(.ivoire, .blanc) .bg-\[\#0d0e11\]\/80 { background-color: rgb(var(--jt-g
 html:is(.ivoire, .blanc) .bg-\[\#0d0e11\]\/85 { background-color: rgb(var(--jt-ground) / 0.85) }
 html:is(.ivoire, .blanc) .bg-\[\#0d0e11\]\/95 { background-color: rgb(var(--jt-ground) / 0.95) }
 html:is(.ivoire, .blanc) .bg-\[\#0d0e13\] { background-color: rgb(var(--jt-ground)) }
+html:is(.ivoire, .blanc) .bg-\[\#102d23\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#111214\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#111821\] { background-color: rgb(var(--jt-surface)) }
-html:is(.ivoire, .blanc) .bg-\[\#120821\] { background-color: rgb(var(--jt-soft)) }
+html:is(.ivoire, .blanc) .bg-\[\#120821\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#121317\] { background-color: rgb(var(--jt-ground)) }
 html:is(.ivoire, .blanc) .bg-\[\#121318\] { background-color: rgb(var(--jt-ground)) }
 html:is(.ivoire, .blanc) .bg-\[\#121318\]\/95 { background-color: rgb(var(--jt-ground) / 0.95) }
@@ -100,9 +121,9 @@ html:is(.ivoire, .blanc) .bg-\[\#18181b\] { background-color: rgb(var(--jt-surfa
 html:is(.ivoire, .blanc) .bg-\[\#191819\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#19191c\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#191b20\] { background-color: rgb(var(--jt-surface)) }
-html:is(.ivoire, .blanc) .bg-\[\#1a0d2e\] { background-color: rgb(var(--jt-soft)) }
-html:is(.ivoire, .blanc) .bg-\[\#1a0d2e\]\/50 { background-color: rgb(var(--jt-soft) / 0.5) }
-html:is(.ivoire, .blanc) .bg-\[\#1a0d2e\]\/95 { background-color: rgb(var(--jt-soft) / 0.95) }
+html:is(.ivoire, .blanc) .bg-\[\#1a0d2e\] { background-color: rgb(var(--jt-surface)) }
+html:is(.ivoire, .blanc) .bg-\[\#1a0d2e\]\/50 { background-color: rgb(var(--jt-surface) / 0.5) }
+html:is(.ivoire, .blanc) .bg-\[\#1a0d2e\]\/95 { background-color: rgb(var(--jt-surface) / 0.95) }
 html:is(.ivoire, .blanc) .bg-\[\#1a1c21\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#1c1d20\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#1c1d20\]\/80 { background-color: rgb(var(--jt-surface) / 0.8) }
@@ -114,7 +135,6 @@ html:is(.ivoire, .blanc) .bg-\[\#1e222d\] { background-color: rgb(var(--jt-soft)
 html:is(.ivoire, .blanc) .bg-\[\#202122\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#22242a\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#23262c\] { background-color: rgb(var(--jt-soft)) }
-html:is(.ivoire, .blanc) .bg-\[\#24103d\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#242d39\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#282b31\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#292928\] { background-color: rgb(var(--jt-soft)) }
@@ -122,8 +142,8 @@ html:is(.ivoire, .blanc) .bg-\[\#2d1155\]\/50 { background-color: rgb(var(--jt-s
 html:is(.ivoire, .blanc) .bg-\[\#34363c\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#34363c\]\/40 { background-color: rgb(var(--jt-soft) / 0.4) }
 html:is(.ivoire, .blanc) .bg-\[\#34363c\]\/60 { background-color: rgb(var(--jt-soft) / 0.6) }
-html:is(.ivoire, .blanc) .bg-\[\#3b1749\] { background-color: rgb(var(--jt-soft)) }
-html:is(.ivoire, .blanc) .bg-\[\#4a2282\]\/20 { background-color: rgb(var(--jt-soft) / 0.2) }
+html:is(.ivoire, .blanc) .bg-\[\#4a2282\]\/20 { background-color: rgb(var(--jt-soft) / 0.5) }
+html:is(.ivoire, .blanc) .bg-\[\#8c285f\]\/25 { background-color: rgb(var(--jt-pink) / 0.1) }
 html:is(.ivoire, .blanc) .bg-black\/15 { background-color: rgb(var(--jt-veil) / 0.045) }
 html:is(.ivoire, .blanc) .bg-black\/18 { background-color: rgb(var(--jt-veil) / 0.054) }
 html:is(.ivoire, .blanc) .bg-black\/20 { background-color: rgb(var(--jt-veil) / 0.06) }
@@ -132,7 +152,17 @@ html:is(.ivoire, .blanc) .bg-black\/25 { background-color: rgb(var(--jt-veil) / 
 html:is(.ivoire, .blanc) .bg-black\/30 { background-color: rgb(var(--jt-veil) / 0.09) }
 html:is(.ivoire, .blanc) .bg-black\/40 { background-color: rgb(var(--jt-veil) / 0.12) }
 html:is(.ivoire, .blanc) .bg-black\/45 { background-color: rgb(var(--jt-veil) / 0.135) }
+html:is(.ivoire, .blanc) .bg-emerald-950\/30 { background-color: rgb(var(--jt-green) / 0.1) }
 html:is(.ivoire, .blanc) .bg-graphite { background-color: rgb(var(--jt-soft)) }
+html:is(.ivoire, .blanc) .bg-gray-900 { background-color: rgb(var(--jt-surface)) }
+html:is(.ivoire, .blanc) .bg-purple-800\/30 { background-color: rgb(var(--jt-soft) / 0.5) }
+html:is(.ivoire, .blanc) .bg-purple-800\/50 { background-color: rgb(var(--jt-soft) / 0.5) }
+html:is(.ivoire, .blanc) .bg-purple-900\/20 { background-color: rgb(var(--jt-soft) / 0.5) }
+html:is(.ivoire, .blanc) .bg-purple-900\/30 { background-color: rgb(var(--jt-soft) / 0.5) }
+html:is(.ivoire, .blanc) .bg-red-950\/40 { background-color: rgb(var(--jt-red) / 0.1) }
+html:is(.ivoire, .blanc) .bg-rose-950\/30 { background-color: rgb(var(--jt-pink) / 0.1) }
+html:is(.ivoire, .blanc) .bg-rose-950\/40 { background-color: rgb(var(--jt-pink) / 0.1) }
+html:is(.ivoire, .blanc) .bg-slate-500\/10 { background-color: rgb(var(--jt-soft) / 0.1) }
 html:is(.ivoire, .blanc) .bg-white\/\[\.04\] { background-color: rgb(var(--jt-veil) / 0.04) }
 html:is(.ivoire, .blanc) .bg-white\/\[\.045\] { background-color: rgb(var(--jt-veil) / 0.045) }
 html:is(.ivoire, .blanc) .bg-white\/\[0\.025\] { background-color: rgb(var(--jt-veil) / 0.025) }
@@ -164,6 +194,7 @@ html:is(.ivoire, .blanc) .border-\[\#494136\] { border-color: rgb(var(--jt-line)
 html:is(.ivoire, .blanc) .border-\[\#5d3f3f\] { border-color: rgb(var(--jt-line)) }
 html:is(.ivoire, .blanc) .border-\[\#5f6c4a\] { border-color: rgb(var(--jt-line)) }
 html:is(.ivoire, .blanc) .border-\[\#6c5735\] { border-color: rgb(var(--jt-goldline)) }
+html:is(.ivoire, .blanc) .border-\[\#7f4153\]\/25 { border-color: rgb(var(--jt-line)) }
 html:is(.ivoire, .blanc) .border-\[\#8a8478\] { border-color: rgb(var(--jt-line)) }
 html:is(.ivoire, .blanc) .border-\[\#c3a86e\] { border-color: rgb(var(--jt-goldline)) }
 html:is(.ivoire, .blanc) .border-\[\#c9c7c2\]\/10 { border-color: rgb(var(--jt-ink) / 0.1) }
@@ -189,6 +220,30 @@ html:is(.ivoire, .blanc) .border-\[\#ecebe7\]\/25 { border-color: rgb(var(--jt-i
 html:is(.ivoire, .blanc) .border-\[\#ecebe7\]\/30 { border-color: rgb(var(--jt-ink) / 0.3) }
 html:is(.ivoire, .blanc) .border-\[\#f8d29b\]\/25 { border-color: rgb(var(--jt-goldline) / 0.25) }
 html:is(.ivoire, .blanc) .border-\[\#ffd166\]\/25 { border-color: rgb(var(--jt-goldline) / 0.25) }
+html:is(.ivoire, .blanc) .border-amber-100\/15 { border-color: rgb(var(--jt-goldline) / 0.15) }
+html:is(.ivoire, .blanc) .border-amber-200\/10 { border-color: rgb(var(--jt-goldline) / 0.1) }
+html:is(.ivoire, .blanc) .border-amber-200\/25 { border-color: rgb(var(--jt-goldline) / 0.25) }
+html:is(.ivoire, .blanc) .border-amber-200\/35 { border-color: rgb(var(--jt-goldline) / 0.35) }
+html:is(.ivoire, .blanc) .border-amber-200\/50 { border-color: rgb(var(--jt-goldline) / 0.5) }
+html:is(.ivoire, .blanc) .border-amber-300\/20 { border-color: rgb(var(--jt-goldline) / 0.2) }
+html:is(.ivoire, .blanc) .border-amber-300\/25 { border-color: rgb(var(--jt-goldline) / 0.25) }
+html:is(.ivoire, .blanc) .border-amber-300\/40 { border-color: rgb(var(--jt-goldline) / 0.4) }
+html:is(.ivoire, .blanc) .border-amber-400\/25 { border-color: rgb(var(--jt-goldline) / 0.25) }
+html:is(.ivoire, .blanc) .border-amber-500\/20 { border-color: rgb(var(--jt-goldline) / 0.2) }
+html:is(.ivoire, .blanc) .border-amber-500\/25 { border-color: rgb(var(--jt-goldline) / 0.25) }
+html:is(.ivoire, .blanc) .border-amber-500\/30 { border-color: rgb(var(--jt-goldline) / 0.3) }
+html:is(.ivoire, .blanc) .border-amber-500\/35 { border-color: rgb(var(--jt-goldline) / 0.35) }
+html:is(.ivoire, .blanc) .border-amber-500\/40 { border-color: rgb(var(--jt-goldline) / 0.4) }
+html:is(.ivoire, .blanc) .border-gray-800 { border-color: rgb(var(--jt-line)) }
+html:is(.ivoire, .blanc) .border-orange-500\/20 { border-color: rgb(var(--jt-goldline) / 0.2) }
+html:is(.ivoire, .blanc) .border-purple-300 { border-color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .border-purple-500 { border-color: rgb(var(--jt-line)) }
+html:is(.ivoire, .blanc) .border-purple-800 { border-color: rgb(var(--jt-line)) }
+html:is(.ivoire, .blanc) .border-purple-800\/20 { border-color: rgb(var(--jt-line) / 0.4) }
+html:is(.ivoire, .blanc) .border-purple-800\/30 { border-color: rgb(var(--jt-line)) }
+html:is(.ivoire, .blanc) .border-purple-800\/50 { border-color: rgb(var(--jt-line)) }
+html:is(.ivoire, .blanc) .border-purple-900\/30 { border-color: rgb(var(--jt-line)) }
+html:is(.ivoire, .blanc) .border-slate-500\/30 { border-color: rgb(var(--jt-line)) }
 html:is(.ivoire, .blanc) .border-white { border-color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .border-white\/\[0\.045\] { border-color: rgb(var(--jt-veil) / 0.125) }
 html:is(.ivoire, .blanc) .border-white\/\[0\.07\] { border-color: rgb(var(--jt-veil) / 0.15) }
@@ -205,12 +260,16 @@ html:is(.ivoire, .blanc) .data-\[state\=active\]\:text-graphite-ink[data-state="
 html:is(.ivoire, .blanc) .decoration-\[\#ecebe7\]\/35 { text-decoration-color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .decoration-\[\#ecebe7\]\/45 { text-decoration-color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .divide-white\/15 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(var(--jt-veil) / 0.23) }
+html:is(.ivoire, .blanc) .file\:bg-graphite::file-selector-button { background-color: rgb(var(--jt-soft)) }
+html:is(.ivoire, .blanc) .file\:text-graphite-ink::file-selector-button { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .file\:text-white::file-selector-button { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .fill-white { fill: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .focus-visible\:outline-\[\#d6bc87\]:focus-visible { outline-color: rgb(var(--jt-goldline)) }
+html:is(.ivoire, .blanc) .focus-visible\:outline-amber-200:focus-visible { outline-color: rgb(var(--jt-goldline)) }
 html:is(.ivoire, .blanc) .focus-visible\:ring-\[\#d6bc87\]:focus-visible { --tw-ring-color: rgb(var(--jt-goldline)) }
 html:is(.ivoire, .blanc) .focus-visible\:ring-\[\#ecebe7\]:focus-visible { --tw-ring-color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .focus-visible\:ring-amber-300:focus-visible { --tw-ring-color: rgb(var(--jt-goldline)) }
 html:is(.ivoire, .blanc) .focus-within\:ring-\[\#d6bc87\]:focus-within { --tw-ring-color: rgb(var(--jt-goldline)) }
-html:is(.ivoire, .blanc) .focus\:bg-\[\#2d1155\]\/80:focus { background-color: rgb(var(--jt-soft) / 0.8) }
 html:is(.ivoire, .blanc) .focus\:bg-graphite-hover:focus { background-color: rgb(var(--jt-soft2)) }
 html:is(.ivoire, .blanc) .focus\:border-\[\#c9c7c2\]:focus { border-color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .focus\:border-\[\#d6b36a\]:focus { border-color: rgb(var(--jt-goldline)) }
@@ -218,6 +277,7 @@ html:is(.ivoire, .blanc) .focus\:border-\[\#d6bc87\]:focus { border-color: rgb(v
 html:is(.ivoire, .blanc) .focus\:ring-\[\#d6bc87\]:focus { --tw-ring-color: rgb(var(--jt-goldline)) }
 html:is(.ivoire, .blanc) .focus\:ring-\[\#d6bc87\]\/25:focus { --tw-ring-color: rgb(var(--jt-goldline) / 0.25) }
 html:is(.ivoire, .blanc) .focus\:ring-\[\#ecebe7\]:focus { --tw-ring-color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .focus\:ring-amber-300:focus { --tw-ring-color: rgb(var(--jt-goldline)) }
 html:is(.ivoire, .blanc) .focus\:text-graphite-ink:focus { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .from-\[\#0a0f15\] { --tw-gradient-from: rgb(var(--jt-ground)) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#0d0e11\] { --tw-gradient-from: rgb(var(--jt-ground)) var(--tw-gradient-from-position) }
@@ -225,6 +285,7 @@ html:is(.ivoire, .blanc) .from-\[\#0d0e13\] { --tw-gradient-from: rgb(var(--jt-g
 html:is(.ivoire, .blanc) .from-\[\#0d0e13\]\/90 { --tw-gradient-from: rgb(var(--jt-ground) / 0.9) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#121318\]\/65 { --tw-gradient-from: rgb(var(--jt-ground) / 0.65) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#141416\]\/80 { --tw-gradient-from: rgb(var(--jt-surface) / 0.8) var(--tw-gradient-from-position) }
+html:is(.ivoire, .blanc) .from-\[\#1a0d2e\] { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#1c1d20\] { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#292d36\] { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-graphite { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
@@ -243,8 +304,11 @@ html:is(.ivoire, .blanc) .hover\:bg-\[\#202228\]:hover { background-color: rgb(v
 html:is(.ivoire, .blanc) .hover\:bg-\[\#23262c\]:hover { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .hover\:bg-\[\#2d1155\]\/50:hover { background-color: rgb(var(--jt-soft) / 0.5) }
 html:is(.ivoire, .blanc) .hover\:bg-\[\#34343a\]:hover { background-color: rgb(var(--jt-soft)) }
+html:is(.ivoire, .blanc) .hover\:bg-emerald-950\/50:hover { background-color: rgb(var(--jt-green) / 0.1) }
 html:is(.ivoire, .blanc) .hover\:bg-graphite:hover { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .hover\:bg-graphite-hover:hover { background-color: rgb(var(--jt-soft2)) }
+html:is(.ivoire, .blanc) .hover\:bg-purple-900\/40:hover { background-color: rgb(var(--jt-soft) / 0.5) }
+html:is(.ivoire, .blanc) .hover\:bg-rose-950\/40:hover { background-color: rgb(var(--jt-pink) / 0.1) }
 html:is(.ivoire, .blanc) .hover\:bg-white\/\[0\.04\]:hover { background-color: rgb(var(--jt-veil) / 0.04) }
 html:is(.ivoire, .blanc) .hover\:bg-white\/\[0\.06\]:hover { background-color: rgb(var(--jt-veil) / 0.06) }
 html:is(.ivoire, .blanc) .hover\:bg-white\/\[0\.07\]:hover { background-color: rgb(var(--jt-veil) / 0.07) }
@@ -255,6 +319,7 @@ html:is(.ivoire, .blanc) .hover\:bg-white\/5:hover { background-color: rgb(var(-
 html:is(.ivoire, .blanc) .hover\:bg-white\/8:hover { background-color: rgb(var(--jt-veil) / 0.08) }
 html:is(.ivoire, .blanc) .hover\:border-\[\#3b4257\]:hover { border-color: rgb(var(--jt-line)) }
 html:is(.ivoire, .blanc) .hover\:border-\[\#494136\]:hover { border-color: rgb(var(--jt-line)) }
+html:is(.ivoire, .blanc) .hover\:border-\[\#c1121f\]:hover { border-color: rgb(var(--jt-line)) }
 html:is(.ivoire, .blanc) .hover\:border-\[\#d6b36a\]\/60:hover { border-color: rgb(var(--jt-goldline) / 0.6) }
 html:is(.ivoire, .blanc) .hover\:border-\[\#d6bc87\]:hover { border-color: rgb(var(--jt-goldline)) }
 html:is(.ivoire, .blanc) .hover\:border-\[\#d6bc87\]\/35:hover { border-color: rgb(var(--jt-goldline) / 0.35) }
@@ -262,6 +327,8 @@ html:is(.ivoire, .blanc) .hover\:border-\[\#d6bc87\]\/60:hover { border-color: r
 html:is(.ivoire, .blanc) .hover\:border-\[\#d6bc87\]\/70:hover { border-color: rgb(var(--jt-goldline) / 0.7) }
 html:is(.ivoire, .blanc) .hover\:border-\[\#ecebe7\]\/50:hover { border-color: rgb(var(--jt-ink) / 0.5) }
 html:is(.ivoire, .blanc) .hover\:border-\[\#ecebe7\]\/70:hover { border-color: rgb(var(--jt-ink) / 0.7) }
+html:is(.ivoire, .blanc) .hover\:border-amber-200\/25:hover { border-color: rgb(var(--jt-goldline) / 0.25) }
+html:is(.ivoire, .blanc) .hover\:border-amber-200\/45:hover { border-color: rgb(var(--jt-goldline) / 0.45) }
 html:is(.ivoire, .blanc) .hover\:border-white\/25:hover { border-color: rgb(var(--jt-veil) / 0.3) }
 html:is(.ivoire, .blanc) .hover\:ring-\[\#fae092\]\/50:hover { --tw-ring-color: rgb(var(--jt-goldline) / 0.5) }
 html:is(.ivoire, .blanc) .hover\:text-\[\#d6bc87\]:hover { color: rgb(var(--jt-gold)) }
@@ -269,10 +336,12 @@ html:is(.ivoire, .blanc) .hover\:text-\[\#e5d1aa\]:hover { color: rgb(var(--jt-g
 html:is(.ivoire, .blanc) .hover\:text-\[\#ecebe7\]:hover { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .hover\:text-\[\#f1eee8\]:hover { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .hover\:text-\[\#f2d79a\]:hover { color: rgb(var(--jt-gold)) }
-html:is(.ivoire, .blanc) .hover\:text-\[\#f4efe5\]:hover { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .hover\:text-\[\#f4efe5\]:hover { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .hover\:text-\[\#f8fafc\]:hover { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .hover\:text-\[\#ff3b8b\]:hover { color: rgb(var(--jt-pink)) }
 html:is(.ivoire, .blanc) .hover\:text-\[\#ffd0cb\]:hover { color: rgb(var(--jt-red)) }
+html:is(.ivoire, .blanc) .hover\:text-amber-100:hover { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .hover\:text-fuchsia-100:hover { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .hover\:text-graphite-ink:hover { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .hover\:text-white:hover { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .placeholder\:text-\[\#94a3b8\]::placeholder { color: rgb(var(--jt-muted)) }
@@ -282,6 +351,7 @@ html:is(.ivoire, .blanc) .placeholder\:text-\[\#c9c7c2\]::placeholder { color: r
 html:is(.ivoire, .blanc) .placeholder\:text-white\/35::placeholder { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .placeholder\:text-white\/40::placeholder { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .placeholder\:text-white\/60::placeholder { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .placeholder\:text-zinc-500::placeholder { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .ring-\[\#aaa69e\]\/30 { --tw-ring-color: rgb(var(--jt-ink) / 0.3) }
 html:is(.ivoire, .blanc) .ring-\[\#d6bc87\] { --tw-ring-color: rgb(var(--jt-goldline)) }
 html:is(.ivoire, .blanc) .ring-\[\#d6bc87\]\/35 { --tw-ring-color: rgb(var(--jt-goldline) / 0.35) }
@@ -327,7 +397,7 @@ html:is(.ivoire, .blanc) .text-\[\#e3c992\] { color: rgb(var(--jt-gold)) }
 html:is(.ivoire, .blanc) .text-\[\#e3e1e9\] { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-\[\#e5d1aa\] { color: rgb(var(--jt-gold)) }
 html:is(.ivoire, .blanc) .text-\[\#e6bdbb\] { color: rgb(var(--jt-red)) }
-html:is(.ivoire, .blanc) .text-\[\#e6dfd0\] { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-\[\#e6dfd0\] { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .text-\[\#e8e1d6\] { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-\[\#ead6aa\] { color: rgb(var(--jt-gold)) }
 html:is(.ivoire, .blanc) .text-\[\#ead7b0\] { color: rgb(var(--jt-gold)) }
@@ -335,12 +405,12 @@ html:is(.ivoire, .blanc) .text-\[\#ecebe7\] { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-\[\#f1a6a0\] { color: rgb(var(--jt-red)) }
 html:is(.ivoire, .blanc) .text-\[\#f1eee8\] { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-\[\#f2d79a\] { color: rgb(var(--jt-gold)) }
-html:is(.ivoire, .blanc) .text-\[\#f2eee6\] { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-\[\#f2eee6\] { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-\[\#f3b5b5\] { color: rgb(var(--jt-red)) }
 html:is(.ivoire, .blanc) .text-\[\#f3e4bd\] { color: rgb(var(--jt-gold)) }
-html:is(.ivoire, .blanc) .text-\[\#f4efe5\] { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-\[\#f4efe5\] { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-\[\#f8f1eb\] { color: rgb(var(--jt-ink)) }
-html:is(.ivoire, .blanc) .text-\[\#f8f2e8\] { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-\[\#f8f2e8\] { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-\[\#f8fafc\] { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-\[\#fae092\] { color: rgb(var(--jt-gold)) }
 html:is(.ivoire, .blanc) .text-\[\#ff3b8b\] { color: rgb(var(--jt-pink)) }
@@ -353,8 +423,61 @@ html:is(.ivoire, .blanc) .text-\[\#ffb3b2\] { color: rgb(var(--jt-red)) }
 html:is(.ivoire, .blanc) .text-\[\#ffb4d8\] { color: rgb(var(--jt-pink)) }
 html:is(.ivoire, .blanc) .text-\[\#ffd166\] { color: rgb(var(--jt-gold)) }
 html:is(.ivoire, .blanc) .text-\[\#ffe8ad\] { color: rgb(var(--jt-gold)) }
-html:is(.ivoire, .blanc) .text-\[\#fff8e8\] { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-\[\#fff8e8\] { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-amber-100 { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-amber-200 { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-amber-300 { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-amber-50 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-amber-500 { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-amber-600 { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-amber-700 { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-blue-500 { color: rgb(var(--jt-blue)) }
+html:is(.ivoire, .blanc) .text-blue-600 { color: rgb(var(--jt-blue)) }
+html:is(.ivoire, .blanc) .text-emerald-100 { color: rgb(var(--jt-green)) }
+html:is(.ivoire, .blanc) .text-emerald-200 { color: rgb(var(--jt-green)) }
+html:is(.ivoire, .blanc) .text-emerald-300 { color: rgb(var(--jt-green)) }
+html:is(.ivoire, .blanc) .text-emerald-400 { color: rgb(var(--jt-green)) }
+html:is(.ivoire, .blanc) .text-emerald-50 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-emerald-500 { color: rgb(var(--jt-green)) }
+html:is(.ivoire, .blanc) .text-emerald-600 { color: rgb(var(--jt-green)) }
+html:is(.ivoire, .blanc) .text-fuchsia-200 { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .text-graphite-ink { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-gray-200 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-gray-300 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .text-gray-400 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .text-gray-500 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .text-green-500 { color: rgb(var(--jt-green)) }
+html:is(.ivoire, .blanc) .text-green-600 { color: rgb(var(--jt-green)) }
+html:is(.ivoire, .blanc) .text-green-700 { color: rgb(var(--jt-green)) }
+html:is(.ivoire, .blanc) .text-orange-500 { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-orange-600 { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-orange-700 { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-pink-300 { color: rgb(var(--jt-pink)) }
+html:is(.ivoire, .blanc) .text-purple-100 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-purple-100\/55 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .text-purple-100\/65 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .text-purple-100\/75 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .text-purple-200 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .text-purple-200\/70 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .text-purple-200\/80 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .text-red-100 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-red-200 { color: rgb(var(--jt-red)) }
+html:is(.ivoire, .blanc) .text-red-300 { color: rgb(var(--jt-red)) }
+html:is(.ivoire, .blanc) .text-red-400 { color: rgb(var(--jt-red)) }
+html:is(.ivoire, .blanc) .text-red-50 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-red-500 { color: rgb(var(--jt-red)) }
+html:is(.ivoire, .blanc) .text-red-600 { color: rgb(var(--jt-red)) }
+html:is(.ivoire, .blanc) .text-rose-100 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-rose-200 { color: rgb(var(--jt-red)) }
+html:is(.ivoire, .blanc) .text-rose-50 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-sky-100 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-sky-200 { color: rgb(var(--jt-blue)) }
+html:is(.ivoire, .blanc) .text-sky-300 { color: rgb(var(--jt-blue)) }
+html:is(.ivoire, .blanc) .text-sky-500 { color: rgb(var(--jt-blue)) }
+html:is(.ivoire, .blanc) .text-stone-100 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-stone-200 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-stone-300 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .text-stone-400 { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .text-white { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-white\/40 { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .text-white\/42 { color: rgb(var(--jt-muted)) }
@@ -379,8 +502,13 @@ html:is(.ivoire, .blanc) .text-white\/80 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-white\/82 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-white\/85 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-white\/90 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-yellow-500 { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-zinc-300 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .text-zinc-400 { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .to-\[\#141416\]\/15 { --tw-gradient-to: rgb(var(--jt-surface) / 0.15) var(--tw-gradient-to-position) }
 html:is(.ivoire, .blanc) .to-\[\#181a20\] { --tw-gradient-to: rgb(var(--jt-surface)) var(--tw-gradient-to-position) }
+html:is(.ivoire, .blanc) .to-\[\#1a0d2e\] { --tw-gradient-to: rgb(var(--jt-surface)) var(--tw-gradient-to-position) }
+html:is(.ivoire, .blanc) .to-\[\#1a0d2e\]\/90 { --tw-gradient-to: rgb(var(--jt-surface) / 0.9) var(--tw-gradient-to-position) }
 html:is(.ivoire, .blanc) .to-\[\#1c1d20\] { --tw-gradient-to: rgb(var(--jt-surface)) var(--tw-gradient-to-position) }
 html:is(.ivoire, .blanc) .to-graphite { --tw-gradient-to: rgb(var(--jt-surface)) var(--tw-gradient-to-position) }
 html:is(.ivoire, .blanc) .via-\[\#0a0f15\]\/40 { --tw-gradient-stops: var(--tw-gradient-from), rgb(var(--jt-ground) / 0.4) var(--tw-gradient-via-position), var(--tw-gradient-to) }

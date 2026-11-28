@@ -29,7 +29,7 @@ function PhotoViewer({ photos, startIndex }: { photos: GalleryPhoto[]; startInde
     <Dialog.Portal>
       <Dialog.Overlay className='fixed inset-0 z-[100] bg-black/85 backdrop-blur-md' />
       <Dialog.Content aria-describedby={undefined}
-        className='fixed inset-0 z-[101] mx-auto flex h-[100dvh] w-full max-w-[110rem] flex-col overflow-hidden bg-[#0d0e11] text-stone-100 focus:outline-none'
+        className='fixed inset-0 z-[101] mx-auto flex h-[100dvh] w-full max-w-[110rem] flex-col overflow-hidden bg-[#0d0e11] text-stone-100 focus:outline-none' data-theme-island
         onKeyDown={event => {
           if (event.key === 'ArrowLeft') { event.preventDefault(); carousel?.scrollPrev() }
           if (event.key === 'ArrowRight') { event.preventDefault(); carousel?.scrollNext() }

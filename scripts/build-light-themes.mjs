@@ -5,6 +5,10 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
+
+const palette = createRequire(import.meta.url)('tailwindcss/colors')
+const PALETTE_NAMES = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose'
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 const OUTPUT = join(ROOT, 'app/themes.css')
@@ -15,7 +19,7 @@ const GROUND_HEXES = new Set(['0d0e11', '04070b', '0a0f15', '101113', '121317', 
 const BREAKPOINTS = { sm: 640, md: 768, lg: 1024, xl: 1280, '2xl': 1536 }
 const PSEUDO = { hover: ':hover', focus: ':focus', 'focus-visible': ':focus-visible', 'focus-within': ':focus-within', active: ':active', disabled: ':disabled' }
 
-const TOKEN = /(?<![\w\-/[.:])((?:[a-z0-9-]+(?:\[[^\]\s]*\])?:)*)(bg|text|border-[tblrxy]|border|ring|divide|outline|fill|stroke|from|via|to|shadow|decoration|caret)-(white|black|graphite-hover|graphite-ink|graphite|\[#[0-9a-fA-F]{3,8}\])(?:\/(\d+|\[[\d.]+\]))?(?![\w\-/[\]])/g
+const TOKEN = new RegExp(String.raw`(?<![\w\-/[.:])((?:[a-z0-9-]+(?:\[[^\]\s]*\])?:)*)(bg|text|border-[tblrxy]|border|ring|divide|outline|fill|stroke|from|via|to|shadow|decoration|caret)-(white|black|graphite-hover|graphite-ink|graphite|\[#[0-9a-fA-F]{3,8}\]|(?:${PALETTE_NAMES})-\d{2,3})(?:\/(\d+|\[[\d.]+\]))?(?![\w\-/[\]])`, 'g')
 
 function walk (dir, files = []) {
   for (const name of readdirSync(dir)) {
@@ -30,6 +34,11 @@ function parseColor (raw) {
   if (raw === 'white') return { hex: 'ffffff', embeddedAlpha: 1 }
   if (raw === 'black') return { hex: '000000', embeddedAlpha: 1 }
   if (GRAPHITE[raw]) return { hex: GRAPHITE[raw], embeddedAlpha: 1, graphite: raw }
+  if (!raw.startsWith('[')) {
+    const [name, shade] = raw.split('-')
+    const value = palette[name]?.[shade]
+    return value ? { hex: value.slice(1).toLowerCase(), embeddedAlpha: 1 } : null
+  }
   let hex = raw.slice(2, -1).toLowerCase()
   if (hex.length === 3 || hex.length === 4) hex = hex.split('').map(c => c + c).join('')
   const embeddedAlpha = hex.length === 8 ? parseInt(hex.slice(6), 16) / 255 : 1
@@ -51,12 +60,13 @@ function describe (hex) {
     hue = (hue * 60 + 360) % 360
   }
   let family = 'neutral'
-  if (saturation > 0.3) {
-    if (hue >= 28 && hue <= 58) family = 'gold'
+  if (saturation > 0.3 && delta > 0.15) {
+    if (hue >= 16 && hue <= 62) family = 'gold'
     else if (hue >= 300 && hue < 350) family = 'pink'
     else if (hue >= 110 && hue <= 175) family = 'green'
     else if (hue < 16 || hue >= 350) family = 'red'
     else if (hue >= 255 && hue < 300) family = 'purple'
+    else if (hue >= 185 && hue < 255) family = 'blue'
   }
   return { luminance, saturation, family }
 }
@@ -72,11 +82,12 @@ function lightValue (kind, color, alpha) {
 
   if (kind === 'text' || kind === 'fill' || kind === 'stroke' || kind === 'decoration' || kind === 'caret') {
     if (graphite === 'graphite-ink') return tone('ink', alpha)
-    if (luminance < 0.18) return null
+    if (luminance < 0.12) return null
     if (family === 'gold') return tone('gold', alpha < 0.6 ? 0.8 : 1)
     if (family === 'pink') return tone('pink')
     if (family === 'green') return tone('green')
     if (family === 'red') return tone('red')
+    if (family === 'blue') return tone('blue')
     if (hex === 'ffffff') return alpha >= 0.78 ? tone('ink') : tone('muted')
     return luminance > 0.75 && alpha >= 0.78 ? tone('ink') : tone('muted')
   }
@@ -87,16 +98,16 @@ function lightValue (kind, color, alpha) {
     if (graphite === 'graphite') return tone('soft', alpha)
     if (graphite === 'graphite-hover') return tone('soft2', alpha)
     if (luminance >= 0.2) return null
-    if (!neutralish) return null
+    if (family === 'purple') return alpha < 0.6 ? tone('soft', Math.max(alpha, 0.5)) : null
+    if (!neutralish) return alpha < 0.6 ? tone(family, 0.1) : null
     if (GROUND_HEXES.has(hex)) return tone('ground', alpha)
-    if (family === 'purple') return tone('soft', alpha)
     return tone(luminance <= 0.014 ? 'surface' : 'soft', alpha)
   }
 
   if (kind === 'border' || kind === 'ring' || kind === 'divide' || kind === 'outline') {
     if (hex === 'ffffff') return alpha >= 0.995 ? tone('ink') : tone('veil', Math.min(alpha + 0.08, 0.3))
     if (family === 'gold') return tone('goldline', alpha)
-    if (family === 'pink' || family === 'red' || family === 'green') return null
+    if (family === 'pink' || family === 'red' || family === 'green' || family === 'blue') return luminance < 0.12 ? tone('line') : null
     if (luminance < 0.35) return tone('line', alpha >= 0.3 ? 1 : alpha * 2)
     return tone('ink', alpha)
   }
@@ -118,8 +129,9 @@ function isIsland (kind, color, alpha) {
   }
   if (kind !== 'bg') return false
   if (color.hex === '000000') return alpha >= 0.5
-  if (family === 'pink' || family === 'red') return alpha >= 0.85 && luminance < 0.5
-  return false
+  if (family === 'neutral' || family === 'gold') return false
+  if (luminance < 0.2) return alpha >= 0.6
+  return alpha >= 0.85 && luminance < 0.4
 }
 
 function declaration (kind, value) {
@@ -157,6 +169,8 @@ function selectorFor (token, variants, kind) {
     else if (variant === 'group-hover') prefix = '.group:hover '
     else if (variant === 'last') selector += ':last-child'
     else if (variant === 'first') selector += ':first-child'
+    else if (variant === 'aria-pressed' || variant === 'aria-selected' || variant === 'aria-checked') selector += `[${variant}="true"]`
+    else if (variant === 'file') selector += '::file-selector-button'
     else if (/^(data|aria)-\[[\w-]+=[\w-]+\]$/.test(variant)) {
       const [, type, key, value] = variant.match(/^(data|aria)-\[([\w-]+)=([\w-]+)\]$/)
       selector += `[${type}-${key}="${value}"]`
@@ -187,7 +201,7 @@ const HEAD = `/* GENERATED by scripts/build-light-themes.mjs — do not edit by 
 html.ivoire {
   --jt-ground: 241 233 216; --jt-surface: 251 247 238; --jt-soft: 230 219 197; --jt-soft2: 220 207 180;
   --jt-rail: 236 227 207; --jt-line: 213 198 168; --jt-ink: 28 26 23; --jt-muted: 95 90 80; --jt-veil: 28 26 23;
-  --jt-gold: 110 82 23; --jt-goldline: 168 134 62; --jt-pink: 163 18 79; --jt-green: 15 107 63; --jt-red: 155 28 28;
+  --jt-gold: 110 82 23; --jt-goldline: 168 134 62; --jt-pink: 163 18 79; --jt-green: 15 107 63; --jt-red: 155 28 28; --jt-blue: 26 82 140;
   --background: 41 47% 90%; --foreground: 36 10% 10%; --card: 42 62% 96%; --card-foreground: 36 10% 10%;
   --popover: 42 62% 96%; --popover-foreground: 36 10% 10%; --primary: 41 65% 26%; --primary-foreground: 42 62% 96%;
   --secondary: 40 40% 84%; --secondary-foreground: 36 10% 10%; --muted: 40 40% 84%; --muted-foreground: 40 9% 34%;
@@ -197,7 +211,7 @@ html.ivoire {
 html.blanc {
   --jt-ground: 255 255 255; --jt-surface: 245 245 243; --jt-soft: 235 235 232; --jt-soft2: 222 222 218;
   --jt-rail: 250 250 249; --jt-line: 226 226 222; --jt-ink: 20 20 20; --jt-muted: 92 92 88; --jt-veil: 20 20 20;
-  --jt-gold: 110 82 23; --jt-goldline: 168 134 62; --jt-pink: 163 18 79; --jt-green: 15 107 63; --jt-red: 155 28 28;
+  --jt-gold: 110 82 23; --jt-goldline: 168 134 62; --jt-pink: 163 18 79; --jt-green: 15 107 63; --jt-red: 155 28 28; --jt-blue: 26 82 140;
   --background: 0 0% 100%; --foreground: 0 0% 8%; --card: 60 9% 96%; --card-foreground: 0 0% 8%;
   --popover: 0 0% 100%; --popover-foreground: 0 0% 8%; --primary: 41 65% 26%; --primary-foreground: 0 0% 100%;
   --secondary: 60 7% 92%; --secondary-foreground: 0 0% 8%; --muted: 60 7% 92%; --muted-foreground: 60 2% 35%;
@@ -223,6 +237,7 @@ function build () {
 
   for (const use of collect()) {
     const color = parseColor(use.rawColor)
+    if (!color) continue
     const alpha = (use.rawAlpha ? (use.rawAlpha.startsWith('[') ? Number(use.rawAlpha.slice(1, -1)) : Number(use.rawAlpha) / 100) : 1) * color.embeddedAlpha
     const variants = use.variantText ? use.variantText.slice(0, -1).split(/:(?![^[]*\])/) : []
     if (variants.length === 0 && isIsland(use.rawKind, color, alpha)) islands.add(`[class~="${use.token}"]`)
@@ -245,7 +260,7 @@ ${THEME_SCOPE} :is(
 ) {
   --jt-ground: 13 14 17; --jt-surface: 25 27 32; --jt-soft: 32 35 42; --jt-soft2: 43 48 57; --jt-rail: 16 17 19;
   --jt-line: 73 65 54; --jt-ink: 241 238 232; --jt-muted: 201 199 194; --jt-veil: 255 255 255;
-  --jt-gold: 214 188 135; --jt-goldline: 214 188 135; --jt-pink: 255 59 139; --jt-green: 148 255 201; --jt-red: 255 179 178;
+  --jt-gold: 214 188 135; --jt-goldline: 214 188 135; --jt-pink: 255 59 139; --jt-green: 148 255 201; --jt-red: 255 179 178; --jt-blue: 125 211 252;
 }
 `
   const mediaBlocks = [...byMedia.entries()].sort((a, b) => a[0] - b[0])
