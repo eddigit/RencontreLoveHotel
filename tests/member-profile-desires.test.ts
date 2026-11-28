@@ -58,3 +58,12 @@ describe('member profile desires', () => {
   })
 
 })
+
+describe('profile save feedback', () => {
+  it('never leaves the save button stuck and tells the member when saving failed', () => {
+    const editor = readFileSync('components/UserProfileEditor.tsx', 'utf8')
+    expect(editor).toContain('} finally {\n      setSaving(false)')
+    expect(editor).toContain("setSaveStatus('error')")
+    expect(editor).toContain('L’enregistrement a échoué')
+  })
+})

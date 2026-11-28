@@ -80,6 +80,7 @@ export function UserProfileEditor ({
     }
   })
   const [saving, setSaving] = useState(false)
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle')
   const [likesDraft, setLikesDraft] = useState(() => {
     try { const value = typeof user.likes === 'string' ? JSON.parse(user.likes) : user.likes; return Array.isArray(value) ? value.join(', ') : '' } catch { return '' }
   })
@@ -201,11 +202,19 @@ export function UserProfileEditor ({
   async function handleSubmit (e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
+    setSaveStatus('idle')
     const toTags = (draft: string) => draft.split(',').map(item => item.trim()).filter(Boolean)
-    await onSave({ ...form, likes: toTags(likesDraft), dislikes: toTags(dislikesDraft) })
-    await update()
-    setSaving(false)
-    router.refresh()
+    try {
+      await onSave({ ...form, likes: toTags(likesDraft), dislikes: toTags(dislikesDraft) })
+      await update()
+      setSaveStatus('saved')
+      router.refresh()
+    } catch {
+      // The button must never stay stuck: say it failed, keep what the member typed.
+      setSaveStatus('error')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -475,7 +484,11 @@ export function UserProfileEditor ({
           </div>
           </div>
         </div>
-        <div className='flex justify-end'>
+        <div className='flex flex-col items-end gap-2'>
+          <p role='status' className='min-h-5 text-sm'>
+            {saveStatus === 'saved' ? <span className='text-[#94ffc9]'>Profil enregistré.</span> : null}
+            {saveStatus === 'error' ? <span className='text-[#ffb3b2]'>L’enregistrement a échoué. Vos modifications sont conservées sur cette page : réessayez dans un instant.</span> : null}
+          </p>
           <Button type='submit' disabled={saving} className='rounded-2xl bg-[#c1121f] text-[#ecebe7] hover:bg-[#e13b47]'>
             <Save className='mr-2 h-4 w-4' />
             {saving ? 'Enregistrement...' : 'Enregistrer'}
