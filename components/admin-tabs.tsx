@@ -6,6 +6,7 @@ const tabs = [
   { label: 'Vue d’ensemble', href: '/admin' },
   { label: 'Utilisateurs', href: '/admin/users' },
   { label: 'Vérifications photo', href: '/admin/verifications-photo' },
+  { label: 'Galerie des photos', href: '/admin/photos' },
   { label: 'Statistiques', href: '/admin/stats' },
   { label: 'Boîte à idées', href: '/admin/idees' },
   { label: 'Événements', href: '/admin/events' },

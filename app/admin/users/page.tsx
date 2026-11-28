@@ -108,9 +108,20 @@ export default function AdminUsersPage () {
   }, [fetchAdminData])
 
   const handleDelete = async (userId: string) => {
-    if (!window.confirm('Supprimer cet utilisateur ?')) return
-    await deleteUserByAdmin(userId)
-    setUsers(users.filter(u => u.id !== userId))
+    if (!window.confirm('Supprimer définitivement ce membre ? Ses messages, photos et publications seront effacés. Cette action est irréversible.')) return
+    const result = await deleteUserByAdmin(userId).catch(() => null)
+    if (!result) {
+      alert('La suppression a échoué. Réessayez dans un instant.')
+      return
+    }
+    if (!result.success) {
+      alert(result.message)
+      return
+    }
+    setUsers(current => current.filter(u => u.id !== userId))
+    if (result.transferredEvents > 0) {
+      alert(`Membre supprimé. ${result.transferredEvents} événement(s) qu’il avait créé(s) vous ont été transféré(s).`)
+    }
   }
 
   // Handler for banning/unbanning a user

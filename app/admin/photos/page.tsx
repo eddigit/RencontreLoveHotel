@@ -6,6 +6,10 @@ import { AlertTriangle, ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-r
 import { getAdminPhotoGallery, type AdminGalleryPhoto, type AdminPhotoGallery } from '@/actions/admin-photo-gallery-actions'
 import { Button } from '@/components/ui/button'
 import { displayMemberName } from '@/lib/display-member-name'
+import MainLayout from '@/components/layout/main-layout'
+import { AdminHeader } from '@/components/admin-header'
+import { AdminTabs } from '@/components/admin-tabs'
+import { useAuth } from '@/contexts/auth-context'
 
 type SourceFilter = 'all' | 'avatar' | 'profile' | 'wall' | 'message'
 const SOURCE_LABELS: Record<SourceFilter, string> = { all: 'Toutes', avatar: 'Photos de profil', profile: 'Galeries de profil', wall: 'Mur', message: 'Messagerie' }
@@ -14,6 +18,7 @@ const thumbnail = (photo: AdminGalleryPhoto, size: 'small' | 'large') =>
   `/api/admin/photos/thumbnail?source=${photo.source}&id=${photo.id}&size=${size}`
 
 export default function AdminPhotoGalleryPage () {
+  const { user } = useAuth()
   const [source, setSource] = useState<SourceFilter>('all')
   const [page, setPage] = useState(0)
   const [gallery, setGallery] = useState<AdminPhotoGallery | null>(null)
@@ -45,7 +50,11 @@ export default function AdminPhotoGalleryPage () {
   const memberLabel = (photo: AdminGalleryPhoto) => photo.memberName ? displayMemberName(photo.memberName) : 'Membre supprimé'
 
   return (
-    <main className='mx-auto w-full max-w-7xl px-4 py-8'>
+    <MainLayout user={user}>
+    <div className='container py-8'>
+      <AdminHeader user={user} />
+      <AdminTabs />
+    <main className='mx-auto w-full max-w-7xl px-4 pb-8'>
       <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-end'>
         <div>
           <p className='text-xs font-bold uppercase tracking-[0.2em] text-[#d6bc87]'>Modération</p>
@@ -121,5 +130,7 @@ export default function AdminPhotoGalleryPage () {
         </div>
       ) : null}
     </main>
+    </div>
+    </MainLayout>
   )
 }

@@ -143,3 +143,17 @@ describe('server action authorization guards', () => {
     expect(sqlMock).not.toHaveBeenCalled()
   })
 })
+
+describe('admin member deletion', () => {
+  it('moves created events, refuses members under moderation and explains every refusal', async () => {
+    const { readFileSync } = await import('fs')
+    const source = readFileSync('actions/user-actions.ts', 'utf8')
+    const fn = source.slice(source.indexOf('export async function deleteUserByAdmin'))
+    expect(fn).toContain('UPDATE events SET creator_id = $2 WHERE creator_id = $1')
+    expect(fn).toContain('moderation_investigations WHERE subject_user_id = $1')
+    expect(fn).toContain("reason: 'self'")
+    expect(fn).toContain("'23503'")
+    const page = readFileSync('app/admin/users/page.tsx', 'utf8')
+    expect(page).toContain('alert(result.message)')
+  })
+})

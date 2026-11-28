@@ -1342,13 +1342,65 @@ export async function setUserAdminStar(userId: string, starred: boolean) {
   }
 }
 
-export async function deleteUserByAdmin(userId: string) {
-  await requireAdmin()
+export type DeleteMemberResult =
+  | { success: true; transferredEvents: number }
+  | { success: false; reason: 'self' | 'not_found' | 'moderation' | 'linked'; message: string }
 
-  await sql`
-    DELETE FROM users WHERE id = ${userId}
-  `
-  return { success: true }
+const DELETE_MEMBER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Deletes a member. Events they created move to the deleting administrator so
+ * participants keep them. A member involved in a moderation file is never
+ * deleted: the evidence must be kept, and banning closes the account instead.
+ */
+export async function deleteUserByAdmin(userId: string): Promise<DeleteMemberResult> {
+  const admin = await requireAdmin()
+  if (typeof userId !== 'string' || !DELETE_MEMBER_ID.test(userId)) {
+    return { success: false, reason: 'not_found', message: 'Membre introuvable.' }
+  }
+  if (userId === admin.id) {
+    return { success: false, reason: 'self', message: 'Vous ne pouvez pas supprimer votre propre compte administrateur.' }
+  }
+
+  try {
+    return await withTransaction(async client => {
+      const found = await client.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [userId])
+      if (found.rowCount === 0) {
+        return { success: false as const, reason: 'not_found' as const, message: 'Ce membre a déjà été supprimé.' }
+      }
+
+      const moderation = await client.query(`
+        SELECT
+          EXISTS (SELECT 1 FROM moderation_investigations WHERE subject_user_id = $1)
+          OR EXISTS (SELECT 1 FROM moderation_official_messages WHERE recipient_id = $1 OR sender_id = $1)
+          OR EXISTS (SELECT 1 FROM moderation_decisions WHERE actor_id = $1)
+          OR EXISTS (SELECT 1 FROM moderation_evidence_snapshots WHERE created_by = $1)
+          OR EXISTS (SELECT 1 FROM moderation_exports WHERE created_by = $1)
+          OR EXISTS (SELECT 1 FROM moderation_transmissions WHERE created_by = $1) AS involved
+      `, [userId])
+      if (moderation.rows[0]?.involved) {
+        return {
+          success: false as const,
+          reason: 'moderation' as const,
+          message: 'Ce membre est concerné par un dossier de modération : la suppression est bloquée pour conserver les preuves. Utilisez « Bannir » pour fermer le compte.'
+        }
+      }
+
+      const events = await client.query('UPDATE events SET creator_id = $2 WHERE creator_id = $1', [userId, admin.id])
+      await client.query('DELETE FROM users WHERE id = $1', [userId])
+      return { success: true as const, transferredEvents: events.rowCount || 0 }
+    })
+  } catch (error) {
+    const table = (error as { code?: string; table?: string }).code === '23503' ? (error as { table?: string }).table : null
+    console.error('Suppression de membre refusée', table || (error instanceof Error ? error.message : ''))
+    return {
+      success: false,
+      reason: 'linked',
+      message: table
+        ? `La suppression est bloquée par des données liées (${table}). Utilisez « Bannir » en attendant.`
+        : 'La suppression a échoué. Réessayez, ou utilisez « Bannir » en attendant.'
+    }
+  }
 }
 
 // Get new users count grouped by day/week/month
