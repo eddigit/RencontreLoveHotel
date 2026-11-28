@@ -24,12 +24,14 @@ import {
 import {
   getMessagingRecoveryStats,
   getMessagingRecoveryHistory,
+  type MessagingDetailMetric,
   type MessagingRecoveryHistory,
   type MessagingRecoveryMetrics,
   type MessagingRecoveryScale,
   type MessagingRecoveryStats
 } from '@/actions/messaging-recovery-actions'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { AdminMessagingDetail } from '@/components/admin-messaging-detail'
 import { Button } from '@/components/ui/button'
 
 const scaleOptions: Array<{ label: string; value: MessagingRecoveryScale }> = [
@@ -95,7 +97,9 @@ function KpiCard({
   previous,
   previousPeriodLabel,
   icon,
-  suffix = ''
+  suffix = '',
+  selected = false,
+  onOpen
 }: {
   title: string
   value: number
@@ -103,9 +107,11 @@ function KpiCard({
   previousPeriodLabel: string
   icon: React.ReactNode
   suffix?: string
+  selected?: boolean
+  onOpen?: () => void
 }) {
-  return (
-    <Card className='border-[#d6bc87]/20 bg-gradient-to-br from-graphite via-background to-graphite'>
+  const card = (
+    <Card className={`h-full border-[#d6bc87]/20 bg-gradient-to-br from-graphite via-background to-graphite transition ${onOpen ? 'group-hover:border-[#d6bc87]/60' : ''} ${selected ? 'border-[#d6bc87] shadow-[0_0_16px_rgba(214,188,135,0.18)]' : ''}`}>
       <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
         <CardTitle className='text-sm font-medium'>{title}</CardTitle>
         <div className='rounded-lg bg-graphite p-2 text-[#d6bc87]'>{icon}</div>
@@ -118,8 +124,15 @@ function KpiCard({
         <p className='mt-1 text-xs text-muted-foreground'>
           {comparisonLabel(value, previous, previousPeriodLabel)}
         </p>
+        {onOpen ? <p className='mt-2 text-xs font-semibold text-[#d6bc87]'>{selected ? 'Détail affiché ci-dessous' : 'Voir le détail'}</p> : null}
       </CardContent>
     </Card>
+  )
+  if (!onOpen) return card
+  return (
+    <button type='button' onClick={onOpen} aria-expanded={selected} aria-controls='messaging-detail' className='group block h-full w-full rounded-xl text-left'>
+      {card}
+    </button>
   )
 }
 
@@ -158,6 +171,9 @@ export function AdminMessagingRecovery() {
   const [historyLoading, setHistoryLoading] = useState(true)
   const [historyError, setHistoryError] = useState<string | null>(null)
   const requestId = useRef(0)
+  const [detail, setDetail] = useState<{ metric: MessagingDetailMetric; title: string } | null>(null)
+  const toggleDetail = (metric: MessagingDetailMetric, title: string) =>
+    setDetail(current => (current?.metric === metric ? null : { metric, title }))
   const selectedPeriodLabel = {
     day: 'Aujourd’hui',
     week: 'Cette semaine',
@@ -283,47 +299,62 @@ export function AdminMessagingRecovery() {
             <KpiCard
               title='Conversations créées'
               {...metric(stats, 'createdConversations')}
+              selected={detail?.metric === 'createdConversations'}
+              onOpen={() => toggleDetail('createdConversations', 'Conversations créées')}
               previousPeriodLabel={previousPeriodLabel}
               icon={<MessagesSquare className='h-4 w-4' />}
             />
             <KpiCard
               title='Conversations démarrées'
               {...metric(stats, 'startedConversations')}
+              selected={detail?.metric === 'startedConversations'}
+              onOpen={() => toggleDetail('startedConversations', 'Conversations démarrées')}
               previousPeriodLabel={previousPeriodLabel}
               icon={<Send className='h-4 w-4' />}
             />
             <KpiCard
               title='Messages envoyés'
               {...metric(stats, 'messages')}
+              selected={detail?.metric === 'messages'}
+              onOpen={() => toggleDetail('messages', 'Messages envoyés')}
               previousPeriodLabel={previousPeriodLabel}
               icon={<MessageCircleMore className='h-4 w-4' />}
             />
             <KpiCard
               title='Matchs acceptés'
               {...metric(stats, 'acceptedMatches')}
+              selected={detail?.metric === 'acceptedMatches'}
+              onOpen={() => toggleDetail('acceptedMatches', 'Matchs acceptés')}
               previousPeriodLabel={previousPeriodLabel}
               icon={<HeartHandshake className='h-4 w-4' />}
             />
             <KpiCard
               title='Conversations actives'
               {...metric(stats, 'activeConversations')}
+              selected={detail?.metric === 'activeConversations'}
+              onOpen={() => toggleDetail('activeConversations', 'Conversations actives')}
               previousPeriodLabel={previousPeriodLabel}
               icon={<Activity className='h-4 w-4' />}
             />
             <KpiCard
               title='Conversations avec échange'
               {...metric(stats, 'respondedConversations')}
+              selected={detail?.metric === 'respondedConversations'}
+              onOpen={() => toggleDetail('respondedConversations', 'Conversations avec échange')}
               previousPeriodLabel={previousPeriodLabel}
               icon={<UsersRound className='h-4 w-4' />}
             />
             <KpiCard
               title='Taux d’échange'
               {...metric(stats, 'responseRate')}
+              selected={detail?.metric === 'responseRate'}
+              onOpen={() => toggleDetail('responseRate', 'Taux d’échange')}
               previousPeriodLabel={previousPeriodLabel}
               suffix='%'
               icon={<RefreshCw className='h-4 w-4' />}
             />
-            <Card className='border-[#d6bc87]/20 bg-graphite'>
+            <button type='button' onClick={() => toggleDetail('service', 'Admin / conciergerie')} aria-expanded={detail?.metric === 'service'} aria-controls='messaging-detail' className='group block h-full w-full rounded-xl text-left'>
+            <Card className={`h-full border-[#d6bc87]/20 bg-graphite transition group-hover:border-[#d6bc87]/60 ${detail?.metric === 'service' ? 'border-[#d6bc87]' : ''}`}>
               <CardHeader className='pb-2'>
                 <CardTitle className='text-sm font-medium'>Admin / conciergerie</CardTitle>
               </CardHeader>
@@ -335,8 +366,22 @@ export function AdminMessagingRecovery() {
                   {selectedPeriodLabel} : messages dans {stats.service.activeConversations.toLocaleString('fr-FR')}{' '}
                   conversation(s) de service
                 </p>
+                <p className='mt-2 text-xs font-semibold text-[#d6bc87]'>{detail?.metric === 'service' ? 'Détail affiché ci-dessous' : 'Voir le détail'}</p>
               </CardContent>
             </Card>
+            </button>
+        </div>
+      ) : null}
+
+      {stats && detail ? (
+        <div id='messaging-detail'>
+          <AdminMessagingDetail
+            metric={detail.metric}
+            title={detail.title}
+            scale={scale}
+            periodLabel={selectedPeriodLabel}
+            onClose={() => setDetail(null)}
+          />
         </div>
       ) : null}
 

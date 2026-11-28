@@ -246,3 +246,20 @@ describe('messaging recovery admin KPIs', () => {
     })
   })
 })
+
+describe('messaging indicator detail', () => {
+  it('lists members, dates and volumes for each indicator without ever reading message text', async () => {
+    const { readFileSync } = await import('fs')
+    const source = readFileSync('actions/messaging-recovery-actions.ts', 'utf8')
+    const detail = source.slice(source.indexOf('export async function getMessagingRecoveryDetail'))
+    expect(detail).toContain('await requireAdmin()')
+    expect(detail).not.toMatch(/m\.content|\bcontent\b/)
+    for (const metric of ['createdConversations', 'startedConversations', 'messages', 'activeConversations', 'respondedConversations', 'responseRate', 'service']) {
+      expect(source).toContain(`  ${metric}: \``)
+    }
+    const ui = readFileSync('components/admin-messaging-recovery.tsx', 'utf8')
+    expect(ui).toContain("onOpen={() => toggleDetail('messages', 'Messages envoyés')}")
+    expect(ui).toContain('<AdminMessagingDetail')
+    expect(readFileSync('components/admin-messaging-detail.tsx', 'utf8')).toContain('Le contenu des messages n’est jamais affiché')
+  })
+})

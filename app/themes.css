@@ -260,6 +260,7 @@ html:is(.ivoire, .blanc) .data-\[state\=active\]\:bg-graphite[data-state="active
 html:is(.ivoire, .blanc) .data-\[state\=active\]\:text-graphite-ink[data-state="active"] { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .decoration-\[\#ecebe7\]\/35 { text-decoration-color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .decoration-\[\#ecebe7\]\/45 { text-decoration-color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .divide-white\/10 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(var(--jt-veil) / 0.18) }
 html:is(.ivoire, .blanc) .divide-white\/15 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(var(--jt-veil) / 0.23) }
 html:is(.ivoire, .blanc) .file\:bg-graphite::file-selector-button { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .file\:text-graphite-ink::file-selector-button { color: rgb(var(--jt-ink)) }

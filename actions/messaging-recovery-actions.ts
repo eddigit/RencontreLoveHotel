@@ -476,3 +476,166 @@ export async function getMessagingRecoveryHistory({
     throw new Error('Impossible de charger l’historique de messagerie')
   }
 }
+
+export type MessagingDetailMetric =
+  | 'createdConversations'
+  | 'startedConversations'
+  | 'messages'
+  | 'activeConversations'
+  | 'respondedConversations'
+  | 'responseRate'
+  | 'acceptedMatches'
+  | 'service'
+
+export interface MessagingDetailMember {
+  id: string
+  name: string
+}
+
+/** One line of the drill-down: who, when and how much. Never the content of a message. */
+export interface MessagingDetailRow {
+  key: string
+  members: MessagingDetailMember[]
+  createdAt: string | null
+  periodMessages: number
+  periodSenders: number
+  totalMessages: number
+  lastMessageAt: string | null
+  acceptedAt: string | null
+}
+
+const DETAIL_LIMIT = 100
+
+const pickedConversations: Record<Exclude<MessagingDetailMetric, 'acceptedMatches'>, string> = {
+  createdConversations: `SELECT mc.conversation_key FROM member_conversations mc, window_bounds wb WHERE timezone('Europe/Paris', mc.created_at) >= wb.current_start AND timezone('Europe/Paris', mc.created_at) < wb.current_end`,
+  startedConversations: `SELECT mr.conversation_key FROM message_rollup mr, window_bounds wb WHERE timezone('Europe/Paris', mr.first_message_at) >= wb.current_start AND timezone('Europe/Paris', mr.first_message_at) < wb.current_end`,
+  messages: `SELECT DISTINCT mm.conversation_key FROM member_messages mm, window_bounds wb WHERE timezone('Europe/Paris', mm.created_at) >= wb.current_start AND timezone('Europe/Paris', mm.created_at) < wb.current_end`,
+  activeConversations: `SELECT DISTINCT mm.conversation_key FROM member_messages mm, window_bounds wb WHERE timezone('Europe/Paris', mm.created_at) >= wb.current_start AND timezone('Europe/Paris', mm.created_at) < wb.current_end`,
+  responseRate: `SELECT DISTINCT mm.conversation_key FROM member_messages mm, window_bounds wb WHERE timezone('Europe/Paris', mm.created_at) >= wb.current_start AND timezone('Europe/Paris', mm.created_at) < wb.current_end`,
+  respondedConversations: `SELECT mm.conversation_key FROM member_messages mm, window_bounds wb WHERE timezone('Europe/Paris', mm.created_at) >= wb.current_start AND timezone('Europe/Paris', mm.created_at) < wb.current_end GROUP BY mm.conversation_key HAVING COUNT(DISTINCT mm.sender_id) >= 2`,
+  service: `SELECT DISTINCT ct.conversation_key FROM messages m JOIN conversation_types ct ON ct.id = m.conversation_id, window_bounds wb WHERE ct.is_service AND timezone('Europe/Paris', m.created_at) >= wb.current_start AND timezone('Europe/Paris', m.created_at) < wb.current_end`
+}
+
+function windowCtes(unit: string, interval: string) {
+  return `
+      period_bounds AS (
+        SELECT DATE_TRUNC('${unit}', timezone('Europe/Paris', CURRENT_TIMESTAMP)) AS current_start, INTERVAL '${interval}' AS period_size
+      ),
+      window_bounds AS (
+        SELECT current_start, current_start + period_size AS current_end FROM period_bounds
+      ),`
+}
+
+function isoOrNull(value: unknown) {
+  if (!value) return null
+  const date = value instanceof Date ? value : new Date(String(value))
+  return Number.isNaN(date.getTime()) ? null : date.toISOString()
+}
+
+/**
+ * Lists what stands behind a messaging indicator for the current period:
+ * the members, dates and message counts. Message text is never read.
+ */
+export async function getMessagingRecoveryDetail({
+  scale = 'day',
+  metric
+}: {
+  scale?: MessagingRecoveryScale
+  metric: MessagingDetailMetric
+}): Promise<MessagingDetailRow[]> {
+  await requireAdmin()
+
+  const safeScale: MessagingRecoveryScale = scale in scaleSql ? scale : 'day'
+  const { unit, interval } = scaleSql[safeScale]
+
+  if (metric === 'acceptedMatches') {
+    const rows = await sql.query<Array<Record<string, unknown>>>(`
+      WITH ${windowCtes(unit, interval).replace(/,\s*$/, '')}
+      SELECT um.user_id_1, u1.name AS name_1, um.user_id_2, u2.name AS name_2, um.accepted_at
+      FROM user_matches um
+      JOIN users u1 ON u1.id = um.user_id_1
+      JOIN users u2 ON u2.id = um.user_id_2,
+      window_bounds wb
+      WHERE um.status = 'accepted'
+        AND timezone('Europe/Paris', um.accepted_at) >= wb.current_start
+        AND timezone('Europe/Paris', um.accepted_at) < wb.current_end
+      ORDER BY um.accepted_at DESC
+      LIMIT ${DETAIL_LIMIT}
+    `, [])
+    return rows.map(row => ({
+      key: `${row.user_id_1}:${row.user_id_2}`,
+      members: [
+        { id: String(row.user_id_1), name: String(row.name_1 || 'Membre') },
+        { id: String(row.user_id_2), name: String(row.name_2 || 'Membre') }
+      ],
+      createdAt: null,
+      periodMessages: 0,
+      periodSenders: 0,
+      totalMessages: 0,
+      lastMessageAt: null,
+      acceptedAt: isoOrNull(row.accepted_at)
+    }))
+  }
+
+  const picked = pickedConversations[metric]
+  if (!picked) throw new Error('Indicateur inconnu')
+
+  const rows = await sql.query<Array<Record<string, unknown>>>(`
+    WITH ${windowCtes(unit, interval)}
+    ${conversationCtes.replace(/^\s*WITH\s+/i, '').trim()},
+    picked AS (${picked}),
+    activity AS (
+      SELECT
+        ct.conversation_key,
+        COUNT(*) FILTER (WHERE timezone('Europe/Paris', m.created_at) >= wb.current_start AND timezone('Europe/Paris', m.created_at) < wb.current_end)::int AS period_messages,
+        COUNT(DISTINCT m.sender_id) FILTER (WHERE timezone('Europe/Paris', m.created_at) >= wb.current_start AND timezone('Europe/Paris', m.created_at) < wb.current_end)::int AS period_senders,
+        COUNT(*)::int AS total_messages,
+        MAX(m.created_at) AS last_message_at
+      FROM messages m
+      JOIN conversation_types ct ON ct.id = m.conversation_id, window_bounds wb
+      GROUP BY ct.conversation_key
+    )
+    SELECT
+      p.conversation_key,
+      created.created_at,
+      COALESCE(a.period_messages, 0) AS period_messages,
+      COALESCE(a.period_senders, 0) AS period_senders,
+      COALESCE(a.total_messages, 0) AS total_messages,
+      a.last_message_at,
+      latest.id AS conversation_id
+    FROM picked p
+    LEFT JOIN activity a ON a.conversation_key = p.conversation_key
+    LEFT JOIN LATERAL (
+      SELECT MIN(ct.created_at) AS created_at FROM conversation_types ct WHERE ct.conversation_key = p.conversation_key
+    ) created ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT ct.id FROM conversation_types ct WHERE ct.conversation_key = p.conversation_key ORDER BY ct.created_at DESC LIMIT 1
+    ) latest ON TRUE
+    ORDER BY COALESCE(a.last_message_at, created.created_at) DESC NULLS LAST
+    LIMIT ${DETAIL_LIMIT}
+  `, [])
+
+  const conversationIds = rows.map(row => row.conversation_id).filter(Boolean).map(String)
+  const people = conversationIds.length
+    ? await sql.query<Array<{ conversation_id: string; id: string; name: string | null }>>(`
+        SELECT cp.conversation_id, u.id, u.name
+        FROM conversation_participants cp
+        JOIN users u ON u.id = cp.user_id
+        WHERE cp.conversation_id = ANY($1::uuid[])
+        ORDER BY u.name
+      `, [conversationIds])
+    : []
+
+  return rows.map(row => ({
+    key: String(row.conversation_key),
+    members: people
+      .filter(person => String(person.conversation_id) === String(row.conversation_id))
+      .map(person => ({ id: String(person.id), name: person.name || 'Membre' })),
+    createdAt: isoOrNull(row.created_at),
+    periodMessages: toNumber(row.period_messages as number),
+    periodSenders: toNumber(row.period_senders as number),
+    totalMessages: toNumber(row.total_messages as number),
+    lastMessageAt: isoOrNull(row.last_message_at),
+    acceptedAt: null
+  }))
+}
