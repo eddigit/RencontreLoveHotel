@@ -7,8 +7,9 @@ import { getAdminPhotoGallery, type AdminGalleryPhoto, type AdminPhotoGallery } 
 import { Button } from '@/components/ui/button'
 import { displayMemberName } from '@/lib/display-member-name'
 
-type SourceFilter = 'all' | 'profile' | 'wall'
-const SOURCE_LABELS: Record<SourceFilter, string> = { all: 'Toutes', profile: 'Galeries de profil', wall: 'Mur' }
+type SourceFilter = 'all' | 'avatar' | 'profile' | 'wall' | 'message'
+const SOURCE_LABELS: Record<SourceFilter, string> = { all: 'Toutes', avatar: 'Photos de profil', profile: 'Galeries de profil', wall: 'Mur', message: 'Messagerie' }
+const ITEM_LABELS: Record<Exclude<SourceFilter, 'all'>, string> = { avatar: 'Photo de profil', profile: 'Galerie', wall: 'Mur', message: 'Envoyée en message' }
 const thumbnail = (photo: AdminGalleryPhoto, size: 'small' | 'large') =>
   `/api/admin/photos/thumbnail?source=${photo.source}&id=${photo.id}&size=${size}`
 
@@ -48,10 +49,11 @@ export default function AdminPhotoGalleryPage () {
       <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-end'>
         <div>
           <p className='text-xs font-bold uppercase tracking-[0.2em] text-[#d6bc87]'>Modération</p>
-          <h1 className='mt-2 text-3xl font-black'>Galerie des photos publiées</h1>
+          <h1 className='mt-2 text-3xl font-black'>Galerie des photos</h1>
           <p className='mt-2 max-w-2xl text-sm text-muted-foreground'>
-            Toutes les images des galeries de profil et du mur, de la plus récente à la plus ancienne, en copies
-            réduites. Les albums privés n’y figurent pas.
+            Photos de profil, galeries, mur et images envoyées dans la messagerie, de la plus récente à la plus
+            ancienne, en copies réduites. Les albums privés n’y figurent pas. Les images de la messagerie servent
+            à vérifier le respect de la charte : n’ouvrez que ce qui est nécessaire.
           </p>
         </div>
         <div className='flex flex-wrap gap-2'>
@@ -88,7 +90,7 @@ export default function AdminPhotoGalleryPage () {
                   <div className='space-y-1 p-2 text-xs'>
                     <div className='truncate font-medium'>{memberLabel(photo)}</div>
                     <div className='text-muted-foreground'>
-                      {photo.source === 'wall' ? 'Mur' : photo.isPrimary ? 'Photo principale' : 'Galerie'}
+                      {photo.source === 'profile' && photo.isPrimary ? 'Galerie · photo principale' : ITEM_LABELS[photo.source]}
                       {photo.memberActive ? '' : ' · compte inactif'}
                     </div>
                     <div className='text-muted-foreground'>{photo.createdAt ? new Date(photo.createdAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) : 'Date inconnue'}</div>

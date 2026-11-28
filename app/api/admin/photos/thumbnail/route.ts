@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/server-auth'
 import {
   ADMIN_PHOTO_ID_PATTERN,
   ADMIN_PHOTO_URL_QUERY,
-  isManagedMediaUrl,
+  isFetchableImageUrl,
   type AdminPhotoSource
 } from '@/lib/admin-photo-gallery'
 
@@ -32,7 +32,7 @@ export async function GET (request: Request) {
 
   const [row] = await sql.query<Array<{ url: string | null }>>(ADMIN_PHOTO_URL_QUERY[source], [id])
   if (!row?.url) return Response.json({ error: 'Image introuvable' }, { status: 404 })
-  if (!isManagedMediaUrl(row.url)) return Response.json({ error: 'Image hors du stockage du site' }, { status: 415 })
+  if (!isFetchableImageUrl(source, row.url)) return Response.json({ error: 'Image hors du stockage du site' }, { status: 415 })
 
   const upstream = await fetch(row.url, { cache: 'no-store' })
   if (!upstream.ok) return Response.json({ error: 'Image indisponible' }, { status: 502 })

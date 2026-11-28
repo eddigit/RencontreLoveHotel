@@ -7,7 +7,7 @@ vi.mock('sharp', () => ({ default: vi.fn() }))
 
 import { getAdminPhotoGallery } from '@/actions/admin-photo-gallery-actions'
 import { GET } from '@/app/api/admin/photos/thumbnail/route'
-import { isManagedMediaUrl } from '@/lib/admin-photo-gallery'
+import { isFetchableImageUrl, isManagedMediaUrl } from '@/lib/admin-photo-gallery'
 import { sql } from '@/lib/db'
 
 const query = sql.query as any
@@ -28,7 +28,7 @@ describe('admin photo gallery', () => {
     expect(query).not.toHaveBeenCalled()
   })
 
-  it('lists profile and wall images by page without exposing their address', async () => {
+  it('lists profile photos, galleries, wall and message images by page without exposing their address', async () => {
     query.mockResolvedValueOnce([
       { id: PHOTO, source: 'profile', user_id: 'member-1', is_primary: true, created_at: '2026-11-20T10:00:00Z', member_name: 'Ines', member_active: true, total: 61 }
     ])
@@ -37,6 +37,10 @@ describe('admin photo gallery', () => {
     const [text, params] = query.mock.calls[0]
     expect(text).toContain('FROM photos p')
     expect(text).toContain('FROM wall_posts wp')
+    expect(text).toContain('FROM users u')
+    expect(text).toContain("FROM message_attachments ma")
+    expect(text).toContain("ma.media_type = 'image'")
+    expect(text).not.toMatch(/m\.content|\bcontent\b/)
     expect(text).not.toContain('private_album')
     expect(params).toEqual(['profile', 60, 60])
     expect(gallery.total).toBe(61)
@@ -52,6 +56,8 @@ describe('admin photo gallery', () => {
     expect(isManagedMediaUrl('https://evil.test/blob.vercel-storage.com/x.png')).toBe(false)
     expect(isManagedMediaUrl('http://abc.public.blob.vercel-storage.com/photo.webp')).toBe(false)
 
+    expect(isFetchableImageUrl('avatar', 'https://lh3.googleusercontent.com/a/x')).toBe(true)
+    expect(isFetchableImageUrl('message', 'https://lh3.googleusercontent.com/a/x')).toBe(false)
     expect((await GET(url('source=profile&id=not-an-id'))).status).toBe(400)
     expect((await GET(url(`source=autre&id=${PHOTO}`))).status).toBe(400)
     query.mockResolvedValueOnce([{ url: 'https://internal.test/secret' }])

@@ -2,7 +2,7 @@
 
 import { sql } from '@/lib/db'
 import { requireAdmin } from '@/lib/server-auth'
-import type { AdminPhotoSource } from '@/lib/admin-photo-gallery'
+import { ADMIN_PHOTO_SOURCES, type AdminPhotoSource } from '@/lib/admin-photo-gallery'
 
 export type AdminGalleryPhoto = {
   id: string
@@ -24,7 +24,8 @@ export type AdminPhotoGallery = {
 const PAGE_SIZE = 60
 
 /**
- * Every image members have published (profile gallery and wall), newest first,
+ * Every image members have shown or sent (profile photo, gallery, wall and
+ * messages), newest first,
  * for moderation. Image addresses never leave the server: the page shows
  * reduced copies served by the admin-only thumbnail route.
  */
@@ -32,11 +33,23 @@ export async function getAdminPhotoGallery (input: { page?: number; source?: Adm
   await requireAdmin()
 
   const page = Math.max(0, Math.floor(Number(input.page) || 0))
-  const source = input.source === 'profile' || input.source === 'wall' ? input.source : 'all'
+  const source = ADMIN_PHOTO_SOURCES.includes(input.source as AdminPhotoSource) ? input.source as AdminPhotoSource : 'all'
+  // The avatar is listed only when it is not already one of the member's gallery photos.
   const media = `
+    SELECT u.id, 'avatar' AS source, u.id AS user_id, true AS is_primary, COALESCE(u.updated_at, u.created_at) AS created_at
+    FROM users u
+    WHERE NULLIF(TRIM(u.avatar), '') IS NOT NULL
+      AND u.avatar ~* '^https://([a-z0-9-]+\\.)*(blob\\.vercel-storage\\.com|googleusercontent\\.com)/'
+      AND NOT EXISTS (SELECT 1 FROM photos own WHERE own.user_id = u.id AND own.url = u.avatar)
+    UNION ALL
     SELECT p.id, 'profile' AS source, p.user_id, COALESCE(p.is_primary, false) AS is_primary, p.created_at
     FROM photos p
     WHERE NULLIF(TRIM(p.url), '') IS NOT NULL
+    UNION ALL
+    SELECT ma.id, 'message' AS source, m.sender_id AS user_id, false AS is_primary, ma.created_at
+    FROM message_attachments ma
+    JOIN messages m ON m.id = ma.message_id
+    WHERE ma.media_type = 'image'
     UNION ALL
     SELECT wp.id, 'wall' AS source, wp.user_id, false AS is_primary, wp.created_at
     FROM wall_posts wp
@@ -58,7 +71,7 @@ export async function getAdminPhotoGallery (input: { page?: number; source?: Adm
   return {
     items: rows.map(row => ({
       id: String(row.id),
-      source: row.source === 'wall' ? 'wall' as const : 'profile' as const,
+      source: (ADMIN_PHOTO_SOURCES.includes(row.source) ? row.source : 'profile') as AdminPhotoSource,
       memberId: row.user_id ? String(row.user_id) : null,
       memberName: row.member_name ? String(row.member_name) : null,
       memberActive: row.member_active !== false,
