@@ -222,7 +222,7 @@ ${THEME_SCOPE} {
   color-scheme: light;
   background: rgb(var(--jt-ground));
   --joug-gold-edge: linear-gradient(90deg, transparent 12%, rgb(var(--jt-goldline) / 0.75) 50%, transparent 88%) center bottom / 100% 1px no-repeat;
-  --joug-graphite-light: radial-gradient(ellipse 52% 150% at 52% -22%, rgb(255 255 255 / 0.85), transparent 78%);
+  --joug-graphite-light: radial-gradient(ellipse 52% 150% at 52% -22%, rgb(var(--jt-goldline) / 0.34), transparent 78%);
   --joug-gold-light: radial-gradient(ellipse 4rem 125% at 0% 50%, rgb(214 188 135 / 0.45), transparent 85%);
 }
 
