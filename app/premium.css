@@ -1,0 +1,62 @@
+/*
+ * Site-wide finish, for the three appearances: legibility, touch comfort,
+ * feedback and motion. Colours of the Ivoire and Blanc themes live in
+ * themes.css; nothing here changes a layout.
+ */
+
+/* Type rendering */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(214 188 135 / 0.35) transparent;
+}
+:where(h1, h2, h3) { text-wrap: balance; letter-spacing: -0.015em; }
+:where(p, li) { text-wrap: pretty; }
+::selection { background: rgb(214 188 135 / 0.35); }
+
+/* No text below 11px. */
+.text-\[10px\] { font-size: 11px; }
+
+/* Nuit: secondary text below the 4.5:1 contrast floor is raised to it. */
+html:not(.ivoire):not(.blanc) :is(.text-white\/35, .text-white\/40, .text-white\/42, .text-white\/45, .text-white\/48, .text-white\/50) {
+  color: rgb(255 255 255 / 0.58);
+}
+
+/* Keyboard focus is always visible, unless a component draws its own ring. */
+:where(a, button, [role='button'], [role='tab'], summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid #d6bc87;
+  outline-offset: 2px;
+}
+html:is(.ivoire, .blanc) :where(a, button, [role='button'], [role='tab'], summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline-color: rgb(var(--jt-goldline));
+}
+
+/* Every press answers at once, without moving anything. */
+:where(button, [role='button'], [role='tab'], a[class*='rounded']) { transition: filter 120ms ease-out; }
+:where(button, [role='button'], [role='tab'], a[class*='rounded']):active:not(:disabled) { filter: brightness(0.88); }
+html:is(.ivoire, .blanc) :where(button, [role='button'], [role='tab'], a[class*='rounded']):active:not(:disabled) { filter: brightness(0.95); }
+
+/* Fingers: controls without an explicit height reach 44px. */
+@media (pointer: coarse) {
+  :where(button, [role='button'], [role='tab']) { min-height: 44px; }
+}
+
+/* Selected choices stay distinct on light backgrounds. */
+html:is(.ivoire, .blanc) .joug-chip-active {
+  background-color: rgb(var(--jt-goldline) / 0.2);
+  color: rgb(var(--jt-gold));
+  --tw-ring-color: rgb(var(--jt-goldline));
+  font-weight: 700;
+}
+
+/* Members who ask their device for less motion get none. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

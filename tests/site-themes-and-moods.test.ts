@@ -106,3 +106,27 @@ describe('site appearances', () => {
     expect(() => execFileSync('node', ['scripts/build-light-themes.mjs', '--check'], { stdio: 'pipe' })).not.toThrow()
   })
 })
+
+describe('site-wide finish', () => {
+  const css = readFileSync('app/premium.css', 'utf8')
+
+  it('is loaded after the themes and honours reduced motion, focus and touch size', () => {
+    const layout = readFileSync('app/layout.tsx', 'utf8')
+    expect(layout.indexOf("import './premium.css'")).toBeGreaterThan(layout.indexOf("import './themes.css'"))
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)')
+    expect(css).toContain(':focus-visible')
+    expect(css).toContain('min-height: 44px')
+    expect(css).toContain(':active:not(:disabled)')
+  })
+
+  it('gives shared buttons a 44px touch size on phones', () => {
+    const button = readFileSync('components/ui/button.tsx', 'utf8')
+    expect(button.match(/\[@media\(pointer:coarse\)\]:min-h-11/g)?.length).toBe(2)
+    expect(button).toContain('[@media(pointer:coarse)]:h-11')
+  })
+
+  it('uses icons, not text glyphs, for the remove and confirmed marks', () => {
+    expect(readFileSync('components/UserPhotosManager.tsx', 'utf8')).not.toContain('✕')
+    expect(readFileSync('app/events/[id]/EventDetailPage.tsx', 'utf8')).not.toContain('✓ Vous')
+  })
+})

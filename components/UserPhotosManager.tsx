@@ -1,4 +1,5 @@
 'use client'
+import { X } from 'lucide-react'
 import React, { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { uploadProfilePhoto } from '@/lib/profile-photo-upload'
@@ -115,7 +116,7 @@ export const UserPhotosManager: React.FC<UserPhotosManagerProps> = ({
               title='Supprimer la photo'
               disabled={isPending}
             >
-              ✕
+              <X aria-hidden className='h-5 w-5' />
             </button>
             {photo.is_primary && (
               <span className='absolute bottom-1 left-1 bg-green-600 text-white text-xs px-2 py-0.5 rounded'>

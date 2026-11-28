@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
 import { toast } from '@/hooks/use-toast'
-import { Calendar, MapPin, Users, Clock, ArrowLeft, Heart, Share2 } from 'lucide-react'
+import { Calendar, MapPin, Users, Clock, ArrowLeft, Heart, Share2, Check } from 'lucide-react'
 import Link from 'next/link'
 import MainLayout from '@/components/layout/main-layout'
 import { ParticipantProfilePopup } from '@/components/participant-profile-popup'
@@ -370,8 +370,8 @@ export default function EventDetailPage({ event }: EventDetailPageProps) {
                 )}
 
                 {isParticipating && (
-                  <div className="text-center text-sm text-green-600 font-medium">
-                    ✓ Vous participez à cet événement
+                  <div className="flex items-center justify-center gap-1.5 text-center text-sm text-green-600 font-medium">
+                    <Check aria-hidden className="h-4 w-4" /> Vous participez à cet événement
                   </div>
                 )}
               </CardContent>
