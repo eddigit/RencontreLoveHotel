@@ -42,16 +42,16 @@ describe('installed application', () => {
 })
 
 describe('Google sign-in from the installed app', () => {
-  it('marks the return and tells the member to close the in-app browser', async () => {
-    const { readFileSync } = await import('fs')
+  it('replaces the Google button with the Safari-first guide inside the iPhone app', async () => {
+    const { readFileSync, existsSync } = await import('fs')
     const helper = readFileSync('lib/installed-app.ts', 'utf8')
     expect(helper).toContain("'(display-mode: standalone)'")
-    expect(helper).toContain('/discover?${RETURN_TO_APP_PARAM}=${RETURN_TO_APP_VALUE}')
-    expect(readFileSync('app/login/page.tsx', 'utf8')).toContain("signIn('google', { callbackUrl: googleCallbackUrl() })")
-    const notice = readFileSync('components/return-to-app-notice.tsx', 'utf8')
-    expect(notice).toContain('if (!isInstalledApp()) setOpen(true)')
-    expect(notice).toContain('Touchez la croix en haut à gauche')
-    expect(notice).toContain("window.location.assign('/discover')")
-    expect(readFileSync('app/layout.tsx', 'utf8')).toContain('<ReturnToAppNotice />')
+    expect(helper).toContain('/iPhone|iPad|iPod/i')
+    const login = readFileSync('app/login/page.tsx', 'utf8')
+    expect(login).toContain('iosInstalledApp ? <GoogleInSafariGuide />')
+    expect(login).toContain("signIn('google', { callbackUrl: '/discover' })")
+    expect(readFileSync('app/register/page.tsx', 'utf8')).toContain("iosInstalledApp ? <GoogleInSafariGuide action='inscrire' />")
+    expect(readFileSync('components/google-in-safari-guide.tsx', 'utf8')).toContain('dans Safari')
+    expect(existsSync('components/return-to-app-notice.tsx')).toBe(false)
   })
 })

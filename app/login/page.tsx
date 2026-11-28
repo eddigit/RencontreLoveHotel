@@ -1,6 +1,7 @@
 'use client'
 
-import { googleCallbackUrl } from '@/lib/installed-app'
+import { useIosInstalledApp } from '@/lib/installed-app'
+import { GoogleInSafariGuide } from '@/components/google-in-safari-guide'
 import type React from 'react'
 
 import { useState } from 'react'
@@ -30,6 +31,8 @@ export default function LoginPage () {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const router = useRouter()
+
+  const iosInstalledApp = useIosInstalledApp()
   const { toast } = useToast()
   const showOAuthProviders = shouldShowOAuthProviders(
     process.env.NEXT_PUBLIC_ENABLE_OAUTH
@@ -169,12 +172,12 @@ export default function LoginPage () {
                       </div>
                     </div>
 
-                    <div className='grid grid-cols-1 gap-4'>
+                    {iosInstalledApp ? <GoogleInSafariGuide /> : <div className='grid grid-cols-1 gap-4'>
                       <Button
                         variant='outline'
                         className='w-full h-11'
                         onClick={() =>
-                          signIn('google', { callbackUrl: googleCallbackUrl() })
+                          signIn('google', { callbackUrl: '/discover' })
                         }
                       >
                         <svg className='mr-2 h-4 w-4' viewBox='0 0 24 24'>
@@ -197,7 +200,7 @@ export default function LoginPage () {
                         </svg>
                         Google
                       </Button>
-                    </div>
+                    </div>}
                   </>
                 )}
               </CardContent>
