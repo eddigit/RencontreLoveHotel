@@ -21,6 +21,8 @@ export const metadata: Metadata = {
   referrer: 'origin',
   applicationName: 'Joug Rencontre',
   appleWebApp: { capable: true, title: 'Joug', statusBarStyle: 'black-translucent', startupImage: iphoneStartupImages },
+  // Next emits only `mobile-web-app-capable`; iOS ignores the status bar style without the Apple-prefixed tag.
+  other: { 'apple-mobile-web-app-capable': 'yes' },
   icons: { icon: '/favicon.ico', apple: [{ url: '/icons/joug-180.png', sizes: '180x180', type: 'image/png' }] },
   title: 'Joug',
   description:

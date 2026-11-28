@@ -23,6 +23,7 @@ describe('installed application', () => {
     expect(layout).toContain('startupImage: iphoneStartupImages')
     expect(layout).toContain("statusBarStyle: 'black-translucent'")
     expect(layout).toContain("viewportFit: 'cover'")
+    expect(layout).toContain("'apple-mobile-web-app-capable': 'yes'")
   })
 
   it('gives members a phone tab bar and an install invitation, away from conversations and administration', () => {
