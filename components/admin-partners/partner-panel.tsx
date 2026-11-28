@@ -57,6 +57,7 @@ import {
   type PartnerStatus
 } from '@/lib/partners'
 import { PartnerCard } from '@/components/partner-showcase/partner-cards'
+import { PhotoUploadButton } from './photo-upload-button'
 import { Feedback, Field, cardClass, controlClass, formValues, formatDate, formatDateTime, textareaClass, type FeedbackMessage } from './partner-fields'
 
 const FAILURE = 'L’opération n’a pas abouti. Réessayez dans un instant.'
@@ -348,6 +349,7 @@ function VenueForm ({ detail, onSaved }: { detail: PartnerDetail; onSaved: () =>
   const venue = detail.venue
   const [message, setMessage] = useState<FeedbackMessage>(null)
   const [busy, setBusy] = useState(false)
+  const [photos, setPhotos] = useState((venue?.photoUrls ?? []).join('\n'))
 
   async function save (event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -369,8 +371,11 @@ function VenueForm ({ detail, onSaved }: { detail: PartnerDetail; onSaved: () =>
             {PARTNER_AMBIANCES.map(value => <option key={value} value={value}>{AMBIANCE_LABELS[value]}</option>)}
           </select></Field>
         <Field label='Horaires'><textarea name='openingHours' maxLength={1000} defaultValue={venue?.openingHours ?? ''} className={textareaClass} /></Field>
-        <Field label='Photos' hint='Une adresse https par ligne, 12 au plus.'>
-          <textarea name='photoUrls' defaultValue={(venue?.photoUrls ?? []).join('\n')} className={textareaClass} /></Field>
+        <Field label='Photos' hint='Envoyez des photos ou collez une adresse https par ligne, 12 au plus. Pensez à enregistrer le lieu.'>
+          <span className='flex flex-col gap-2'>
+            <textarea name='photoUrls' value={photos} onChange={event => setPhotos(event.target.value)} className={textareaClass} />
+            <PhotoUploadButton multiple label='Envoyer des photos' onUploaded={urls => setPhotos(current => [...current.split('\n').map(line => line.trim()).filter(Boolean), ...urls].slice(0, 12).join('\n'))} />
+          </span></Field>
         <Field label='Publication'>
           <select name='status' defaultValue={venue?.status ?? 'draft'} className={controlClass}>
             {PARTNER_VENUE_STATUSES.map(value => <option key={value} value={value}>{VENUE_STATUS_LABELS[value]}</option>)}
@@ -446,7 +451,10 @@ function ShowcaseForm ({ detail, onSaved }: { detail: PartnerDetail; onSaved: ()
         <Field label='Accroche' hint='Une ligne, 160 caractères au plus.'>
           <input name='headline' maxLength={160} value={headline} onChange={event => setHeadline(event.target.value)} className={controlClass} /></Field>
         <Field label='Photo de couverture' hint='Adresse https. Sans couverture, la première photo du lieu est utilisée.' className='sm:col-span-2'>
-          <input name='coverPhotoUrl' type='url' maxLength={500} value={cover} onChange={event => setCover(event.target.value)} className={controlClass} /></Field>
+          <span className='flex flex-col gap-2'>
+            <input name='coverPhotoUrl' type='url' maxLength={500} value={cover} onChange={event => setCover(event.target.value)} className={controlClass} />
+            <PhotoUploadButton label='Envoyer la photo de couverture' onUploaded={urls => setCover(urls[0])} />
+          </span></Field>
       </div>
 
       <div className='space-y-2 rounded-xl border border-white/10 bg-black/20 p-3 text-sm' aria-label='État de la vitrine'>
