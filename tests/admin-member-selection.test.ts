@@ -104,3 +104,18 @@ describe('starSelectedMembers', () => {
     expect(result).toEqual({ starredCount: 0, alreadyStarredCount: 0, withoutPhotoIds: [B] })
   })
 })
+
+describe('selection shortcuts and message templates', () => {
+  it('offers one-click groups, profile and photo filters, and ready-made messages', async () => {
+    const { readFileSync } = await import('fs')
+    const screen = readFileSync('components/admin-member-engagement-stats.tsx', 'utf8')
+    for (const label of ['Les actifs', 'Actifs avec photo', 'Les femmes', 'Les couples', 'Avec photo']) {
+      expect(screen).toContain(`label: '${label}'`)
+    }
+    expect(screen).toContain("aria-label='Filtrer par type de profil'")
+    expect(screen).toContain("aria-label='Filtrer par photo'")
+    expect(screen).toContain("aria-label='Choisir un modèle de message'")
+    // A shortcut never selects an administrator or an account a message cannot reach.
+    expect(screen).toContain("member.role !== 'admin' && member.reachable")
+  })
+})

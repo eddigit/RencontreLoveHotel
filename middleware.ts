@@ -1,5 +1,6 @@
 import { withAuth } from "next-auth/middleware"
-import { NextResponse } from "next/server"
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server"
+import { formerAddressRedirect } from "@/lib/canonical-host"
 import {
   isAdminPath,
   isAuthenticatedApiPath,
@@ -8,7 +9,7 @@ import {
   requiresVerifiedEmail
 } from "@/lib/route-access"
 
-export default withAuth(
+const authMiddleware = withAuth(
   function middleware(req) {
     const { token } = req.nextauth
     const { pathname } = req.nextUrl
@@ -59,6 +60,19 @@ export default withAuth(
     },
   }
 )
+
+export default function middleware(req: NextRequest, event: NextFetchEvent) {
+  const target = formerAddressRedirect({
+    host: req.headers.get('host'),
+    method: req.method,
+    pathname: req.nextUrl.pathname,
+    search: req.nextUrl.search,
+    canonicalHost: process.env.CANONICAL_HOST
+  })
+  if (target) return NextResponse.redirect(target, 301)
+
+  return (authMiddleware as unknown as (req: NextRequest, event: NextFetchEvent) => ReturnType<typeof NextResponse.next>)(req, event)
+}
 
 export const config = {
   matcher: [

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, AlertTriangle, Clock3, Mail, MailCheck, MessageSquare, RefreshCw, Search, Star, Users } from 'lucide-react'
 import { getAdminMemberEngagementStats, type AdminMemberEngagementStats, type AdminStatsPeriodDays } from '@/actions/admin-stats-actions'
+import { getAdminWebAudience, type AdminWebAudience } from '@/actions/admin-web-audience-actions'
 import { starSelectedMembers } from '@/actions/admin-member-selection-actions'
 import { createEmailCampaignDraft, previewEmailAudience, type EmailAudiencePreview } from '@/actions/email-campaign-actions'
 import { sendInternalMessageToMembers } from '@/actions/notification-actions'
@@ -27,6 +28,48 @@ const EMAIL_REASON_LABELS: Record<string, string> = {
   banned_or_inactive: 'compte inactif'
 }
 
+type SortKey = 'activeDays' | 'successfulLogins' | 'messagesSent' | 'messagesReceived' | 'deliveredMessages' | 'readMessages' | 'unreadMessages' | 'repliedConversations' | 'lastSeenAt'
+type ProfileFilter = 'all' | 'woman' | 'man' | 'couple'
+type PhotoFilter = 'all' | 'with' | 'without'
+
+/** One-click selections. Each sets the filters, then selects every member they keep. */
+const SELECTION_SHORTCUTS: Array<{ id: string; label: string; activity: 'all' | 'active'; profile: ProfileFilter; photo: PhotoFilter }> = [
+  { id: 'active', label: 'Les actifs', activity: 'active', profile: 'all', photo: 'all' },
+  { id: 'active-photo', label: 'Actifs avec photo', activity: 'active', profile: 'all', photo: 'with' },
+  { id: 'women', label: 'Les femmes', activity: 'all', profile: 'woman', photo: 'all' },
+  { id: 'couples', label: 'Les couples', activity: 'all', profile: 'couple', photo: 'all' },
+  { id: 'men', label: 'Les hommes', activity: 'all', profile: 'man', photo: 'all' },
+  { id: 'photo', label: 'Avec photo', activity: 'all', profile: 'all', photo: 'with' },
+  { id: 'no-photo', label: 'Sans photo', activity: 'all', profile: 'all', photo: 'without' }
+]
+
+export const INTERNAL_MESSAGE_TEMPLATES: Array<{ id: string; label: string; title: string; body: string }> = [
+  {
+    id: 'rename',
+    label: 'Nouveau nom : Joug Rencontre',
+    title: 'Le cercle devient Joug Rencontre',
+    body: 'Bonjour,\n\nLe cercle change de nom et d’allure : il s’appelle désormais Joug Rencontre. Votre compte, votre profil et vos conversations restent les mêmes.\n\nDe nouveaux partenariats arrivent : restaurants, établissements, Love Rooms et événements. Venez voir ce qui a changé.\n\nL’équipe Joug'
+  },
+  {
+    id: 'come-back',
+    label: 'Relance : revenez nous voir',
+    title: 'Du nouveau vous attend sur Joug Rencontre',
+    body: 'Bonjour,\n\nCela fait un moment que nous ne vous avons pas vu. De nouveaux membres ont rejoint le cercle et de nouvelles sorties sont proposées.\n\nConnectez-vous pour découvrir les profils qui vous correspondent et répondre à vos messages.\n\nL’équipe Joug'
+  },
+  {
+    id: 'photo',
+    label: 'Ajoutez une photo',
+    title: 'Une photo personnelle change tout',
+    body: 'Bonjour,\n\nLes fiches avec une photo personnelle sont les seules mises en avant, et ce sont elles qui reçoivent des messages.\n\nAjoutez la vôtre depuis votre profil : vous choisissez qui peut la voir.\n\nL’équipe Joug'
+  },
+  {
+    id: 'news-consent',
+    label: 'Recevoir nos nouvelles par e-mail',
+    title: 'Souhaitez-vous recevoir nos nouvelles par e-mail ?',
+    body: 'Bonjour,\n\nPour être prévenu des soirées, des nouveaux lieux partenaires et des nouveautés de Joug Rencontre, cochez « Actualités et invitations » dans les préférences e-mail de votre profil.\n\nVous pourrez vous désinscrire à tout moment, en un clic.\n\nL’équipe Joug'
+  }
+]
+
 function Metric({ label, value, tone = 'text-foreground' }: { label: string; value: number | null; tone?: string }) {
   return <div className='rounded-lg border border-border/60 bg-background/60 p-3'><div className={`text-2xl font-bold ${tone}`}>{value?.toLocaleString('fr-FR') ?? '—'}</div><div className='mt-1 text-xs text-muted-foreground'>{label}</div></div>
 }
@@ -34,11 +77,15 @@ function Metric({ label, value, tone = 'text-foreground' }: { label: string; val
 export function AdminMemberEngagementStats() {
   const [periodDays, setPeriodDays] = useState<AdminStatsPeriodDays>(30)
   const [data, setData] = useState<AdminMemberEngagementStats | null>(null)
+  const [audience, setAudience] = useState<AdminWebAudience | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [sortBy, setSortBy] = useState<'activeDays' | 'messagesReceived' | 'unreadMessages' | 'readMessages' | 'repliedConversations'>('activeDays')
+  const [sortBy, setSortBy] = useState<SortKey>('activeDays')
+  const [sortAscending, setSortAscending] = useState(false)
   const [activityFilter, setActivityFilter] = useState<'all' | 'active' | 'messages'>('all')
+  const [profileFilter, setProfileFilter] = useState<ProfileFilter>('all')
+  const [photoFilter, setPhotoFilter] = useState<PhotoFilter>('all')
   const [newsFilter, setNewsFilter] = useState<'all' | 'optedIn' | 'optedOut'>('all')
   const [emailCategory, setEmailCategory] = useState<'all' | 'messages' | 'matches' | 'events'>('all')
   const [page, setPage] = useState(0)
@@ -56,8 +103,12 @@ export function AdminMemberEngagementStats() {
     const id = ++requestId.current
     setLoading(true)
     try {
-      const result = await getAdminMemberEngagementStats(periodDays)
+      const [result, webAudience] = await Promise.all([
+        getAdminMemberEngagementStats(periodDays),
+        getAdminWebAudience(periodDays).catch(() => null)
+      ])
       if (id !== requestId.current) return
+      setAudience(webAudience)
       setData(result)
       setError(null)
     } catch (refreshError) {
@@ -76,9 +127,13 @@ export function AdminMemberEngagementStats() {
     const searched = !term || !data
       ? data?.members || []
       : data.members.filter(member => `${member.name || ''} ${member.email}`.toLocaleLowerCase('fr-FR').includes(term))
-    const filtered = searched.filter(member => (activityFilter === 'all' || (activityFilter === 'active' && member.activeDays > 0) || (activityFilter === 'messages' && (member.messagesSent > 0 || member.messagesReceived > 0))) && (newsFilter === 'all' || (newsFilter === 'optedIn' && member.emailNewsOptIn === true) || (newsFilter === 'optedOut' && member.emailNewsOptIn === false)) && (emailCategory === 'all' || member.emailActivityCategories?.[emailCategory] === true))
-    return [...filtered].sort((left, right) => right[sortBy] - left[sortBy] || (right.lastSeenAt || '').localeCompare(left.lastSeenAt || '') || (left.name || left.email).localeCompare(right.name || right.email, 'fr'))
-  }, [data, search, sortBy, activityFilter, newsFilter, emailCategory])
+    const filtered = searched.filter(member => (activityFilter === 'all' || (activityFilter === 'active' && member.activeDays > 0) || (activityFilter === 'messages' && (member.messagesSent > 0 || member.messagesReceived > 0))) && (profileFilter === 'all' || member.profileCategory === profileFilter) && (photoFilter === 'all' || member.hasPhoto === (photoFilter === 'with')) && (newsFilter === 'all' || (newsFilter === 'optedIn' && member.emailNewsOptIn === true) || (newsFilter === 'optedOut' && member.emailNewsOptIn === false)) && (emailCategory === 'all' || member.emailActivityCategories?.[emailCategory] === true))
+    const direction = sortAscending ? -1 : 1
+    const primary = (left: typeof filtered[number], right: typeof filtered[number]) => sortBy === 'lastSeenAt'
+      ? (right.lastSeenAt || '').localeCompare(left.lastSeenAt || '')
+      : right[sortBy] - left[sortBy]
+    return [...filtered].sort((left, right) => direction * primary(left, right) || (right.lastSeenAt || '').localeCompare(left.lastSeenAt || '') || (left.name || left.email).localeCompare(right.name || right.email, 'fr'))
+  }, [data, search, sortBy, sortAscending, activityFilter, profileFilter, photoFilter, newsFilter, emailCategory])
   const pageCount = Math.max(1, Math.ceil(members.length / pageSize))
   const currentPage = Math.min(page, pageCount - 1)
   const visibleMembers = members.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
@@ -99,6 +154,23 @@ export function AdminMemberEngagementStats() {
     setEmailPreview(null)
   }
   function selectFiltered() { setSelected(new Set(members.slice(0, 500).map(member => member.userId))); setEmailPreview(null) }
+  /** Apply a shortcut: show the group in the table and select every reachable member of it. */
+  function applyShortcut(shortcut: typeof SELECTION_SHORTCUTS[number]) {
+    setSearch(''); setNewsFilter('all'); setEmailCategory('all'); setPage(0)
+    setActivityFilter(shortcut.activity); setProfileFilter(shortcut.profile); setPhotoFilter(shortcut.photo)
+    const group = (data?.members || []).filter(member => member.role !== 'admin' && member.reachable &&
+      (shortcut.activity === 'all' || member.activeDays > 0) &&
+      (shortcut.profile === 'all' || member.profileCategory === shortcut.profile) &&
+      (shortcut.photo === 'all' || member.hasPhoto === (shortcut.photo === 'with')))
+      .sort((left, right) => right.activeDays - left.activeDays || (right.lastSeenAt || '').localeCompare(left.lastSeenAt || ''))
+    setSelected(new Set(group.slice(0, 500).map(member => member.userId)))
+    setEmailPreview(null)
+    setFeedback({ tone: 'ok', text: `${Math.min(group.length, 500).toLocaleString('fr-FR')} membre(s) sélectionné(s) : ${shortcut.label.toLocaleLowerCase('fr-FR')}${group.length > 500 ? ' (limité aux 500 plus actifs)' : ''}.` })
+  }
+  function applyTemplate(id: string) {
+    const template = INTERNAL_MESSAGE_TEMPLATES.find(candidate => candidate.id === id)
+    if (template) { setMessageTitle(template.title); setMessageBody(template.body) }
+  }
   function clearSelection() { setSelected(new Set()); setPanel('none'); setEmailPreview(null) }
 
   async function runAction(action: () => Promise<string>) {
@@ -152,8 +224,13 @@ export function AdminMemberEngagementStats() {
   }
 
   function changeSearch(value: string) { setSearch(value); setPage(0) }
-  function changeSort(value: 'activeDays' | 'messagesReceived' | 'unreadMessages' | 'readMessages' | 'repliedConversations') { setSortBy(value); setPage(0) }
+  function changeSort(value: SortKey) { setSortBy(value); setSortAscending(false); setPage(0) }
+  /** Column header click: largest first, then smallest first on a second click. */
+  function sortByColumn(value: SortKey) { setSortAscending(sortBy === value ? !sortAscending : false); setSortBy(value); setPage(0) }
+  const sortHeader = (key: SortKey, label: string, align: 'right' | 'left' = 'right') => <th className={`px-3 py-3 ${align === 'right' ? 'text-right' : ''}`} aria-sort={sortBy === key ? (sortAscending ? 'ascending' : 'descending') : 'none'}><button type='button' onClick={() => sortByColumn(key)} className={`inline-flex min-h-8 items-center gap-1 whitespace-nowrap hover:text-foreground ${sortBy === key ? 'font-bold text-foreground' : ''}`} title={`Trier par ${label.toLocaleLowerCase('fr-FR')}`}>{label}<span aria-hidden='true'>{sortBy === key ? (sortAscending ? '▲' : '▼') : '↕'}</span></button></th>
   function changeActivity(value: 'all' | 'active' | 'messages') { setActivityFilter(value); setPage(0) }
+  function changeProfile(value: ProfileFilter) { setProfileFilter(value); setPage(0) }
+  function changePhoto(value: PhotoFilter) { setPhotoFilter(value); setPage(0) }
   function changeNews(value: 'all' | 'optedIn' | 'optedOut') { setNewsFilter(value); setPage(0) }
   function changeEmailCategory(value: 'all' | 'messages' | 'matches' | 'events') { setEmailCategory(value); setPage(0) }
 
@@ -180,10 +257,21 @@ export function AdminMemberEngagementStats() {
           <Metric label='Messages lus' value={data.messageReceiptsAvailable ? data.messages.read : null} tone='text-[#d6bc87]' />
         </div>
 
-        <div className='rounded-lg border border-amber-500/25 bg-graphite p-4 text-sm text-amber-700 dark:text-amber-300'>
+        {audience?.status === 'ok' ? <div className='rounded-lg border border-border/60 bg-background/60 p-4' data-testid='admin-web-audience'>
+          <h3 className='font-semibold'>Audience web sur {audience.periodDays} jours</h3>
+          <p className='mt-1 text-xs text-muted-foreground'>Visiteurs anonymes mesurés par Vercel, sans cookie. Un visiteur n’est pas un membre : ces chiffres ne se rattachent à aucun compte.</p>
+          <div className='mt-3 grid gap-3 sm:grid-cols-2'>
+            <Metric label='Visiteurs' value={audience.visitors} tone='text-sky-500' />
+            <Metric label='Pages vues' value={audience.pageviews} tone='text-sky-500' />
+          </div>
+          <div className='mt-4 grid gap-4 text-sm md:grid-cols-2'>
+            <div><h4 className='mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Pages les plus vues</h4><ul className='space-y-1'>{audience.topPages.map(row => <li key={row.label} className='flex justify-between gap-3'><span className='truncate'>{row.label}</span><span className='shrink-0 text-muted-foreground'>{row.visitors.toLocaleString('fr-FR')} visiteurs · {row.pageviews.toLocaleString('fr-FR')} vues</span></li>)}</ul></div>
+            <div><h4 className='mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Provenance</h4><ul className='space-y-1'>{audience.topSources.map(row => <li key={row.label} className='flex justify-between gap-3'><span className='truncate'>{row.label}</span><span className='shrink-0 text-muted-foreground'>{row.visitors.toLocaleString('fr-FR')} visiteurs</span></li>)}</ul></div>
+          </div>
+        </div> : <div className='rounded-lg border border-amber-500/25 bg-graphite p-4 text-sm text-amber-700 dark:text-amber-300'>
           <div className='flex gap-2 font-semibold'><AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />Audience web</div>
-          <p className='mt-1'>{data.anonymousVisitors.detail} <a className='font-semibold underline' href={data.anonymousVisitors.audienceUrl} target='_blank' rel='noreferrer'>Ouvrir Vercel Analytics</a>.</p>
-        </div>
+          <p className='mt-1'>{audience?.status === 'unavailable' ? 'Vercel n’a pas répondu : les chiffres d’audience ne sont pas affichés.' : 'Les chiffres d’audience s’afficheront ici dès qu’un jeton de lecture Vercel sera enregistré dans la configuration du site.'} <a className='font-semibold underline' href={data.anonymousVisitors.audienceUrl} target='_blank' rel='noreferrer'>Ouvrir Vercel Analytics</a>.</p>
+        </div>}
 
         {!data.presenceAvailable || !data.presenceHistoryAvailable || !data.authAuditAvailable || !data.messageReceiptsAvailable ? <div className='rounded-lg border border-dashed border-amber-500/40 p-4 text-sm text-amber-700 dark:text-amber-300'>
           {!data.presenceAvailable ? 'La présence courante est indisponible. ' : ''}{!data.presenceHistoryAvailable ? "L’historique journalier de présence n’est pas encore disponible : les jours actifs n’incluent que les traces de connexion, de message et la dernière présence. " : ''}{!data.authAuditAvailable ? "L’historique d’authentification n’est pas disponible. " : ''}{!data.messageReceiptsAvailable ? 'Les reçus de livraison et de lecture sont indisponibles.' : ''}
@@ -200,9 +288,13 @@ export function AdminMemberEngagementStats() {
 
         <div className='flex flex-col justify-between gap-3 sm:flex-row sm:items-center'>
           <div><h3 className='flex items-center gap-2 font-semibold'><Users className='h-4 w-4 text-sky-500' />Membres identifiés</h3><p className='text-xs text-muted-foreground'>Jours actifs = jour distinct avec connexion réussie, message envoyé ou présence enregistrée.</p></div>
-          <div className='flex w-full flex-wrap gap-2 sm:w-auto'><select value={activityFilter} onChange={event => changeActivity(event.target.value as 'all' | 'active' | 'messages')} aria-label='Filtrer par activité' className='h-10 rounded-md border border-input bg-background px-3 text-sm'><option value='all'>Toute activité</option><option value='active'>Actifs</option><option value='messages'>Avec messages</option></select><select value={newsFilter} onChange={event => changeNews(event.target.value as 'all' | 'optedIn' | 'optedOut')} aria-label='Filtrer par actualités e-mail' disabled={!data.emailPreferencesAvailable} className='h-10 rounded-md border border-input bg-background px-3 text-sm'><option value='all'>Actualités : tous</option><option value='optedIn'>Actualités : oui</option><option value='optedOut'>Actualités : non</option></select><select value={emailCategory} onChange={event => changeEmailCategory(event.target.value as 'all' | 'messages' | 'matches' | 'events')} aria-label='Filtrer par catégorie e-mail' disabled={!data.emailPreferencesAvailable} className='h-10 rounded-md border border-input bg-background px-3 text-sm'><option value='all'>E-mails : catégories</option><option value='messages'>E-mails messages</option><option value='matches'>E-mails matchs</option><option value='events'>E-mails événements</option></select><label className='sr-only' htmlFor='member-stat-sort'>Trier les membres</label><select id='member-stat-sort' value={sortBy} onChange={event => changeSort(event.target.value as 'activeDays' | 'messagesReceived' | 'unreadMessages' | 'readMessages' | 'repliedConversations')} className='h-10 rounded-md border border-input bg-background px-3 text-sm'><option value='activeDays'>Plus actifs</option><option value='messagesReceived'>Plus de reçus 1:1</option><option value='readMessages'>Plus de lus 1:1</option><option value='unreadMessages'>Plus de non lus 1:1</option><option value='repliedConversations'>Plus de réponses 1:1</option></select><div className='relative min-w-0 flex-1 sm:w-72'><Search className='absolute left-3 top-3 h-4 w-4 text-muted-foreground' /><Input value={search} onChange={event => changeSearch(event.target.value)} placeholder='Trouver un membre…' aria-label='Trouver un membre par nom ou email' className='pl-9' /></div></div>
+          <div className='flex w-full flex-wrap gap-2 sm:w-auto'><select value={activityFilter} onChange={event => changeActivity(event.target.value as 'all' | 'active' | 'messages')} aria-label='Filtrer par activité' className='h-10 rounded-md border border-input bg-background px-3 text-sm'><option value='all'>Toute activité</option><option value='active'>Actifs</option><option value='messages'>Avec messages</option></select><select value={profileFilter} onChange={event => changeProfile(event.target.value as ProfileFilter)} aria-label='Filtrer par type de profil' className='h-10 rounded-md border border-input bg-background px-3 text-sm'><option value='all'>Tous les profils</option><option value='woman'>Femmes</option><option value='man'>Hommes</option><option value='couple'>Couples</option></select><select value={photoFilter} onChange={event => changePhoto(event.target.value as PhotoFilter)} aria-label='Filtrer par photo' className='h-10 rounded-md border border-input bg-background px-3 text-sm'><option value='all'>Photo : tous</option><option value='with'>Avec photo</option><option value='without'>Sans photo</option></select><select value={newsFilter} onChange={event => changeNews(event.target.value as 'all' | 'optedIn' | 'optedOut')} aria-label='Filtrer par actualités e-mail' disabled={!data.emailPreferencesAvailable} className='h-10 rounded-md border border-input bg-background px-3 text-sm'><option value='all'>Actualités : tous</option><option value='optedIn'>Actualités : oui</option><option value='optedOut'>Actualités : non</option></select><select value={emailCategory} onChange={event => changeEmailCategory(event.target.value as 'all' | 'messages' | 'matches' | 'events')} aria-label='Filtrer par catégorie e-mail' disabled={!data.emailPreferencesAvailable} className='h-10 rounded-md border border-input bg-background px-3 text-sm'><option value='all'>E-mails : catégories</option><option value='messages'>E-mails messages</option><option value='matches'>E-mails matchs</option><option value='events'>E-mails événements</option></select><label className='sr-only' htmlFor='member-stat-sort'>Trier les membres</label><select id='member-stat-sort' value={sortBy} onChange={event => changeSort(event.target.value as SortKey)} className='h-10 rounded-md border border-input bg-background px-3 text-sm'><option value='activeDays'>Plus actifs</option><option value='messagesReceived'>Plus de reçus 1:1</option><option value='readMessages'>Plus de lus 1:1</option><option value='unreadMessages'>Plus de non lus 1:1</option><option value='repliedConversations'>Plus de réponses 1:1</option></select><div className='relative min-w-0 flex-1 sm:w-72'><Search className='absolute left-3 top-3 h-4 w-4 text-muted-foreground' /><Input value={search} onChange={event => changeSearch(event.target.value)} placeholder='Trouver un membre…' aria-label='Trouver un membre par nom ou email' className='pl-9' /></div></div>
         </div>
         <div className='rounded-lg border border-primary/30 bg-background/60 p-4' data-testid='member-selection-bar'>
+          <div className='mb-3 flex flex-wrap items-center gap-2' data-testid='member-selection-shortcuts'>
+            <span className='mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Sélection rapide</span>
+            {SELECTION_SHORTCUTS.map(shortcut => <Button key={shortcut.id} size='sm' variant='secondary' onClick={() => applyShortcut(shortcut)}>{shortcut.label}</Button>)}
+          </div>
           <div className='flex flex-wrap items-center gap-2'>
             <span className='mr-2 text-sm font-semibold'>{selected.size.toLocaleString('fr-FR')} membre(s) sélectionné(s)</span>
             <Button size='sm' variant='outline' onClick={selectFiltered} disabled={members.length === 0}>Sélectionner les {Math.min(members.length, 500).toLocaleString('fr-FR')} filtrés</Button>
@@ -213,6 +305,7 @@ export function AdminMemberEngagementStats() {
             <Button size='sm' variant='outline' onClick={checkEmailAudience} disabled={selected.size === 0 || busy}><Mail className='mr-2 h-4 w-4' />Audience e-mail</Button>
           </div>
           {panel === 'message' && selected.size > 0 ? <div className='mt-4 space-y-3'>
+            <select defaultValue='' onChange={event => { applyTemplate(event.target.value); event.target.value = '' }} aria-label='Choisir un modèle de message' className='h-10 w-full rounded-md border border-input bg-background px-3 text-sm'><option value='' disabled>Partir d’un modèle…</option>{INTERNAL_MESSAGE_TEMPLATES.map(template => <option key={template.id} value={template.id}>{template.label}</option>)}</select>
             <Input value={messageTitle} onChange={event => setMessageTitle(event.target.value)} maxLength={180} placeholder='Titre de la notification' aria-label='Titre du message interne' />
             <textarea value={messageBody} onChange={event => setMessageBody(event.target.value)} maxLength={2000} rows={4} placeholder='Message affiché dans la messagerie du membre' aria-label='Texte du message interne' className='w-full rounded-md border border-input bg-background px-3 py-2 text-sm' />
             <div className='flex items-center justify-between gap-3'><p className='text-xs text-muted-foreground'>Le message arrive dans la messagerie du site avec une notification. Aucun e-mail n’est envoyé.</p><Button size='sm' onClick={sendMessage} disabled={busy || messageTitle.trim().length < 3 || messageBody.trim().length < 8}>Envoyer à {selected.size} membre(s)</Button></div>
@@ -227,10 +320,10 @@ export function AdminMemberEngagementStats() {
         <p aria-live='polite' className='text-sm text-muted-foreground'>{members.length.toLocaleString('fr-FR')} compte(s) correspondant aux filtres</p>
         <div className='overflow-x-auto rounded-lg border border-border/70'>
           <table className='w-full min-w-[1180px] text-sm'>
-            <thead className='bg-muted/50 text-left text-xs text-muted-foreground'><tr><th className='w-10 px-3 py-3'><span className='sr-only'>Sélection</span></th><th className='px-4 py-3'>Membre</th><th className='px-3 py-3 text-right'>Jours actifs</th><th className='px-3 py-3 text-right'>Connexions</th><th className='px-3 py-3 text-right'>Envoyés</th><th className='px-3 py-3 text-right'>Reçus</th><th className='px-3 py-3 text-right'>Livrés</th><th className='px-3 py-3 text-right'>Lus / non lus</th><th className='px-3 py-3 text-right'>Réponses 1:1</th><th className='px-3 py-3'>Actualités</th><th className='px-3 py-3'>Alertes e-mail</th><th className='px-4 py-3'>Dernière activité</th></tr></thead>
+            <thead className='bg-muted/50 text-left text-xs text-muted-foreground'><tr><th className='w-10 px-3 py-3'><span className='sr-only'>Sélection</span></th><th className='px-4 py-3'>Membre</th>{sortHeader('activeDays', 'Jours actifs')}{sortHeader('successfulLogins', 'Connexions')}{sortHeader('messagesSent', 'Envoyés')}{sortHeader('messagesReceived', 'Reçus')}{sortHeader('deliveredMessages', 'Livrés')}{sortHeader('readMessages', 'Lus / non lus')}{sortHeader('repliedConversations', 'Réponses 1:1')}<th className='px-3 py-3'>Actualités</th><th className='px-3 py-3'>Alertes e-mail</th>{sortHeader('lastSeenAt', 'Dernière activité', 'left')}</tr></thead>
             <tbody className='divide-y divide-border/60'>{visibleMembers.map(member => <tr key={member.userId} className={selected.has(member.userId) ? 'bg-primary/10' : 'hover:bg-muted/30'}>
               <td className='px-3 py-3'><input type='checkbox' className='h-4 w-4' checked={selected.has(member.userId)} onChange={() => toggleMember(member.userId)} aria-label={`Sélectionner ${member.name ? displayMemberName(member.name) : member.email}`} /></td>
-              <td className='px-4 py-3'><div className='font-medium'>{member.name ? displayMemberName(member.name) : member.email}</div><div className='text-xs text-muted-foreground'>{member.name ? member.email : ''}</div><Link href={`/admin/users?member=${member.userId}`} className='text-xs text-primary hover:underline'>Voir le portrait</Link></td>
+              <td className='px-4 py-3'><div className='font-medium'>{member.name ? displayMemberName(member.name) : member.email}</div><div className='text-xs text-muted-foreground'>{member.name ? member.email : ''}</div><div className='text-xs text-muted-foreground'>{{ woman: 'Femme', man: 'Homme', couple: 'Couple', other: 'Profil non précisé' }[member.profileCategory]} · {member.hasPhoto ? 'avec photo' : 'sans photo'}{member.reachable ? '' : ' · compte inactif'}</div><Link href={`/admin/users?member=${member.userId}`} className='text-xs text-primary hover:underline'>Voir le portrait</Link></td>
               <td className='px-3 py-3 text-right font-medium'>{member.activeDays}</td><td className='px-3 py-3 text-right'>{data.authAuditAvailable ? member.successfulLogins : '—'}</td><td className='px-3 py-3 text-right'>{data.messageReceiptsAvailable ? member.messagesSent : '—'}</td><td className='px-3 py-3 text-right'>{data.messageReceiptsAvailable ? member.messagesReceived : 'Indisponible'}</td><td className='px-3 py-3 text-right'>{data.messageReceiptsAvailable ? member.deliveredMessages : 'Indisponible'}</td><td className='px-3 py-3 text-right'>{data.messageReceiptsAvailable ? `${member.readMessages} / ${member.unreadMessages}` : 'Indisponible'}</td><td className='px-3 py-3 text-right'>{data.messageReceiptsAvailable ? member.repliedConversations : 'Indisponible'}</td><td className='px-3 py-3'>{member.emailNewsOptIn === null ? 'Indisponible' : member.emailNewsOptIn ? 'Oui' : 'Non'}</td>
               <td className='px-3 py-3'>{member.emailActivityCategories ? ([
                 member.emailActivityCategories.messages && 'Messages',

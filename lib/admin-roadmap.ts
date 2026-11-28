@@ -27,6 +27,16 @@ export interface RoadmapItem {
 
 export const roadmapItems: RoadmapItem[] = [
   {
+    id: 'photos-acces-protege',
+    title: 'Fermer l’accès direct aux photos des membres',
+    category: 'Securite', status: 'planned', priority: 'Haute',
+    phase: 'Avant communication publique', owner: 'Équipe Joug',
+    note: 'Les photos de profil, de galerie et du mur sont stockées à des adresses publiques : toute personne qui détient l’adresse d’une image peut l’ouvrir sans compte. Seul l’album privé est déjà servi après contrôle des droits. La galerie d’administration, elle, ne montre que des copies réduites réservées aux administrateurs.',
+    impact: 'Empêcher qu’une photo de membre soit consultée ou collectée hors du site, y compris après son retrait d’une fiche.',
+    nextAction: 'Passer le stockage en accès privé et servir chaque image par le site après vérification du compte et des blocages. Migrer les images existantes, invalider les anciennes adresses, puis faire tester par un compte non connecté qu’aucune image ne s’ouvre.',
+    updatedAt: '2026-11-28'
+  },
+  {
     id: 'matching-recherche-libre',
     title: 'Décrire une rencontre et recevoir des suggestions réciproques',
     category: 'Fonctionnel', status: 'planned', priority: 'Moyenne',

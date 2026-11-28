@@ -9,7 +9,7 @@ import {
   CardTitle
 } from '@/components/ui/card'
 import { ProtectedRoute } from '@/components/protected-route'
-import { Users, Calendar, MessageSquare, BarChart3, ListChecks, Lightbulb, ShieldCheck, ArrowUpRight } from 'lucide-react'
+import { Users, Calendar, MessageSquare, BarChart3, ListChecks, Lightbulb, ShieldCheck, ArrowUpRight, Images } from 'lucide-react'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/auth-context'
 import MainLayout from '@/components/layout/main-layout'
@@ -63,6 +63,11 @@ export default function AdminPage () {
             <Link href='/admin/idees' className='group flex items-center gap-4 rounded-2xl border border-[#d6bc87]/30 bg-[#15171b] p-5 transition hover:border-[#d6bc87]/60 focus-visible:ring-2 focus-visible:ring-[#d6bc87]'>
               <Lightbulb aria-hidden='true' className='h-6 w-6 shrink-0 text-[#d6bc87]' />
               <div className='min-w-0 flex-1'><h2 className='text-xl font-bold text-white'>Boîte à idées</h2><p className='mt-1 text-sm text-white/70'>Lire et suivre les idées et les problèmes envoyés par les membres.</p></div>
+              <ArrowUpRight aria-hidden='true' className='h-5 w-5 shrink-0 text-[#d6bc87]' />
+            </Link>
+            <Link href='/admin/photos' className='group flex items-center gap-4 rounded-2xl border border-[#d6bc87]/25 bg-[#15171b] p-5 transition hover:border-[#d6bc87]/60 focus-visible:ring-2 focus-visible:ring-[#d6bc87]'>
+              <Images aria-hidden='true' className='h-6 w-6 shrink-0 text-[#d6bc87]' />
+              <div className='min-w-0 flex-1'><h2 className='text-xl font-bold text-white'>Galerie des photos</h2><p className='mt-1 text-sm text-white/70'>Parcourir en mosaïque toutes les images publiées par les membres.</p></div>
               <ArrowUpRight aria-hidden='true' className='h-5 w-5 shrink-0 text-[#d6bc87]' />
             </Link>
             <Link href='/admin/moderation' className='group flex items-center gap-4 rounded-2xl border border-[#d6bc87]/25 bg-[#15171b] p-5 transition hover:border-[#d6bc87]/60 focus-visible:ring-2 focus-visible:ring-[#d6bc87]'>

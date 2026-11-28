@@ -6,6 +6,7 @@ import { Providers } from '@/components/providers'
 import PwaUpdateNotification from '@/components/PwaUpdateNotification'
 import { SiteShell } from '@/components/site-shell'
 import { MemberPhotoGuard } from '@/components/member-photo-guard'
+import { JougRenameAnnouncement } from '@/components/joug-rename-announcement'
 import { PublicAnalytics } from '@/components/public-analytics'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -41,6 +42,7 @@ export default function RootLayout ({
           <PwaUpdateNotification />
           <PublicAnalytics />
           <MemberPhotoGuard />
+          <JougRenameAnnouncement />
         </Providers>
       </body>
     </html>

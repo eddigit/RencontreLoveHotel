@@ -1,5 +1,7 @@
 'use server'
 
+import { getAdminUserCategory } from '@/lib/admin-user-filters'
+import { hasEligibleMemberPhoto } from '@/lib/member-photo'
 import { sql } from '@/lib/db'
 import { requireAdmin } from '@/lib/server-auth'
 
@@ -91,6 +93,12 @@ export interface AdminMemberEngagement {
   role: 'admin' | 'user'
   lastSeenAt: string | null
   online: boolean
+  /** Profile group used by the selection shortcuts. */
+  profileCategory: 'woman' | 'man' | 'couple' | 'other'
+  /** True when the member shows a personal photo (same rule as featuring). */
+  hasPhoto: boolean
+  /** Active account that an internal message can reach. */
+  reachable: boolean
   /** Distinct Paris calendar days with a recorded sign-in, outgoing message, or last presence. */
   activeDays: number
   successfulLogins: number
@@ -194,8 +202,24 @@ export async function getAdminMemberEngagementStats(
         u.email,
         CASE WHEN u.role = 'admin' THEN 'admin' ELSE 'user' END AS role,
         u.last_seen_at,
-        (u.last_seen_at >= NOW() - INTERVAL '10 minutes') AS online
+        (u.last_seen_at >= NOW() - INTERVAL '10 minutes') AS online,
+        up.gender,
+        up.status AS profile_status,
+        (COALESCE(u.status, 'active') = 'active' AND COALESCE(u.is_banned, false) = false) AS reachable,
+        COALESCE(primary_photo.url, NULLIF(TRIM(u.avatar), '')) AS displayed_photo,
+        (primary_photo.url IS NOT NULL) AS photo_uploaded
       FROM users u
+      LEFT JOIN LATERAL (
+        SELECT profile.gender, profile.status FROM user_profiles profile
+        WHERE profile.user_id = u.id
+        LIMIT 1
+      ) up ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT p.url FROM photos p
+        WHERE p.user_id = u.id AND p.is_primary IS TRUE
+        ORDER BY p.created_at DESC, p.id
+        LIMIT 1
+      ) primary_photo ON TRUE
       ORDER BY u.name ASC NULLS LAST, u.email ASC
     `)
 
@@ -206,6 +230,9 @@ export async function getAdminMemberEngagementStats(
       role: row.role === 'admin' ? 'admin' as const : 'user' as const,
       lastSeenAt: row.last_seen_at ? new Date(row.last_seen_at).toISOString() : null,
       online: Boolean(row.online),
+      profileCategory: getAdminUserCategory({ gender: row.gender, profile_status: row.profile_status }),
+      hasPhoto: hasEligibleMemberPhoto(row.displayed_photo, Boolean(row.photo_uploaded)),
+      reachable: row.reachable !== false,
       activeDays: 0,
       successfulLogins: 0,
       messagesSent: 0,
