@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Bell, BellOff } from 'lucide-react'
-import { deletePushSubscription, getPushPublicKey, savePushSubscription } from '@/actions/push-subscription-actions'
+import { deletePushSubscription, getPushPublicKey, savePushSubscription, sendTestPush } from '@/actions/push-subscription-actions'
 import { isInstalledApp } from '@/lib/installed-app'
 
 export type PushState = 'loading' | 'unsupported' | 'install-first' | 'unavailable' | 'off' | 'on' | 'blocked'
@@ -76,6 +76,12 @@ export function usePushNotifications () {
 /** Profile card: turn this device's notifications on or off. */
 export function PushNotificationsCard () {
   const { state, busy, enable, disable } = usePushNotifications()
+  const [test, setTest] = useState<'idle' | 'sending' | 'sent' | 'none'>('idle')
+  async function sendTest () {
+    setTest('sending')
+    const result = await sendTestPush().catch(() => ({ sent: 0 }))
+    setTest(result.sent > 0 ? 'sent' : 'none')
+  }
 
   return (
     <div className='rounded-2xl border border-[#3b3b38] bg-[#1a1c21] p-5'>
@@ -97,6 +103,11 @@ export function PushNotificationsCard () {
         {state === 'on' && (
           <div className='grid gap-2'>
             <p className='text-sm font-semibold text-[#94ffc9]'>Activées sur cet appareil.</p>
+            <button type='button' onClick={sendTest} disabled={test === 'sending'} className='flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#d6bc87] px-4 text-sm font-black text-black disabled:opacity-60'>
+              <Bell aria-hidden className='h-4 w-4' /> {test === 'sending' ? 'Envoi…' : 'M’envoyer une notification de test'}
+            </button>
+            {test === 'sent' ? <p className='text-xs text-[#d7cfbf]'>Envoyée. Verrouillez le téléphone : elle arrive en quelques secondes.</p> : null}
+            {test === 'none' ? <p className='text-xs text-[#ffb3b2]'>Aucun appareil n’a pu être joint. Coupez puis réactivez les notifications, et réessayez.</p> : null}
             <button type='button' onClick={disable} disabled={busy} className='flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/80 disabled:opacity-60'>
               <BellOff aria-hidden className='h-4 w-4' /> Couper sur cet appareil
             </button>

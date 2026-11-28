@@ -1,7 +1,7 @@
 'use server'
 
 import { sql } from '@/lib/db'
-import { ensurePushSubscriptionSchema } from '@/lib/push-notifications'
+import { ensurePushSubscriptionSchema, sendDiscreetPush } from '@/lib/push-notifications'
 import { requireCurrentUser } from '@/lib/server-auth'
 
 type DeviceSubscription = {
@@ -52,4 +52,10 @@ export async function deletePushSubscription (endpoint: unknown) {
   await ensurePushSubscriptionSchema()
   await sql.query('DELETE FROM push_subscriptions WHERE endpoint = $1 AND user_id = $2', [endpoint, user.id])
   return { success: true }
+}
+
+/** Sends the neutral test notice to the signed-in member's own devices only. */
+export async function sendTestPush () {
+  const user = await requireCurrentUser()
+  return sendDiscreetPush(user.id, 'push_test', '/profile')
 }

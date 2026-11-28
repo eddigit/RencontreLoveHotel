@@ -8,7 +8,7 @@ vi.mock('@/lib/db', () => ({ sql: { query: vi.fn() } }))
 vi.mock('@/lib/server-auth', () => ({ requireCurrentUser: requireCurrentUserMock }))
 vi.mock('web-push', () => ({ default: { setVapidDetails: vi.fn(), sendNotification: sendNotificationMock } }))
 
-import { deletePushSubscription, savePushSubscription } from '@/actions/push-subscription-actions'
+import { deletePushSubscription, savePushSubscription, sendTestPush } from '@/actions/push-subscription-actions'
 import { DISCREET_PUSH_TEXT, discreetPayload, sendDiscreetPush } from '@/lib/push-notifications'
 import { sql } from '@/lib/db'
 
@@ -83,5 +83,16 @@ describe('wiring', () => {
     expect(readFileSync('app/profile/page.tsx', 'utf8')).toContain('<PushNotificationsCard />')
     expect(readFileSync('app/layout.tsx', 'utf8')).toContain('<PushInviteBanner />')
     expect(readFileSync('app/privacy/page.tsx', 'utf8')).toContain('Notifications sur téléphone')
+  })
+})
+
+describe('test notification', () => {
+  it('goes only to the signed-in member, with the neutral test text', async () => {
+    query.mockImplementation(async (text: string) => text.startsWith('SELECT endpoint') ? [{ endpoint: device.endpoint, p256dh: 'a', auth: 'b' }] : [])
+    sendNotificationMock.mockResolvedValue({})
+    expect(await sendTestPush()).toEqual({ sent: 1 })
+    const select = query.mock.calls.find(([text]: [string]) => text.startsWith('SELECT endpoint'))
+    expect(select[1]).toEqual([MEMBER])
+    expect(JSON.parse(sendNotificationMock.mock.calls[0][1]).notification.body).toContain('notification de test')
   })
 })

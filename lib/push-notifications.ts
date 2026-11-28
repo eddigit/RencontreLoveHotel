@@ -41,7 +41,8 @@ export const DISCREET_PUSH_TEXT: Record<string, string> = {
   member_report: 'Un signalement vous attend.',
   moderation_appeal: 'Une contestation vous attend.',
   contact_safety_alert: 'Une alerte de sécurité vous attend.',
-  community_feedback: 'Un nouveau retour dans la boîte à idées.'
+  community_feedback: 'Un nouveau retour dans la boîte à idées.',
+  push_test: 'Ceci est une notification de test : tout fonctionne.'
 }
 
 export const PUSH_TITLE = 'Joug'
