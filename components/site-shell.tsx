@@ -1,5 +1,6 @@
 'use client'
 
+import { MobileTabBar } from '@/components/mobile-tab-bar'
 import { useEffect, useState, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import Image from 'next/image'
@@ -140,6 +141,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const navigationItems = user ? memberNavItems : visitorNavItems
   const isMemberShell = Boolean(user)
+  // Phone tab bar for members, except inside a conversation (the composer sits there) and in administration.
+  const showMobileTabs = isMemberShell && !/^\/messages\/[^/]+\/?$/.test(pathname) && !pathname.startsWith('/admin') && !pathname.startsWith('/moderation')
   const isCircleShell = Boolean(user && (pathname === '/discover' || pathname === '/events' || pathname === '/members' || pathname === '/conciergerie' || pathname === '/messages' || pathname.startsWith('/messages/')))
 
   useEffect(() => {
@@ -348,6 +351,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
           <main className='min-h-[calc(100vh-2rem)] min-w-0'>{children}</main>
           <Footer />
+          {showMobileTabs ? <div aria-hidden className='h-16 lg:hidden' /> : null}
+          {showMobileTabs ? <MobileTabBar pathname={pathname} /> : null}
         </div>
       </div>
 

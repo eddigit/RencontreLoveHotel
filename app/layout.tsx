@@ -7,6 +7,8 @@ import PwaUpdateNotification from '@/components/PwaUpdateNotification'
 import { SiteShell } from '@/components/site-shell'
 import { MemberPhotoGuard } from '@/components/member-photo-guard'
 import { JougRenameAnnouncement } from '@/components/joug-rename-announcement'
+import { iphoneStartupImages } from '@/lib/pwa-splash'
+import { InstallAppBanner } from '@/components/install-app-banner'
 import { PublicAnalytics } from '@/components/public-analytics'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://rencontrelovehotel.com'),
   referrer: 'origin',
   applicationName: 'Joug Rencontre',
-  appleWebApp: { capable: true, title: 'Joug Rencontre', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Joug', statusBarStyle: 'black', startupImage: iphoneStartupImages },
   icons: { icon: '/favicon.ico', apple: [{ url: '/icons/joug-180.png', sizes: '180x180', type: 'image/png' }] },
   title: 'Joug',
   description:
@@ -43,6 +45,7 @@ export default function RootLayout ({
           <PublicAnalytics />
           <MemberPhotoGuard />
           <JougRenameAnnouncement />
+          <InstallAppBanner />
         </Providers>
       </body>
     </html>
