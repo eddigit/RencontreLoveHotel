@@ -315,7 +315,7 @@ export function UserProfileEditor ({
             placeholder='Nom public'
           />
           <div id='matching-preferences' className='sm:col-span-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4'>
-            <h4 className='font-black'>Profils recherchés</h4>
+            <h4 className='font-black'>Qui souhaitez-vous rencontrer ?</h4>
             <p className='mt-1 text-sm text-white/58'>Choisissez les profils que vous souhaitez rencontrer.</p>
             <div className='mt-3 grid gap-2 sm:grid-cols-2'>
               {seekingProfileTypeOptions.map(option => (
@@ -364,7 +364,9 @@ export function UserProfileEditor ({
               Afficher mes affinités BDSM sur ma fiche publique et permettre aux membres de me trouver avec ces filtres
             </label>
           </div>
+          <div className='sm:col-span-2'><h4 className='font-black'>Mon identité</h4><p className='mt-1 text-sm text-white/65'>Ces informations vous décrivent. Vos critères de rencontre se règlent plus haut.</p></div>
           <div>
+            <label htmlFor='status' className='mb-2 block text-sm font-semibold'>Mon type de profil</label>
             <Select
               value={form.status}
               onValueChange={handleStatusChange}
@@ -380,6 +382,7 @@ export function UserProfileEditor ({
             </Select>
           </div>
           <div className='w-full max-w-sm'>
+            <label htmlFor='gender' className='mb-2 block text-sm font-semibold'>Mon genre</label>
             <Select
               value={form.gender}
               onValueChange={value => handleSelectChange('gender', value)}
@@ -422,6 +425,7 @@ export function UserProfileEditor ({
             min={18}
           />
           <div className='w-full max-w-sm'>
+            <label htmlFor='orientation' className='mb-2 block text-sm font-semibold'>Mon orientation</label>
             <Select
               value={form.orientation}
               onValueChange={value => handleSelectChange('orientation', value)}
