@@ -12,9 +12,6 @@ interface EventCardProps {
   date: string
   image?: string | null
   attendees: number
-  prix_personne_seule?: number
-  prix_couple?: number
-  price?: number
   isParticipating?: boolean
   isPast?: boolean
   onSubscribeToggle?: () => void
@@ -44,9 +41,6 @@ export function EventCard ({
   date,
   image,
   attendees,
-  prix_personne_seule,
-  prix_couple,
-  price,
   isParticipating,
   isPast,
   onSubscribeToggle,
@@ -64,8 +58,6 @@ export function EventCard ({
 }: EventCardProps) {
   const canEdit =
     isAdmin || (creatorId && currentUserId && creatorId === currentUserId)
-  const singlePrice = prix_personne_seule ?? 0
-  const couplePrice = prix_couple ?? 0
   const eventImage = getEventImage({ image, experience_type: experienceType })
   const experienceLabel = experienceType ? experienceLabels[experienceType] : ''
   const isFull = Boolean(
@@ -110,13 +102,6 @@ export function EventCard ({
           <div className='flex items-center gap-2 text-[#ded6ca]'><Calendar className='h-3.5 w-3.5 shrink-0 text-[#d6bc87]' /><span>{date}</span></div>
           <div className='flex items-center justify-between gap-3'><span className='flex items-center gap-2 text-[#ded6ca]'><Users className='h-3.5 w-3.5 shrink-0 text-[#d6bc87]' />{attendanceLabel}</span>{isFull ? <span className='shrink-0 font-semibold text-[#e5d1aa]'>Complet</span> : null}</div>
         </div>
-        {(singlePrice > 0 || couplePrice > 0 || Boolean(price)) && (
-          <div className='mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#e5d1aa]'>
-            {singlePrice > 0 && <span>Personne seule : {singlePrice} €</span>}
-            {couplePrice > 0 && <span>Couple : {couplePrice} €</span>}
-            {singlePrice === 0 && couplePrice === 0 && price ? <span>{price} €</span> : null}
-          </div>
-        )}
         <div className='mt-auto grid gap-2 pt-5'>
         <Button
           className='w-full rounded-xl bg-graphite text-graphite-ink shadow-[0_0_16px_rgba(214,188,135,0.18)] hover:bg-graphite-hover'

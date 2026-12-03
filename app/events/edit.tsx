@@ -48,10 +48,6 @@ export default function EditEventPage() {
     image: '',
     category: '',
     description: '',
-    price: 0,
-    prix_personne_seule: 0,
-    prix_couple: 0,
-    payment_mode: 'sur_place' as 'sur_place' | 'online',
     conditions: ''
   })
   
@@ -79,10 +75,6 @@ export default function EditEventPage() {
           image: event.image || '',
           category: event.category || '',
           description: event.description || '',
-          price: event.price || 0,
-          prix_personne_seule: event.prix_personne_seule || 0,
-          prix_couple: event.prix_couple || 0,
-          payment_mode: event.payment_mode || 'sur_place',
           conditions: event.conditions || ''
         })
       }
@@ -185,36 +177,6 @@ export default function EditEventPage() {
                   </div>
                 </div>
 
-                <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                  <div className='space-y-2'>
-                    <Label htmlFor='price'>Prix (€)</Label>
-                    <Input
-                      id='price'
-                      type='number'
-                      min='0'
-                      step='0.01'
-                      value={form.price}
-                      onChange={(e) => handleChange('price', parseFloat(e.target.value) || 0)}
-                      placeholder='Prix en euros'
-                    />
-                  </div>
-                  
-                  <div className='space-y-2'>
-                    <Label htmlFor='payment_mode'>Mode de paiement</Label>
-                    <Select
-                      value={form.payment_mode}
-                      onValueChange={(value) => handleChange('payment_mode', value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value='sur_place'>Sur place</SelectItem>
-                        <SelectItem value='online'>En ligne</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
 
                 <EventPhotoField
                   value={form.image}
@@ -243,28 +205,6 @@ export default function EditEventPage() {
                   />
                 </div>
 
-                <div className='space-y-2'>
-                  <Label htmlFor='prix_personne_seule'>Prix par personne seule (€)</Label>
-                  <Input
-                    id='prix_personne_seule'
-                    type='number'
-                    min='0'
-                    step='0.01'
-                    value={form.prix_personne_seule}
-                    onChange={(e) => handleChange('prix_personne_seule', parseFloat(e.target.value) || 0)}
-                    placeholder='Prix par personne seule'
-                  />
-                  <Label htmlFor='prix_couple'>Prix par couple (€)</Label>
-                  <Input
-                    id='prix_couple'
-                    type='number'
-                    min='0'
-                    step='0.01'
-                    value={form.prix_couple}
-                    onChange={(e) => handleChange('prix_couple', parseFloat(e.target.value) || 0)}
-                    placeholder='Prix par couple'
-                  />
-                </div>
 
                 {error && (
                   <div className='text-red-500 text-sm bg-red-50 p-3 rounded'>

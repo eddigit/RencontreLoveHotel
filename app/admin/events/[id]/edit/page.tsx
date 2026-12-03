@@ -138,10 +138,6 @@ export default function AdminEditEventPage() {
         image: form.image,
         category: form.category,
         description: form.description,
-        price: form.price,
-        prix_personne_seule: form.prix_personne_seule,
-        prix_couple: form.prix_couple,
-        payment_mode: form.payment_mode,
         conditions: form.conditions
       })
       router.push("/admin/events")
@@ -187,59 +183,6 @@ export default function AdminEditEventPage() {
                     ))}
                   </select>
                   <textarea name="description" placeholder="Description" value={form.description} onChange={handleChange} className="w-full border rounded p-2" />
-                  <div className="space-y-2">
-                    <Label htmlFor="price">Prix (€)</Label>
-                    <Input
-                      id="price"
-                      name="price"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={form.price}
-                      onChange={handleChange}
-                      className="w-full border rounded p-2"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="prix_personne_seule">Prix par personne seule (€)</Label>
-                    <Input
-                      id="prix_personne_seule"
-                      name="prix_personne_seule"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={form.prix_personne_seule}
-                      onChange={handleChange}
-                      className="w-full border rounded p-2"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="prix_couple">Prix par couple (€)</Label>
-                    <Input
-                      id="prix_couple"
-                      name="prix_couple"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={form.prix_couple}
-                      onChange={handleChange}
-                      className="w-full border rounded p-2"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="payment_mode">Mode de paiement</Label>
-                    <select
-                      id="payment_mode"
-                      name="payment_mode"
-                      value={form.payment_mode}
-                      onChange={handleChange}
-                      className="w-full border rounded p-2"
-                    >
-                      <option value="sur_place">Sur place</option>
-                      <option value="online">En ligne</option>
-                    </select>
-                  </div>
                   <div className="space-y-2">
                     <Label htmlFor="conditions">Conditions et informations complémentaires</Label>
                     <Textarea

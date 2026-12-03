@@ -230,9 +230,6 @@ export default function EventsPage () {
       date={formatEventDateTime(event)}
       image={options.isPast ? event.image : event.image || CIRCLE_EVENT_PHOTOS.gathering}
       attendees={event.attendees || event.participant_count || 0}
-      prix_personne_seule={event.prix_personne_seule ?? 0}
-      prix_couple={event.prix_couple ?? 0}
-      price={event.price ?? 0}
       venue={event.venue}
       experienceType={event.experience_type || event.category}
       maxParticipants={event.max_participants}
@@ -473,7 +470,7 @@ export default function EventsPage () {
                   Des expériences lisibles avant de rejoindre.
                 </h2>
                 <p className='mt-2 max-w-3xl text-sm leading-6 text-white/62'>
-                  Le format, le lieu, l’heure, le prix et les places restantes
+                  Le format, le lieu, l’heure et les places restantes
                   sont visibles directement sur chaque carte.
                 </p>
               </div>

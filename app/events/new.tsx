@@ -37,10 +37,6 @@ export default function CreateEventPage () {
     experience_type: 'jacuzzi' as ExperienceType,
     description: '',
     max_participants: 4,
-    price: 0,
-    prix_personne_seule: 0,
-    prix_couple: 0,
-    payment_mode: 'sur_place' as 'sur_place' | 'online',
     conditions: ''
   })
 
@@ -182,46 +178,6 @@ export default function CreateEventPage () {
               />
             </div>
 
-            <div className='grid gap-4 md:grid-cols-3'>
-              <div className='space-y-2'>
-                <Label htmlFor='prix_personne_seule' className='text-white/80'>Prix personne seule (€)</Label>
-                <Input
-                  id='prix_personne_seule'
-                  type='number'
-                  min='0'
-                  step='0.01'
-                  value={form.prix_personne_seule}
-                  onChange={e => handleChange('prix_personne_seule', parseFloat(e.target.value) || 0)}
-                  className='border-white/10 bg-black/20 text-white'
-                />
-              </div>
-
-              <div className='space-y-2'>
-                <Label htmlFor='prix_couple' className='text-white/80'>Prix couple (€)</Label>
-                <Input
-                  id='prix_couple'
-                  type='number'
-                  min='0'
-                  step='0.01'
-                  value={form.prix_couple}
-                  onChange={e => handleChange('prix_couple', parseFloat(e.target.value) || 0)}
-                  className='border-white/10 bg-black/20 text-white'
-                />
-              </div>
-
-              <div className='space-y-2'>
-                <Label htmlFor='price' className='text-white/80'>Prix global (€)</Label>
-                <Input
-                  id='price'
-                  type='number'
-                  min='0'
-                  step='0.01'
-                  value={form.price}
-                  onChange={e => handleChange('price', parseFloat(e.target.value) || 0)}
-                  className='border-white/10 bg-black/20 text-white'
-                />
-              </div>
-            </div>
 
             <div className='space-y-2'>
               <Label htmlFor='conditions' className='text-white/80'>Règles et conditions</Label>
@@ -229,7 +185,7 @@ export default function CreateEventPage () {
                 id='conditions'
                 value={form.conditions}
                 onChange={e => handleChange('conditions', e.target.value)}
-                placeholder='Respect, consentement, tenue, arrivée, paiement sur place, limites du groupe...'
+                placeholder='Respect, consentement, tenue, arrivée, limites du groupe...'
                 rows={4}
                 className='border-white/10 bg-black/20 text-white placeholder:text-white/35'
               />

@@ -160,12 +160,8 @@ export default function AdminEventsPage() {
                           description: formData.get("description"),
                           image: selectedEvent.image,
                           location: formData.get("location"),
-                          price: formData.get("price"),
                           max_participants: formData.get("max_participants"),
                           category: formData.get("category"),
-                          prix_personne_seule: formData.get("prix_personne_seule"),
-                          prix_couple: formData.get("prix_couple"),
-                          payment_mode: formData.get("payment_mode"),
                           conditions: formData.get("conditions")
                         }
                         await fetch(`/api/admin/events/${selectedEvent.id}/duplicate`, {
@@ -198,18 +194,10 @@ export default function AdminEventsPage() {
                       </div>
                       <label className="block mb-2">Lieu</label>
                       <input type="text" name="location" defaultValue={selectedEvent.location} className="mb-4 w-full border px-2 py-1 rounded" />
-                      <label className="block mb-2">Prix</label>
-                      <input type="number" name="price" defaultValue={selectedEvent.price} className="mb-4 w-full border px-2 py-1 rounded" />
                       <label className="block mb-2">Nombre max de participants</label>
                       <input type="number" name="max_participants" defaultValue={selectedEvent.max_participants} className="mb-4 w-full border px-2 py-1 rounded" />
                       <label className="block mb-2">Catégorie</label>
                       <input type="text" name="category" defaultValue={selectedEvent.category} className="mb-4 w-full border px-2 py-1 rounded" />
-                      <label className="block mb-2">Prix personne seule</label>
-                      <input type="number" name="prix_personne_seule" defaultValue={selectedEvent.prix_personne_seule} className="mb-4 w-full border px-2 py-1 rounded" />
-                      <label className="block mb-2">Prix couple</label>
-                      <input type="number" name="prix_couple" defaultValue={selectedEvent.prix_couple} className="mb-4 w-full border px-2 py-1 rounded" />
-                      <label className="block mb-2">Mode de paiement</label>
-                      <input type="text" name="payment_mode" defaultValue={selectedEvent.payment_mode} className="mb-4 w-full border px-2 py-1 rounded" />
                       <label className="block mb-2">Conditions</label>
                       <textarea name="conditions" defaultValue={selectedEvent.conditions} className="mb-4 w-full border px-2 py-1 rounded" />
                     </form>

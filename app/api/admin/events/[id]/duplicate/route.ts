@@ -61,13 +61,13 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       ${eventDate},
       ${eventTime},
       ${body.location ?? original.location},
-      ${body.price ?? original.price},
+      0,
       ${body.max_participants ?? original.max_participants},
       ${body.category ?? original.category},
       ${original.creator_id},
-      ${body.prix_personne_seule ?? original.prix_personne_seule},
-      ${body.prix_couple ?? original.prix_couple},
-      ${body.payment_mode ?? original.payment_mode},
+      0,
+      0,
+      'sur_place',
       ${body.conditions ?? original.conditions},
       NOW(), NOW()
     ) RETURNING *

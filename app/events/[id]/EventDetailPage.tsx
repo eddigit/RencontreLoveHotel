@@ -312,40 +312,6 @@ export default function EventDetailPage({ event }: EventDetailPageProps) {
                   )}
                 </CardTitle>
               </CardHeader>              <CardContent className="space-y-4">
-                <div className="text-center space-y-2">
-                  {/* Affichage des tarifs */}
-                  {((event.prix_personne_seule ?? 0) > 0 || (event.prix_couple ?? 0) > 0) ? (
-                    <>
-                      {(event.prix_personne_seule ?? 0) > 0 && (
-                        <div className="text-xl font-bold text-primary">
-                          {event.prix_personne_seule}€ <span className="text-sm text-gray-400">par personne seule</span>
-                        </div>
-                      )}
-                      {(event.prix_couple ?? 0) > 0 && (
-                        <div className="text-xl font-bold text-primary">
-                          {event.prix_couple}€ <span className="text-sm text-gray-400">par couple</span>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="text-3xl font-bold text-primary">{event.price}€</div>
-                  )}
-                  {/* Mode de tarification */}
-                  <div className="text-xs text-gray-400">
-                    {(event.prix_personne_seule ?? 0) > 0 && (event.prix_couple ?? 0) > 0 && (
-                      <span>Tarifs disponibles : par personne seule et par couple</span>
-                    )}
-                    {(event.prix_personne_seule ?? 0) > 0 && ((event.prix_couple ?? 0) === 0) && (
-                      <span>Tarif par personne seule</span>
-                    )}
-                    {(event.prix_couple ?? 0) > 0 && ((event.prix_personne_seule ?? 0) === 0) && (
-                      <span>Tarif par couple</span>
-                    )}
-                  </div>
-                  <div className="text-xs text-gray-400">
-                    Paiement {event.payment_mode === 'sur_place' ? 'sur place' : 'en ligne'}
-                  </div>
-                </div>
 
                 {user?.id ? (
                   <Button

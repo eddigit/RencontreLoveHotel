@@ -226,10 +226,6 @@ export async function createEvent({
   category,
   description,
   creator_id,
-  price = 0,
-  prix_personne_seule = 0,
-  prix_couple = 0,
-  payment_mode = 'sur_place',
   conditions,
   venue,
   experience_type,
@@ -312,10 +308,10 @@ export async function createEvent({
       ${normalizedCategory},
       ${description || null},
       ${creator_id},
-      ${price},
-      ${prix_personne_seule},
-      ${prix_couple},
-      ${payment_mode},
+      0,
+      0,
+      0,
+      'sur_place',
       ${conditions || null},
       ${venue || null},
       ${normalizedExperienceType},
@@ -337,10 +333,6 @@ export async function updateEvent(eventId: string, {
   image,
   category,
   description,
-  price,
-  prix_personne_seule,
-  prix_couple,
-  payment_mode,
   conditions
 }: {
   title?: string;
@@ -397,10 +389,6 @@ export async function updateEvent(eventId: string, {
       image = COALESCE(${image}, image),
       category = COALESCE(${normalizedCategory}, category),
       description = COALESCE(${description}, description),
-      price = COALESCE(${price}, price),
-      prix_personne_seule = COALESCE(${prix_personne_seule}, prix_personne_seule),
-      prix_couple = COALESCE(${prix_couple}, prix_couple),
-      payment_mode = COALESCE(${payment_mode}, payment_mode),
       conditions = COALESCE(${conditions}, conditions),
       updated_at = NOW()
     WHERE id = ${eventId}
