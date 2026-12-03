@@ -331,3 +331,15 @@ body {
 /* Ivoire and Blanc appearances (tokens: app/themes.css). */
 html:is(.ivoire, .blanc) .auth-bootstrap-frame { background: rgb(var(--jt-ground)); }
 html:is(.ivoire, .blanc) .btn-gradient { background: rgb(var(--jt-soft)); border-color: rgb(var(--jt-goldline) / 0.6); color: rgb(var(--jt-ink)); }
+
+.member-profile-editor { container-type: inline-size; }
+.member-profile-layout > *, .member-profile-columns > * { min-width: 0; }
+
+@container (min-width: 480px) {
+  .member-profile-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .member-profile-wide { grid-column: 1 / -1; }
+}
+
+@container (min-width: 840px) {
+  .member-profile-layout { grid-template-columns: 230px minmax(0, 1fr); }
+}

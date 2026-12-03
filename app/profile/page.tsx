@@ -411,7 +411,7 @@ export default async function ProfilePage ({
         }
       >
         <div className='-m-3 min-w-0 bg-[#04070b] p-3 text-[#ecebe7] sm:-m-4 sm:p-4 lg:-m-5 lg:p-5'>
-        <div className='grid min-w-0 gap-5 xl:grid-cols-[300px_minmax(0,1fr)_300px]'>
+        <div className='grid min-w-0 gap-5 min-[1600px]:grid-cols-[260px_minmax(0,1fr)_260px]'>
           <aside className='space-y-4'>
             <ProfileMoodsCard />
             <AppearancePicker />

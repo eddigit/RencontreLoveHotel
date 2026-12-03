@@ -220,9 +220,9 @@ export function UserProfileEditor ({
   }
 
   return (
-    <div className='rounded-2xl border border-[#111821] bg-[#0a0f15] p-4 text-[#ecebe7] sm:p-6'>
+    <div className='member-profile-editor rounded-2xl border border-[#111821] bg-[#0a0f15] p-4 text-[#ecebe7] sm:p-6'>
       <form onSubmit={handleSubmit} className='space-y-6'>
-        <div className='grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]'>
+        <div className='grid gap-6 member-profile-layout'>
           <div className='space-y-4'>
             <div>
               <h3 className='text-xl font-black'>Identité visible</h3>
@@ -289,7 +289,7 @@ export function UserProfileEditor ({
             </Link>
           </Button>
           </div>
-          <div className='grid gap-4 sm:grid-cols-2'>
+          <div className='grid gap-4 member-profile-columns'>
           {/* Admin-only: Switch to control display_profile */}
           {user.role === 'admin' && (
             <div className='flex items-center gap-2 max-w-sm'>
@@ -314,10 +314,10 @@ export function UserProfileEditor ({
             className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40'
             placeholder='Nom public'
           />
-          <div id='matching-preferences' className='sm:col-span-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4'>
+          <div id='matching-preferences' className='member-profile-wide rounded-2xl border border-white/10 bg-white/[0.03] p-4'>
             <h4 className='font-black'>Qui souhaitez-vous rencontrer ?</h4>
             <p className='mt-1 text-sm text-white/58'>Choisissez les profils que vous souhaitez rencontrer.</p>
-            <div className='mt-3 grid gap-2 sm:grid-cols-2'>
+            <div className='mt-3 grid gap-2 member-profile-columns'>
               {seekingProfileTypeOptions.map(option => (
                 <label key={option.value} className='flex items-center gap-2 text-sm'>
                   <Checkbox checked={form.seekingProfileTypes.includes(option.value)} onCheckedChange={() => toggleMatchingSelection('seekingProfileTypes', option.value)} />
@@ -326,11 +326,11 @@ export function UserProfileEditor ({
               ))}
             </div>
           </div>
-          <div className='sm:col-span-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4'>
+          <div className='member-profile-wide rounded-2xl border border-white/10 bg-white/[0.03] p-4'>
             <h4 className='font-black'>Intentions de relation</h4>
             <p className='mt-1 text-sm text-white/65'>Chaque envie sélectionnée apparaît sur votre fiche et dans les filtres des membres.</p>
             <div className='mt-3'><MeetingCategories selected={selectedMeetingCategories(form.relationshipIntents, form.bdsmRolesPublic, form.bdsmRoles)} onToggle={value => toggleMatchingSelection('relationshipIntents', value)} /></div>
-            <div className='mt-3 grid gap-2 sm:grid-cols-2'>
+            <div className='mt-3 grid gap-2 member-profile-columns'>
               {relationshipIntentOptions.filter(option => !['classic', 'libertine', 'bdsm', 'discreet'].includes(option.value)).map(option => (
                 <label key={option.value} className='flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm transition-colors hover:bg-white/10 has-[[data-state=checked]]:bg-graphite has-[[data-state=checked]]:text-[#ecd9b0]'>
                   <Checkbox checked={form.relationshipIntents.includes(option.value)} onCheckedChange={() => toggleMatchingSelection('relationshipIntents', option.value)} />
@@ -340,17 +340,17 @@ export function UserProfileEditor ({
               ))}
             </div>
           </div>
-          <fieldset className='sm:col-span-2 rounded-2xl bg-white/[0.03] p-4'>
+          <fieldset className='member-profile-wide rounded-2xl bg-white/[0.03] p-4'>
             <legend className='font-bold'>Mes envies et fantasmes</legend>
             <p className='text-sm text-white/65'>Choisissez les envies que vous souhaitez partager avec les membres. Elles apparaîtront sur votre fiche, dans la recherche et compteront pour vos affinités. Vous pouvez les retirer à tout moment.</p>
             <div className='mt-3 flex flex-wrap gap-2'>
               {fantasyOptions.map(option => <button key={option.value} type='button' aria-pressed={form.relationshipIntents.includes(option.value)} onClick={() => toggleMatchingSelection('relationshipIntents', option.value)} className='inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-sm aria-pressed:border-[#d6bc87] aria-pressed:text-[#ecd9b0]'><FantasyIcon value={option.value} />{option.label}</button>)}
             </div>
           </fieldset>
-          <div className='sm:col-span-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4'>
+          <div className='member-profile-wide rounded-2xl border border-white/10 bg-white/[0.03] p-4'>
             <h4 className='font-black'>Affinités BDSM</h4>
             <p className='mt-1 text-sm text-white/58'>Facultatif. Utilisé pour le matching, et privé tant que vous ne choisissez pas de l’afficher.</p>
-            <div className='mt-3 grid gap-2 sm:grid-cols-2'>
+            <div className='mt-3 grid gap-2 member-profile-columns'>
               {bdsmRoleOptions.map(option => (
                 <label key={option.value} className='flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm transition-colors hover:bg-white/10 has-[[data-state=checked]]:bg-graphite has-[[data-state=checked]]:text-[#ecd9b0]'>
                   <Checkbox checked={form.bdsmRoles.includes(option.value)} onCheckedChange={() => toggleMatchingSelection('bdsmRoles', option.value)} />
@@ -364,7 +364,7 @@ export function UserProfileEditor ({
               Afficher mes affinités BDSM sur ma fiche publique et permettre aux membres de me trouver avec ces filtres
             </label>
           </div>
-          <div className='sm:col-span-2'><h4 className='font-black'>Mon identité</h4><p className='mt-1 text-sm text-white/65'>Ces informations vous décrivent. Vos critères de rencontre se règlent plus haut.</p></div>
+          <div className='member-profile-wide'><h4 className='font-black'>Mon identité</h4><p className='mt-1 text-sm text-white/65'>Ces informations vous décrivent. Vos critères de rencontre se règlent plus haut.</p></div>
           <div>
             <label htmlFor='status' className='mb-2 block text-sm font-semibold'>Mon type de profil</label>
             <Select
@@ -444,11 +444,11 @@ export function UserProfileEditor ({
             name='bio'
             value={form.bio}
             onChange={handleChange}
-            className='min-h-32 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40 sm:col-span-2'
+            className='min-h-32 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40 member-profile-wide'
             placeholder='À propos de moi, mes envies, mon style de rencontre...'
             rows={4}
           />
-          <div className='sm:col-span-2'>
+          <div className='member-profile-wide'>
             <h4 className='mb-2 font-black'>Centres d’intérêt matching</h4>
             <div className='flex flex-wrap gap-2 mb-2'>
               {form.interests.map((interest: string) => (
@@ -485,7 +485,7 @@ export function UserProfileEditor ({
               </Button>
             </div>
           </div>
-          <div className='sm:col-span-2 grid gap-4 sm:grid-cols-2'>
+          <div className='member-profile-wide grid gap-4 member-profile-columns'>
             <label className='grid gap-2 text-sm font-bold'>Ce que vous aimez
               <Textarea value={likesDraft} onChange={e => setLikesDraft(e.target.value)} maxLength={720} placeholder='Danser, cocktails, discussions…' className='min-h-24 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40' />
               <span className='text-xs font-normal text-white/55'>Facultatif · séparez les idées par des virgules.</span>
