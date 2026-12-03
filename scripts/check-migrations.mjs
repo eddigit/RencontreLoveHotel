@@ -35,6 +35,22 @@ export function declaredSchema (root = ROOT) {
   return expected
 }
 
+// A column can exist while its older CHECK still rejects new profile choices.
+export function expectedProfileChoices(root = ROOT) {
+  const sources = [
+    ['user_profiles_relationship_intents_check', '20261204_shared_profile_desires.sql'],
+    ['user_profiles_seeking_profile_types_check', '20260727_add_trans_profile_type.sql'],
+    ['user_profiles_bdsm_roles_check', '20260719_onboarding_matching_preferences.sql']
+  ]
+  return sources.map(([name, file]) => {
+    const field = { user_profiles_relationship_intents_check: 'relationship_intents', user_profiles_seeking_profile_types_check: 'seeking_profile_types', user_profiles_bdsm_roles_check: 'bdsm_roles' }[name]
+    const sql = readFileSync(join(root, 'migrations', file), 'utf8')
+    const match = sql.match(new RegExp(field + '\\s*<@\\s*ARRAY\\[([^\\]]+)\\]', 'i'))
+    if (!match) throw new Error('Choix attendus introuvables pour ' + name)
+    return { name, values: [...match[1].matchAll(/'([^']+)'/g)].map(item => item[1]) }
+  })
+}
+
 function productionDatabaseUrl () {
   if (process.env.DATABASE_URL) return { url: process.env.DATABASE_URL, cleanup: () => {} }
   const dir = mkdtempSync(join(tmpdir(), 'joug-migrations-'))
@@ -65,6 +81,13 @@ async function main () {
     const missing = expected
       .filter(item => item.column ? !columns.has(`${item.table}.${item.column}`) : !tables.has(item.table))
       .filter(item => !KNOWN_ABSENT.has(`${item.table}.${item.column}`))
+    const checks = await client.query("SELECT conname, pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid='public.user_profiles'::regclass AND contype='c'")
+    for (const { name, values } of expectedProfileChoices()) {
+      const rule = checks.rows.find(row => row.conname === name)
+      const actual = new Set([...(rule?.definition || '').matchAll(/'([^']+)'/g)].map(item => item[1]))
+      const refused = values.filter(value => !actual.has(value))
+      if (refused.length) throw new Error(name + ' : choix absents en production : ' + refused.join(', '))
+    }
     if (missing.length) {
       console.error(`Migrations non appliquées en production (${missing.length}) :`)
       for (const item of missing) console.error(`  ${item.file} → ${item.table}${item.column ? '.' + item.column : ' (table)'}`)

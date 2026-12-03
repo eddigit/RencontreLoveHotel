@@ -1,8 +1,20 @@
 import { readFileSync } from 'fs'
 import { describe, expect, it } from 'vitest'
-import { declaredSchema } from '../scripts/check-migrations.mjs'
+import { fantasyOptions, relationshipIntentOptions, seekingProfileTypeOptions, bdsmRoleOptions } from '../lib/member-profile-types'
+import { declaredSchema, expectedProfileChoices } from '../scripts/check-migrations.mjs'
 
 describe('release gate on database migrations', () => {
+  it('covers every selectable profile choice in the production constraint audit', () => {
+    const choices = new Map(expectedProfileChoices().map(({name, values}: {name:string, values:string[]}) => [name, values]))
+    for (const [name, options] of [
+      ['user_profiles_relationship_intents_check', [...relationshipIntentOptions, ...fantasyOptions]],
+      ['user_profiles_seeking_profile_types_check', seekingProfileTypeOptions],
+      ['user_profiles_bdsm_roles_check', bdsmRoleOptions]
+    ] as const) {
+      expect(choices.get(name)).toEqual(expect.arrayContaining(options.map(option => option.value)))
+    }
+  })
+
   it('reads every table and added column declared by the migrations', () => {
     const declared = declaredSchema() as Array<{ table: string; column: string | null }>
     expect(declared.length).toBeGreaterThan(100)
