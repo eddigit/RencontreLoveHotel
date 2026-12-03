@@ -89,7 +89,9 @@ html:is(.ivoire, .blanc) :is(
   --jt-gold: 214 188 135; --jt-goldline: 214 188 135; --jt-pink: 255 59 139; --jt-green: 148 255 201; --jt-red: 255 179 178; --jt-blue: 125 211 252;
 }
 
+html:is(.ivoire, .blanc) .aria-pressed\:border-\[\#d6bc87\][aria-pressed="true"] { border-color: rgb(var(--jt-goldline)) }
 html:is(.ivoire, .blanc) .aria-pressed\:ring-\[\#fae092\][aria-pressed="true"] { --tw-ring-color: rgb(var(--jt-goldline)) }
+html:is(.ivoire, .blanc) .aria-pressed\:text-\[\#ecd9b0\][aria-pressed="true"] { color: rgb(var(--jt-gold)) }
 html:is(.ivoire, .blanc) .aria-pressed\:text-\[\#fae092\][aria-pressed="true"] { color: rgb(var(--jt-gold)) }
 html:is(.ivoire, .blanc) .bg-\[\#04070b\] { background-color: rgb(var(--jt-ground)) }
 html:is(.ivoire, .blanc) .bg-\[\#04070b\]\/90 { background-color: rgb(var(--jt-ground) / 0.9) }

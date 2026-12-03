@@ -1,3 +1,5 @@
+import { FantasyIcon } from '@/components/fantasy-icon'
+import { fantasyOptions } from '@/lib/member-profile-types'
 import { getPublicProfileVerified } from '@/actions/photo-verification-actions'
 import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
 import { parseProfileTags } from '@/lib/profile-likes-dislikes'
@@ -72,6 +74,8 @@ export default async function ProfilePage ({
   const session = await getServerSession(authOptions)
   const currentUser = session?.user as SessionUser
   const avatar = defaultMemberImage(profile)
+  const sharedIntents: string[] = Array.isArray(profile.relationship_intents) ? profile.relationship_intents : []
+  const fantasies = fantasyOptions.filter(option => sharedIntents.includes(option.value))
   const interests = parseProfileTags(profile.interests)
   const likes = parseProfileTags(profile.likes)
   const dislikes = parseProfileTags(profile.dislikes)
@@ -203,6 +207,7 @@ export default async function ProfilePage ({
                   </Badge>
                 ))}
               </div>
+              {fantasies.length > 0 && <div className='mt-4'><h4 className='font-bold'>Envies et fantasmes</h4><ul className='mt-2 flex flex-wrap gap-2'>{fantasies.map(option => <li key={option.value} className='inline-flex items-center gap-2 rounded-full bg-graphite px-3 py-1 text-sm'><FantasyIcon value={option.value} />{option.label}</li>)}</ul></div>}
               <div className='mt-4'><p className='text-xs font-bold uppercase tracking-wide text-[#d6bc87]'>J’aime</p><p className='mt-1 text-sm text-[#c9c7c2]'>{likes.length ? likes.join(' · ') : 'Non renseigné'}</p><p className='mt-3 text-xs font-bold uppercase tracking-wide text-[#d6bc87]'>Je préfère éviter</p><p className='mt-1 text-sm text-[#c9c7c2]'>{dislikes.length ? dislikes.join(' · ') : 'Non renseigné'}</p></div>
             </section>
 

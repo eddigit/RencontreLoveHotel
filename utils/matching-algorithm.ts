@@ -172,9 +172,19 @@ export function calculateMatchScore(userA: UserProfile, userB: UserProfile): num
   const orientationMatch = orientationCompatible(a, b)
   const explicitTargetMatch = a.seekingProfileTypes.length > 0 && b.seekingProfileTypes.length > 0
   let score = explicitTargetMatch || orientationMatch ? 30 : 0
-  if (a.relationshipIntents.length > 0 && b.relationshipIntents.length > 0) {
-    score += ratioScore(a.relationshipIntents, b.relationshipIntents, 25)
-  }
+  const intentsA = a.relationshipIntents.filter(value => !value.startsWith('fantasy_'))
+  const intentsB = b.relationshipIntents.filter(value => !value.startsWith('fantasy_'))
+  score += ratioScore(intentsA, intentsB, 25)
+  const fantasiesA = a.relationshipIntents.filter(value => value.startsWith('fantasy_'))
+  const fantasiesB = b.relationshipIntents.filter(value => value.startsWith('fantasy_'))
+  const complements = fantasiesA.map(value => {
+    if (value.endsWith('_give')) return value.replace(/_give$/, '_receive')
+    if (value.endsWith('_receive')) return value.replace(/_receive$/, '_give')
+    if (value === 'fantasy_watch') return 'fantasy_show'
+    if (value === 'fantasy_show') return 'fantasy_watch'
+    return value
+  })
+  score += ratioScore(complements, fantasiesB, 10)
   if (orientationMatch) score += 20
   if (a.bdsmRoles.length > 0 && b.bdsmRoles.length > 0 && bdsmCompatible(a.bdsmRoles, b.bdsmRoles)) {
     score += 15

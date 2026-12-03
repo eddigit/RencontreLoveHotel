@@ -36,6 +36,17 @@ const baseProfile = {
 } as any
 
 describe('matching algorithm', () => {
+  it('rewards complementary shared fantasies in both directions and keeps an empty choice neutral', () => {
+    const member = (intent: string[]) => ({ ...baseProfile, preferences: { relationship_intents: intent } })
+    const giver = member(['fantasy_massage_give'])
+    const receiver = member(['fantasy_massage_receive'])
+    expect(calculateMatchScore(giver, receiver)).toBe(10)
+    expect(calculateMatchScore(receiver, giver)).toBe(10)
+    expect(calculateMatchScore(giver, giver)).toBe(0)
+    expect(calculateMatchScore(receiver, member([]))).toBe(0)
+    expect(calculateMatchScore(member(['fantasy_stories']), member(['fantasy_stories']))).toBe(10)
+  })
+
   it('does not alter compatibility for premium or featured profiles', () => {
     const other = {
       ...baseProfile,

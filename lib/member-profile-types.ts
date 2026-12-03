@@ -38,6 +38,28 @@ export const relationshipIntentOptions = [
   { value: 'discreet', label: 'Rencontre discrète' }
 ] as const
 
+// These optional selections are explicitly shared with members.
+export const fantasyOptions = [
+  { value: 'fantasy_stories', label: 'Partager des récits de fantasmes' },
+  { value: 'fantasy_group', label: 'Plaisir à plusieurs' },
+  { value: 'fantasy_sapio', label: 'Attirance intellectuelle (sapiosexualité)' },
+  { value: 'fantasy_touch', label: 'Moments tendres et câlins' },
+  { value: 'fantasy_massage_give', label: 'Donner un massage' },
+  { value: 'fantasy_massage_receive', label: 'Recevoir un massage' },
+  { value: 'fantasy_blindfold_give', label: 'Bander les yeux' },
+  { value: 'fantasy_blindfold_receive', label: 'Avoir les yeux bandés' },
+  { value: 'fantasy_spank_give', label: 'Donner une fessée' },
+  { value: 'fantasy_spank_receive', label: 'Recevoir une fessée' },
+  { value: 'fantasy_belt_give', label: 'Donner une fessée avec une ceinture' },
+  { value: 'fantasy_belt_receive', label: 'Recevoir une fessée avec une ceinture' },
+  { value: 'fantasy_words', label: 'Parler cru' },
+  { value: 'fantasy_film', label: 'Se filmer ensemble' },
+  { value: 'fantasy_show', label: 'S’exhiber ou être regardé·e' },
+  { value: 'fantasy_watch', label: 'Regarder' }
+] as const
+
+export const searchableIntentOptions = [...relationshipIntentOptions, ...fantasyOptions] as const
+
 export const bdsmRoleOptions = [
   { value: 'discovery', label: 'Découverte' },
   { value: 'dominant', label: 'Dominant·e' },

@@ -1,5 +1,6 @@
 'use client'
 
+import { FantasyIcon } from '@/components/fantasy-icon'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -12,7 +13,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { MemberDirectoryCard, orientationLabel, type DirectoryMember } from '@/components/member-directory-card'
 import { DesireIcon } from '@/components/desire-icon'
 import { meetingCategories } from '@/lib/meeting-categories'
-import { bdsmRoleOptions, relationshipIntentOptions } from '@/lib/member-profile-types'
+import { fantasyOptions, relationshipIntentOptions, bdsmRoleOptions, searchableIntentOptions } from '@/lib/member-profile-types'
 import {
   searchCommunityMembers,
   type CommunityMemberDirectoryFilters
@@ -42,7 +43,7 @@ function isDirectoryMeetingCriterion(value: string | null): value is NonNullable
 }
 
 function isDirectoryRelationshipIntent(value: string | null): value is NonNullable<CommunityMemberDirectoryFilters['relationshipIntent']> {
-  return value === 'all' || relationshipIntentOptions.some(option => option.value === value)
+  return value === 'all' || searchableIntentOptions.some(option => option.value === value)
 }
 
 function isDirectoryBdsmRole(value: string | null): value is NonNullable<CommunityMemberDirectoryFilters['bdsmRole']> {
@@ -167,7 +168,7 @@ export default function MembersPage() {
     writeMemberDirectoryUrlState(router, { ...initialFilters }, 1)
   }
 
-  const relationshipIntentLabel = relationshipIntentOptions.find(option => option.value === appliedFilters.relationshipIntent)?.label
+  const relationshipIntentLabel = searchableIntentOptions.find(option => option.value === appliedFilters.relationshipIntent)?.label
   const bdsmRoleLabel = bdsmRoleOptions.find(option => option.value === appliedFilters.bdsmRole)?.label
   const appliedCriteria = [
     appliedFilters.search?.trim() ? `Recherche : « ${appliedFilters.search.trim()} »` : null,
@@ -321,14 +322,15 @@ export default function MembersPage() {
                   </label>
 
                   <label className='text-sm font-semibold'>
-                    <span className='flex items-center gap-2'><DesireIcon value={filters.relationshipIntent && filters.relationshipIntent !== 'all' ? filters.relationshipIntent : 'classic'} className='size-7 text-[#d6bc87]' />Envie de relation</span>
+                    <span className='flex items-center gap-2'>{filters.relationshipIntent?.startsWith('fantasy_') ? <FantasyIcon value={filters.relationshipIntent} /> : <DesireIcon value={filters.relationshipIntent && filters.relationshipIntent !== 'all' ? filters.relationshipIntent : 'classic'} className='size-7 text-[#d6bc87]' />}Envies et relations</span>
                     <select
                       value={filters.relationshipIntent || 'all'}
                       onChange={event => applyFilters({ ...filters, relationshipIntent: event.target.value as CommunityMemberDirectoryFilters['relationshipIntent'] })}
                       className='mt-1 h-10 w-full rounded-md border border-white/10 bg-[#0d0e11] px-3 text-sm text-white'
                     >
                       <option value='all'>Toutes les envies</option>
-                      {relationshipIntentOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                      <optgroup label="Intentions de relation">{relationshipIntentOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</optgroup>
+                      <optgroup label="Envies et fantasmes">{fantasyOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</optgroup>
                     </select>
                   </label>
 

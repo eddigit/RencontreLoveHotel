@@ -19,7 +19,7 @@ import { calculateProfileCompletion } from '@/lib/profile-completion'
 import { enforceMemberContent } from '@/lib/content-safety-service'
 import { getOwnEmailPreferences, updateOwnEmailPreferences } from '@/actions/email-preference-actions'
 import { EmailPreferencesEditor } from '@/components/email-preferences-editor'
-import { bdsmRoleOptions, relationshipIntentOptions, seekingProfileTypeOptions } from '@/lib/member-profile-types'
+import { bdsmRoleOptions, searchableIntentOptions, seekingProfileTypeOptions } from '@/lib/member-profile-types'
 import { PhotoVerificationRequest } from '@/components/photo-verification-request'
 import { getOwnPhotoVerificationRequest, withdrawPhotoVerificationRequest } from '@/actions/photo-verification-actions'
 import { getOwnPostMeetingWords, getReceivedPostMeetingWords, respondToPostMeetingWord, withdrawPostMeetingWord } from '@/actions/post-meeting-word-actions'
@@ -63,7 +63,7 @@ async function updateUserProfile (userData: any) {
     return Array.from(new Set(value.map(String).filter(item => allowedValues.has(item))))
   }
   const seekingProfileTypes = normalizeSelection(userData.seekingProfileTypes, seekingProfileTypeOptions)
-  const relationshipIntents = normalizeSelection(userData.relationshipIntents, relationshipIntentOptions)
+  const relationshipIntents = normalizeSelection(userData.relationshipIntents, searchableIntentOptions)
   const bdsmRoles = normalizeSelection(userData.bdsmRoles, bdsmRoleOptions)
   const bdsmRolesPublic = typeof userData.bdsmRolesPublic === 'boolean' ? userData.bdsmRolesPublic : null
 

@@ -20,7 +20,7 @@ import { trackProductEvent, trackProductEvents } from '@/lib/product-events'
 import {
   bdsmRoleOptions,
   memberIdentityFromStatus,
-  relationshipIntentOptions,
+  searchableIntentOptions,
   type DirectoryProfileType,
   type MemberStatus
 } from '@/lib/member-profile-types'
@@ -276,7 +276,7 @@ export type CommunityMemberDirectoryFilters = {
   profileType?: DirectoryProfileType
   orientation?: 'all' | 'hetero' | 'bi' | 'bisexual' | 'homo' | 'gay' | 'lesbian' | 'pansexual'
   meetingCriterion?: 'all' | 'open_couples' | 'open_curtains' | 'libertine'
-  relationshipIntent?: 'all' | typeof relationshipIntentOptions[number]['value']
+  relationshipIntent?: 'all' | typeof searchableIntentOptions[number]['value']
   bdsmRole?: 'all' | Exclude<typeof bdsmRoleOptions[number]['value'], 'none'>
   onlineOnly?: boolean
   recent?: boolean
@@ -309,7 +309,7 @@ export async function searchCommunityMembers(input: CommunityMemberDirectoryFilt
     return `$${params.length}`
   }
 
-  const relationshipIntent = relationshipIntentOptions.some(option => option.value === input.relationshipIntent)
+  const relationshipIntent = searchableIntentOptions.some(option => option.value === input.relationshipIntent)
     ? input.relationshipIntent
     : undefined
   const bdsmRole = bdsmRoleOptions.some(option => option.value !== 'none' && option.value === input.bdsmRole)
