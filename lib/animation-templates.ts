@@ -57,6 +57,11 @@ export const COMMUNITY_TEMPLATES: readonly AnimationTemplate[] = [
   }
 ]
 
+const founderAnnouncement = [
+  'Tout est gratuit aujourd’hui. À partir de mars 2027, Joug proposera des formules payantes. Elles pourront inclure le coach IA, des conseils personnalisés et des présentations organisées par l’équipe. L’abonnement portera sur le temps et les services d’accompagnement. Chacun restera libre de donner suite à une rencontre.',
+  'Vous étiez déjà membre de Love Hotel Rencontre ? En revenant avec votre compte habituel, en actualisant votre profil et en participant à la vie du cercle, vous pourrez bénéficier de l’offre fondateur : un an de gratuité, puis un tarif préférentiel à vie. Échanger avec d’autres membres ou proposer une sortie sont deux façons de faire vivre le cercle. Nous vous communiquerons les tarifs et les modalités avant le lancement.'
+]
+
 export const ANIMATION_TEMPLATES: readonly AnimationTemplate[] = [
   {
     id: 'renewal',
@@ -66,7 +71,8 @@ export const ANIMATION_TEMPLATES: readonly AnimationTemplate[] = [
       'Bonjour,',
       'Vous nous avez connus sous le nom de Love Hotel Rencontre. Aujourd’hui, votre cercle s’appelle Joug Rencontre. Votre compte habituel vous permet de retrouver votre profil et vos conversations.',
       'Un verre pour faire connaissance, un rendez-vous au jacuzzi ou une soirée rideaux ouverts ? Dans ce nouvel espace, quelques mots sur votre profil suffisent pour dire quelle rencontre vous ferait plaisir.',
-      'Rendez-vous sur https://jougrencontre.com pour retrouver le cercle.',
+      ...founderAnnouncement,
+      'Retrouvez votre profil sur https://jougrencontre.com/profile.',
       'À bientôt,',
       'L’équipe Joug Rencontre'
     ].join('\n\n'),
@@ -93,7 +99,8 @@ export const ANIMATION_TEMPLATES: readonly AnimationTemplate[] = [
       'Bonjour,',
       'Cela fait quelque temps que nous ne vous avons pas vu. Depuis votre dernière visite, de nouveaux membres ont rejoint le cercle et de nouvelles sorties sont proposées.',
       'Votre profil vous attend tel que vous l’avez laissé. Connectez-vous pour découvrir les profils qui vous correspondent et répondre à vos messages.',
-      'Nous serions ravis de vous revoir,',
+      ...founderAnnouncement,
+      'Retrouvez votre profil sur https://jougrencontre.com/profile.',
       'L’équipe Joug Rencontre'
     ].join('\n\n'),
     channels: ['internal', 'email']

@@ -27,6 +27,14 @@ export interface RoadmapItem {
 
 export const roadmapItems: RoadmapItem[] = [
   {
+    id: 'abonnement-fondateur', title: 'Formules de mars 2027 et avantage fondateur', category: 'Acquisition',
+    status: 'planned', priority: 'Haute', phase: 'Avant mars 2027', owner: 'Équipe Joug',
+    note: 'Préparer un abonnement aux services de coaching IA et humain et aux présentations accompagnées. Les membres historiques qui reviennent, actualisent leur profil et participent au cercle bénéficient d’un an gratuit puis d’un tarif préférentiel à vie.',
+    impact: 'Financer l’accompagnement en préservant la confiance des membres historiques et la liberté de chacun de répondre à une invitation.',
+    nextAction: 'Chiffrer les coûts IA et humains, définir le socle gratuit, les services inclus, le tarif public et le tarif fondateur. Fixer la cohorte historique, les conditions de participation, le départ des douze mois et les droits en cas d’interruption. Prévoir un test des droits avant toute facturation.',
+    updatedAt: '2026-12-04'
+  },
+  {
     id: 'photos-acces-protege',
     title: 'Fermer l’accès direct aux photos des membres',
     category: 'Securite', status: 'planned', priority: 'Haute',
