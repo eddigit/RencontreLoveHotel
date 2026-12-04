@@ -1,5 +1,6 @@
 'use client'
 
+import { ProfileUpdateReminder } from '@/components/profile-update-reminder'
 import { MobileTabBar } from '@/components/mobile-tab-bar'
 import { useEffect, useState, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -351,7 +352,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </div>
           </header>
 
-          <main className={cn('min-h-[calc(100vh-2rem)] min-w-0', isMemberShell && pathname === '/discover' && styles.glamourHome)}>{children}</main>
+          <main className={cn('min-h-[calc(100vh-2rem)] min-w-0', isMemberShell && pathname === '/discover' && styles.glamourHome)}>
+            {user && ['/discover', '/members', '/events', '/matches'].includes(pathname) && <ProfileUpdateReminder key={user.id} memberId={user.id} />}
+            {children}
+          </main>
           <Footer />
           {showMobileTabs ? <div aria-hidden className='h-16 lg:hidden' /> : null}
           {showMobileTabs ? <MobileTabBar pathname={pathname} /> : null}
