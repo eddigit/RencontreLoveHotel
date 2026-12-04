@@ -138,7 +138,7 @@ describe('internal channel', () => {
   it('delegates the whole membership to the existing broadcast', async () => {
     routeQueries()
     const result = await sendAnimationMessage({ ...baseSend, channels: ['internal'] })
-    expect(sendAllMock).toHaveBeenCalledWith({ title: renewal.title, description: renewal.body, priority: 'normal' })
+    expect(sendAllMock).toHaveBeenCalledWith({ title: renewal.title, description: renewal.body, renewalFlyer: true, priority: 'normal' })
     expect(sendMembersMock).not.toHaveBeenCalled()
     expect(createTransportMock).not.toHaveBeenCalled()
     expect(result).toMatchObject({ status: 'done', internal: { requested: true, sent: 9, failed: false }, email: { requested: false, sent: 0 } })
@@ -216,6 +216,7 @@ describe('e-mail channel', () => {
     }
 
     const mail = sendMailMock.mock.calls[0][0]
+    expect(mail.html).toContain('joug-retour-au-cercle.jpg')
     expect(mail.subject).toBe(renewal.title)
     expect(mail.text).toMatch(/https:\/\/joug\.example\.test\/(actualites\/desinscription\?t=|profile\?tab=emails)/)
     expect(mail.headers['List-Unsubscribe']).toMatch(/^<https:\/\/joug\.example\.test\//)

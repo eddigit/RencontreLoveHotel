@@ -1,5 +1,6 @@
 'use client'
 
+import { RENEWAL_FLYER, renewalEmailHtml } from '@/lib/renewal-flyer'
 import { AdminFlyer, uploadFlyer } from '@/components/admin-flyer'
 import { ANIMATION_TEMPLATES, COMMUNITY_TEMPLATES } from '@/lib/animation-templates'
 import Link from 'next/link'
@@ -47,10 +48,9 @@ const SELECTION_SHORTCUTS: Array<{ id: string; label: string; activity: 'all' | 
 
 export const INTERNAL_MESSAGE_TEMPLATES: Array<{ id: string; label: string; title: string; body: string }> = [
   {
+    ...ANIMATION_TEMPLATES.find(model => model.id === 'renewal')!,
     id: 'rename',
-    label: 'Nouveau nom : Joug Rencontre',
-    title: 'Le cercle devient Joug Rencontre',
-    body: 'Bonjour,\n\nLe cercle change de nom et d’allure : il s’appelle désormais Joug Rencontre. Votre compte, votre profil et vos conversations restent les mêmes.\n\nDe nouveaux partenariats arrivent : restaurants, établissements, Love Rooms et événements. Venez voir ce qui a changé.\n\nL’équipe Joug'
+    label: 'Nouveau nom : Joug Rencontre'
   },
   {
     id: 'come-back',
@@ -98,6 +98,7 @@ export function AdminMemberEngagementStats() {
   const [messageTitle, setMessageTitle] = useState('')
   const [messageBody, setMessageBody] = useState('')
   const [flyer, setFlyer] = useState<File | null>(null)
+  const [renewalFlyer, setRenewalFlyer] = useState(false)
   const [emailModel, setEmailModel] = useState('')
   const [emailPreview, setEmailPreview] = useState<EmailAudiencePreview | null>(null)
   const [busy, setBusy] = useState(false)
@@ -174,6 +175,7 @@ export function AdminMemberEngagementStats() {
   }
   function applyTemplate(id: string) {
     const template = INTERNAL_MESSAGE_TEMPLATES.find(candidate => candidate.id === id)
+    setRenewalFlyer(id === 'rename')
     if (template) { setMessageTitle(template.title); setMessageBody(template.body) }
   }
   function clearSelection() { setSelected(new Set()); setPanel('none'); setEmailPreview(null) }
@@ -203,8 +205,8 @@ export function AdminMemberEngagementStats() {
   function sendMessage() {
     if (!window.confirm(`Envoyer ce message interne à ${selectedIds.length} membre(s) ? Aucun e-mail ne part.`)) return
     runAction(async () => {
-      const result = await sendInternalMessageToMembers({ userIds: selectedIds, title: messageTitle, description: messageBody, flyer: await uploadFlyer(flyer) })
-      setFlyer(null); setPanel('none'); setMessageTitle(''); setMessageBody('')
+      const result = await sendInternalMessageToMembers({ userIds: selectedIds, title: messageTitle, description: messageBody, renewalFlyer, flyer: await uploadFlyer(flyer) })
+      setRenewalFlyer(false); setFlyer(null); setPanel('none'); setMessageTitle(''); setMessageBody('')
       return `Message interne envoyé à ${result.recipientCount} membre(s)` + (result.skippedCount ? `, ${result.skippedCount} écarté(s) (compte inactif ou vous-même).` : '.')
     })
   }
@@ -221,9 +223,10 @@ export function AdminMemberEngagementStats() {
   function createEmailDraft() {
     runAction(async () => {
       const model = ANIMATION_TEMPLATES.find(item => item.id === emailModel && item.channels.includes('email'))
+      const paragraphs = model ? model.body.split('\n\n').map(text => '<p>' + text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') + '</p>').join('') : ''
       const template = model && await createEmailTemplate({
         name: model.label, slug: model.id + '-' + crypto.randomUUID(), subject: model.title,
-        bodyText: model.body, bodyHtml: model.body.split('\n\n').map(text => '<p>' + text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') + '</p>').join('')
+        bodyText: model.body, bodyHtml: model.id === 'renewal' ? renewalEmailHtml(paragraphs, location.origin, location.origin + '/profile?tab=emails') : paragraphs
       })
       const { preview } = await createEmailCampaignDraft({
         templateId: template?.id,
@@ -317,6 +320,7 @@ export function AdminMemberEngagementStats() {
           </div>
           {panel === 'message' && selected.size > 0 ? <div className='mt-4 space-y-3'>
             <select defaultValue='' onChange={event => { applyTemplate(event.target.value); event.target.value = '' }} aria-label='Choisir un modèle de message' className='h-10 w-full rounded-md border border-input bg-background px-3 text-sm'><option value='' disabled>Partir d’un modèle…</option>{INTERNAL_MESSAGE_TEMPLATES.map(template => <option key={template.id} value={template.id}>{template.label}</option>)}</select>
+            {renewalFlyer && !flyer && <img src={RENEWAL_FLYER.url} alt="Flyer Joug joint au message" className="max-w-xs rounded-lg" />}
             <AdminFlyer file={flyer} onChange={setFlyer} />
             <Input value={messageTitle} onChange={event => setMessageTitle(event.target.value)} maxLength={180} placeholder='Titre de la notification' aria-label='Titre du message interne' />
             <textarea value={messageBody} onChange={event => setMessageBody(event.target.value)} maxLength={2000} rows={4} placeholder='Message affiché dans la messagerie du membre' aria-label='Texte du message interne' className='w-full rounded-md border border-input bg-background px-3 py-2 text-sm' />

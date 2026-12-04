@@ -18,9 +18,11 @@ export type {
   NotificationPriority
 } from '@/lib/notification-service'
 
+import { RENEWAL_FLYER } from '@/lib/renewal-flyer'
 import type { MessageAttachmentInput } from '@/lib/validation'
 
 export type InternalBroadcastInput = {
+  renewalFlyer?: boolean
   flyer?: MessageAttachmentInput
   title: string
   description: string
@@ -116,7 +118,7 @@ function normalizeInternalMessage(input: InternalBroadcastInput, adminId: string
         !['image/jpeg', 'image/png', 'image/webp'].includes(flyer.mimeType) ||
         !Number.isInteger(flyer.sizeBytes) || flyer.sizeBytes <= 0 || flyer.sizeBytes > 4194304) throw new Error('Flyer invalide')
   }
-  return { title, description, priority, flyer }
+  return { title, description, priority, flyer: flyer ?? (input.renewalFlyer ? RENEWAL_FLYER : undefined) }
 }
 
 export async function sendInternalMessageToAllUsers(input: InternalBroadcastInput) {

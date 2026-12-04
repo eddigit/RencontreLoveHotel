@@ -1,6 +1,7 @@
 'use server'
 
 import { newsUnsubscribeUrl } from '@/lib/news-unsubscribe'
+import { renewalEmailHtml } from '@/lib/renewal-flyer'
 import nodemailer from 'nodemailer'
 import { sql } from '@/lib/db'
 import { requireAdmin } from '@/lib/server-auth'
@@ -195,7 +196,7 @@ function escapeHtml (value: string) {
     .replace(/'/g, '&#39;')
 }
 
-async function buildAnimationEmail (title: string, body: string, memberId: string) {
+async function buildAnimationEmail (title: string, body: string, memberId: string, templateId: string) {
   const siteUrl = appUrl('/')
   const optOut = unsubscribeUrl(memberId)
   const footer = 'Vous recevez cet e-mail car vous avez accepté de recevoir les actualités de Joug Rencontre.'
@@ -204,7 +205,7 @@ async function buildAnimationEmail (title: string, body: string, memberId: strin
     .split(/\n{2,}/)
     .map(part => `<p style="margin:0 0 16px">${escapeHtml(part).replace(/\n/g, '<br>')}</p>`)
     .join('')
-  const html = `<!doctype html><html lang="fr"><body style="margin:0;padding:24px;background:#f6f3ec;font-family:Georgia,serif;color:#1c1d20">
+  const html = templateId === 'renewal' ? renewalEmailHtml(paragraphs, escapeHtml(siteUrl), escapeHtml(optOut)) : `<!doctype html><html lang="fr"><body style="margin:0;padding:24px;background:#f6f3ec;font-family:Georgia,serif;color:#1c1d20">
 <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e6dcc6;border-radius:16px;padding:28px">
 <h1 style="margin:0 0 20px;font-size:22px;color:#1c1d20">${escapeHtml(title)}</h1>
 ${paragraphs}
@@ -423,7 +424,7 @@ export async function sendAnimationMessage (input: AnimationSendInput): Promise<
   let internalSent = 0
   let internalFailed = false
   if (wantsInternal) {
-    const message = { title, description: body, ...(input.flyer ? { flyer: input.flyer } : {}), priority: 'normal' as const }
+    const message = { title, description: body,  ...(input.flyer ? { flyer: input.flyer } : template.id === 'renewal' ? { renewalFlyer: true } : {}), priority: 'normal' as const }
     if (audience === 'all') {
       try {
         const result = await sendInternalMessageToAllUsers(message)
@@ -465,7 +466,7 @@ export async function sendAnimationMessage (input: AnimationSendInput): Promise<
       let providerId: string | null = null
       let errorMessage: string | null = null
       try {
-        const content = await buildAnimationEmail(title, body, recipient.id)
+        const content = await buildAnimationEmail(title, body, recipient.id, template.id)
         const info = await transporter.sendMail({
           from: process.env.SMTP_FROM || 'no-reply@rencontrelovehotel.com',
           to: recipient.email,

@@ -64,10 +64,10 @@ export const ANIMATION_TEMPLATES: readonly AnimationTemplate[] = [
     title: 'Love Hotel Rencontre devient Joug Rencontre',
     body: [
       'Bonjour,',
-      'Love Hotel Rencontre change de nom : le site s’appelle désormais Joug Rencontre. Votre compte, votre profil et vos conversations restent les mêmes.',
-      'Le site a aussi changé d’allure. Vous pouvez choisir entre trois apparences, Nuit, Ivoire ou Blanc, selon ce qui vous est le plus agréable.',
-      'De nouveaux lieux partenaires vous accueillent pour vos rencontres, et vos envies du moment vous permettent d’indiquer simplement ce que vous recherchez en ce moment.',
-      'Nous serions heureux de vous y retrouver.',
+      'Vous nous avez connus sous le nom de Love Hotel Rencontre. Aujourd’hui, votre cercle s’appelle Joug Rencontre. Votre compte habituel vous permet de retrouver votre profil et vos conversations.',
+      'Un verre pour faire connaissance, un rendez-vous au jacuzzi ou une soirée rideaux ouverts ? Dans ce nouvel espace, quelques mots sur votre profil suffisent pour dire quelle rencontre vous ferait plaisir.',
+      'Rendez-vous sur https://jougrencontre.com pour retrouver le cercle.',
+      'À bientôt,',
       'L’équipe Joug Rencontre'
     ].join('\n\n'),
     channels: ['internal', 'email']

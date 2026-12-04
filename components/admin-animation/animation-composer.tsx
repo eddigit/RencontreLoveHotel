@@ -1,5 +1,6 @@
 'use client'
 
+import { RENEWAL_FLYER } from '@/lib/renewal-flyer'
 import { AdminFlyer, uploadFlyer } from '@/components/admin-flyer'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -179,6 +180,7 @@ export function AnimationComposer () {
             />
             <span className='block font-normal text-white/60'>{body.length} / 2000 caractères. Le texte est modifiable avant l’envoi.</span>
           </label>
+          {template.id === 'renewal' && (wantsEmail || (wantsInternal && !flyer)) && <img src={RENEWAL_FLYER.url} alt="Flyer Love Hotel Rencontre devient Joug Rencontre" className="w-full max-w-sm rounded-lg" />}
           {wantsInternal && <AdminFlyer file={flyer} onChange={value => { setFlyer(value); setConfirming(false) }} />}
           {!textValid && <p role='alert' className='text-sm text-rose-200'>Le titre et le texte sont requis.</p>}
         </div>
