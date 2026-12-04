@@ -1,4 +1,4 @@
-import { FantasyIcon } from '@/components/fantasy-icon'
+import { ProfilePictogram } from '@/components/profile-pictogram'
 import { fantasyOptions } from '@/lib/member-profile-types'
 import { getPublicProfileVerified } from '@/actions/photo-verification-actions'
 import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
@@ -207,7 +207,7 @@ export default async function ProfilePage ({
                   </Badge>
                 ))}
               </div>
-              {fantasies.length > 0 && <div className='mt-4'><h4 className='font-bold'>Envies et fantasmes</h4><ul className='mt-2 flex flex-wrap gap-2'>{fantasies.map(option => <li key={option.value} className='inline-flex items-center gap-2 rounded-full bg-graphite px-3 py-1 text-sm'><FantasyIcon value={option.value} />{option.label}</li>)}</ul></div>}
+              {fantasies.length > 0 && <div className='mt-4'><h4 className='font-bold'>Envies et fantasmes</h4><ul className='mt-2 flex flex-wrap gap-2'>{fantasies.map(option => <li key={option.value} className='inline-flex items-center gap-2 rounded-full bg-graphite px-3 py-1 text-sm'><ProfilePictogram value={option.value} />{option.label}</li>)}</ul></div>}
               <div className='mt-4'><p className='text-xs font-bold uppercase tracking-wide text-[#d6bc87]'>J’aime</p><p className='mt-1 text-sm text-[#c9c7c2]'>{likes.length ? likes.join(' · ') : 'Non renseigné'}</p><p className='mt-3 text-xs font-bold uppercase tracking-wide text-[#d6bc87]'>Je préfère éviter</p><p className='mt-1 text-sm text-[#c9c7c2]'>{dislikes.length ? dislikes.join(' · ') : 'Non renseigné'}</p></div>
             </section>
 

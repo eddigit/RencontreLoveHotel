@@ -1,6 +1,6 @@
 'use client'
 
-import { FantasyIcon } from '@/components/fantasy-icon'
+import { ProfilePictogram } from '@/components/profile-pictogram'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -322,7 +322,7 @@ export default function MembersPage() {
                   </label>
 
                   <label className='text-sm font-semibold'>
-                    <span className='flex items-center gap-2'>{filters.relationshipIntent?.startsWith('fantasy_') ? <FantasyIcon value={filters.relationshipIntent} /> : <DesireIcon value={filters.relationshipIntent && filters.relationshipIntent !== 'all' ? filters.relationshipIntent : 'classic'} className='size-7 text-[#d6bc87]' />}Envies et relations</span>
+                    <span className='flex items-center gap-2'>{filters.relationshipIntent?.startsWith('fantasy_') ? <ProfilePictogram value={filters.relationshipIntent} /> : <DesireIcon value={filters.relationshipIntent && filters.relationshipIntent !== 'all' ? filters.relationshipIntent : 'classic'} className='size-7 text-[#d6bc87]' />}Envies et relations</span>
                     <select
                       value={filters.relationshipIntent || 'all'}
                       onChange={event => applyFilters({ ...filters, relationshipIntent: event.target.value as CommunityMemberDirectoryFilters['relationshipIntent'] })}
