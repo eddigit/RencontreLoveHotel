@@ -1,3 +1,4 @@
+import { StaffActivityDates } from '@/components/staff-activity-dates'
 import { ProfilePictogram } from '@/components/profile-pictogram'
 import { fantasyOptions } from '@/lib/member-profile-types'
 import { getPublicProfileVerified } from '@/actions/photo-verification-actions'
@@ -156,6 +157,7 @@ export default async function ProfilePage ({
             {canShowActions && <a href='#contact' className='mx-4 inline-flex min-h-11 flex-1 items-center sm:mx-0 sm:flex-none justify-center rounded-lg bg-graphite px-4 text-sm font-bold text-graphite-ink sm:w-auto'>Entrer en contact</a>}
           </div>
           <div className='px-4 pb-5 sm:px-6'>
+            {(currentUser?.role === 'admin' || currentUser?.role === 'community_moderator') && profile.user_id && <StaffActivityDates key={profile.user_id} memberId={profile.user_id} />}
             <h2 className='mb-2 text-sm font-semibold text-stone-200'>Catégories de rencontre</h2>
             <MeetingCategories selected={categories} />
           </div>
