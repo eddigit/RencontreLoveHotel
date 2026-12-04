@@ -321,31 +321,6 @@ export default function MembersPage() {
                     </select>
                   </label>
 
-                  <label className='text-sm font-semibold'>
-                    <span className='flex items-center gap-2'>{filters.relationshipIntent?.startsWith('fantasy_') ? <ProfilePictogram value={filters.relationshipIntent} /> : <DesireIcon value={filters.relationshipIntent && filters.relationshipIntent !== 'all' ? filters.relationshipIntent : 'classic'} className='size-7 text-[#d6bc87]' />}Envies et relations</span>
-                    <select
-                      value={filters.relationshipIntent || 'all'}
-                      onChange={event => applyFilters({ ...filters, relationshipIntent: event.target.value as CommunityMemberDirectoryFilters['relationshipIntent'] })}
-                      className='mt-1 h-10 w-full rounded-md border border-white/10 bg-[#0d0e11] px-3 text-sm text-white'
-                    >
-                      <option value='all'>Toutes les envies</option>
-                      <optgroup label="Intentions de relation">{relationshipIntentOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</optgroup>
-                      <optgroup label="Envies et fantasmes">{fantasyOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</optgroup>
-                    </select>
-                  </label>
-
-                  <label className='text-sm font-semibold'>
-                    <span className='flex items-center gap-2'><DesireIcon value={filters.bdsmRole && filters.bdsmRole !== 'all' ? filters.bdsmRole : 'bdsm'} className='size-7 text-[#d6bc87]' />Affinité BDSM</span>
-                    <select
-                      value={filters.bdsmRole || 'all'}
-                      onChange={event => applyFilters({ ...filters, bdsmRole: event.target.value as CommunityMemberDirectoryFilters['bdsmRole'] })}
-                      className='mt-1 h-10 w-full rounded-md border border-white/10 bg-[#0d0e11] px-3 text-sm text-white'
-                    >
-                      <option value='all'>Toutes les affinités</option>
-                      {bdsmRoleOptions.filter(option => option.value !== 'none').map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                    </select>
-                  </label>
-
                   <label className='flex h-10 items-center gap-3 self-end rounded-md border border-white/10 bg-[#0d0e11] px-3 text-sm font-semibold'>
                     <input
                       type='checkbox'
@@ -365,6 +340,26 @@ export default function MembersPage() {
                     Inscrits depuis 24 h
                   </label>
                 </div>
+                {[
+                  { title: 'Modes de rencontre', field: 'relationshipIntent', options: relationshipIntentOptions.filter(option => !meetingCategories.some(category => category.value === option.value)) },
+                  { title: 'Pratiques et envies', field: 'relationshipIntent', options: fantasyOptions },
+                  { title: 'Affinités BDSM', field: 'bdsmRole', options: bdsmRoleOptions.filter(option => option.value !== 'none') }
+                ].map(({ title, field, options }) => (
+                  <fieldset key={title} className='mt-4'>
+                    <legend className='mb-2 text-sm font-semibold'>{title}</legend>
+                    <div className='flex flex-wrap gap-2'>
+                      {options.map(({ value, label }) => {
+                        const selected = (field === 'bdsmRole' ? filters.bdsmRole : filters.relationshipIntent) === value
+                        return <button key={value} type='button' aria-pressed={selected}
+                          onClick={() => applyFilters({ ...filters, [field]: selected ? 'all' : value })}
+                          className='inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#121318] px-3 py-1 text-left text-sm ring-1 ring-white/10 hover:ring-[#fae092]/50 aria-pressed:text-[#fae092] aria-pressed:ring-[#fae092]'>
+                          {value.startsWith('fantasy_') ? <ProfilePictogram value={value} /> : <DesireIcon value={value} />}
+                          {label}
+                        </button>
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
               </div>
             )}
 

@@ -13,8 +13,11 @@ describe('member directory desire filters', () => {
     expect(page).toContain("params.set('bdsmRole'")
     expect(page).toContain("import { meetingCategories } from '@/lib/meeting-categories'")
     expect(page).toContain('{meetingCategories.map(({ value, label }) => {')
-    expect(page).toContain("<DesireIcon value={filters.relationshipIntent && filters.relationshipIntent !== 'all' ? filters.relationshipIntent : 'classic'}")
-    expect(page).toContain("<DesireIcon value={filters.bdsmRole && filters.bdsmRole !== 'all' ? filters.bdsmRole : 'bdsm'}")
+    expect(page).toContain('options: fantasyOptions')
+    expect(page).toContain('<ProfilePictogram value={value}')
+    expect(page).toContain("<DesireIcon value={value}")
+    expect(page).toContain("[field]: selected ? 'all' : value")
+
   })
 
   it('applies each desire condition before counting and pagination', () => {
