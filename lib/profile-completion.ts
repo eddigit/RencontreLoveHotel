@@ -1,3 +1,5 @@
+export const feelingStatement = 'Au feeling : je verrai selon la personne que je rencontre.'
+
 export type ProfileCompletionInput = {
   name?: string | null
   avatar?: string | null
@@ -28,7 +30,7 @@ const checks: Array<{
   { label: 'Choisir des centres d’intérêt', complete: profile => Boolean(profile.interests?.length) },
   { label: 'Ajouter des photos à la galerie', complete: profile => Number(profile.photoCount || 0) > 0 },
   { label: 'Choisir vos préférences', complete: profile => Boolean(profile.hasDatingPreference) },
-  { label: 'Préciser vos intentions de rencontre', complete: profile => Boolean(profile.hasMeetingIntent) }
+  { label: 'Préciser vos intentions de rencontre', complete: profile => Boolean(profile.hasMeetingIntent || profile.bio?.split('\n').includes(feelingStatement)) }
 ]
 
 export function calculateProfileCompletion(profile: ProfileCompletionInput) {

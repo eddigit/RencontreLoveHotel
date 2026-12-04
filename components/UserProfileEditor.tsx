@@ -1,5 +1,7 @@
 'use client'
 
+import { feelingStatement } from '@/lib/profile-completion'
+import { ProfileCoach } from '@/components/profile-coach'
 import { ProfilePictogram } from '@/components/profile-pictogram'
 import { latestAdultBirthday } from '@/lib/member-age'
 import { useState } from 'react'
@@ -33,6 +35,7 @@ import {
   type MemberStatus
 } from '@/lib/member-profile-types'
 import { uploadProfilePhoto } from '@/lib/profile-photo-upload'
+
 
 export function UserProfileEditor ({
   user,
@@ -314,6 +317,16 @@ export function UserProfileEditor ({
             className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40'
             placeholder='Nom public'
           />
+          <div className='member-profile-wide rounded-2xl border border-white/10 p-4'>
+            <label className="flex items-center gap-3 font-semibold"><Checkbox checked={form.bio.split('\n').includes(feelingStatement)} onCheckedChange={checked => {
+              setForm(current => {
+                const lines = current.bio.split('\n').filter((line: string) => line !== feelingStatement)
+                return { ...current, bio: [...lines, ...(checked ? [feelingStatement] : [])].join('\n').trim() }
+              })
+            }} />Au feeling</label>
+            <p className="mt-2 text-sm">Ajoute à votre présentation « Je verrai selon la personne que je rencontre ». Vous pouvez laisser les envies détaillées ouvertes.</p>
+          </div>
+          <ProfileCoach onApply={draft => setForm(current => ({ ...current, bio: [current.bio.trim(), draft].filter(Boolean).join('\n\n') }))} />
           <div id='matching-preferences' className='member-profile-wide rounded-2xl border border-white/10 bg-white/[0.03] p-4'>
             <h4 className='font-black'>Qui souhaitez-vous rencontrer ?</h4>
             <p className='mt-1 text-sm text-white/58'>Choisissez les profils que vous souhaitez rencontrer.</p>
