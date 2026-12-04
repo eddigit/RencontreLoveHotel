@@ -54,6 +54,7 @@ export const fantasyOptions = [
   { value: 'fantasy_belt_receive', label: 'Recevoir une fessée avec une ceinture' },
   { value: 'fantasy_words', label: 'Parler cru' },
   { value: 'fantasy_film', label: 'Se filmer ensemble' },
+  { value: 'fantasy_cam', label: 'Plan cam' },
   { value: 'fantasy_show', label: 'S’exhiber ou être regardé·e' },
   { value: 'fantasy_watch', label: 'Regarder' }
 ] as const

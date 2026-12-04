@@ -72,6 +72,13 @@ const drawings: Record<string, ReactNode> = {
   fantasy_words: <>
       <path fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" d="M15 49q14-7 24-16q6-5 12 0q7-6 14 0l16 12q-19 29-39 22Q27 63 15 49Z M16 49q12 2 23-3q9-4 15-1q12-4 26 0 M77 29l6-6m-2 12 9-2"/>
     </>,
+  fantasy_cam: <g fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="17" y="24" width="62" height="43" rx="8"/>
+      <circle cx="48" cy="44" r="13"/>
+      <circle cx="48" cy="44" r="6"/>
+      <circle cx="69" cy="33" r="2" fill="currentColor"/>
+      <path d="M43 67v8m10-8v8m-19 1h28"/>
+    </g>,
   fantasy_film: <>
       <path fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" d="M16 36h48v36H16z M64 48l19-9v30L64 58 M26 30a8 8 0 1 0 0-16a8 8 0 1 0 0 16 M49 30a8 8 0 1 0 0-16a8 8 0 1 0 0 16 M29 53a4 4 0 1 0 0-8a4 4 0 1 0 0 8 M23 63q1-9 7-8q6 0 7 8 M47 53a4 4 0 1 0 0-8a4 4 0 1 0 0 8 M41 63q1-9 7-8q6 0 7 8"/>
     </>,
