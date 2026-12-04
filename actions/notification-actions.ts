@@ -18,7 +18,10 @@ export type {
   NotificationPriority
 } from '@/lib/notification-service'
 
+import type { MessageAttachmentInput } from '@/lib/validation'
+
 export type InternalBroadcastInput = {
+  flyer?: MessageAttachmentInput
   title: string
   description: string
   link?: string
@@ -92,7 +95,7 @@ export async function notifyAdmins(input: AdminNotificationInput) {
 const MEMBER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MAX_SELECTED_MEMBERS = 500
 
-function normalizeInternalMessage(input: InternalBroadcastInput) {
+function normalizeInternalMessage(input: InternalBroadcastInput, adminId: string) {
   const title = input.title.trim().slice(0, 180)
   const description = input.description.trim().slice(0, 2000)
   const priority: NotificationPriority = input.priority || 'normal'
@@ -105,12 +108,20 @@ function normalizeInternalMessage(input: InternalBroadcastInput) {
     throw new Error('Message requis')
   }
 
-  return { title, description, priority }
+  const flyer = input.flyer
+  if (flyer) {
+    const url = new URL(flyer.url)
+    if (url.protocol !== 'https:' || !url.hostname.endsWith('.public.blob.vercel-storage.com') ||
+        !url.pathname.startsWith('/message-attachments/' + adminId + '/') || flyer.mediaType !== 'image' ||
+        !['image/jpeg', 'image/png', 'image/webp'].includes(flyer.mimeType) ||
+        !Number.isInteger(flyer.sizeBytes) || flyer.sizeBytes <= 0 || flyer.sizeBytes > 4194304) throw new Error('Flyer invalide')
+  }
+  return { title, description, priority, flyer }
 }
 
 export async function sendInternalMessageToAllUsers(input: InternalBroadcastInput) {
   const admin = await requireAdmin()
-  const message = normalizeInternalMessage(input)
+  const message = normalizeInternalMessage(input, admin.id)
 
   const recipients = await sql.query<{ id: string }[]>(
     `
@@ -135,7 +146,7 @@ export async function sendInternalMessageToMembers(
   input: InternalBroadcastInput & { userIds: string[] }
 ) {
   const admin = await requireAdmin()
-  const message = normalizeInternalMessage(input)
+  const message = normalizeInternalMessage(input, admin.id)
   const userIds = Array.from(new Set(Array.isArray(input.userIds) ? input.userIds : []))
 
   if (
@@ -170,7 +181,7 @@ export async function sendInternalMessageToMembers(
 async function deliverInternalMessage(
   adminId: string,
   recipients: { id: string }[],
-  { title, description, priority }: { title: string; description: string; priority: NotificationPriority }
+  { title, description, priority, flyer }: ReturnType<typeof normalizeInternalMessage>
 ) {
   const admin = { id: adminId }
   let messageCount = 0
@@ -188,6 +199,10 @@ async function deliverInternalMessage(
         JOIN conversation_participants cp_user
           ON cp_user.conversation_id = c.id
          AND cp_user.user_id = $2
+        WHERE NOT EXISTS (
+          SELECT 1 FROM conversation_participants other
+          WHERE other.conversation_id = c.id AND other.user_id NOT IN ($1, $2)
+        )
         LIMIT 1
       `,
       [admin.id, recipient.id]
@@ -213,7 +228,15 @@ async function deliverInternalMessage(
       )
     }
 
-    await sql.query(
+    if (flyer) {
+      await sql.query(
+        `WITH sent AS (INSERT INTO messages (conversation_id, sender_id, content, is_read)
+          VALUES ($1, $2, $3, false) RETURNING id)
+         INSERT INTO message_attachments (message_id, url, media_type, file_name, mime_type, size_bytes, sort_order)
+         SELECT id, $4, 'image', $5, $6, $7, 0 FROM sent`,
+        [conversationId, admin.id, description, flyer.url, flyer.fileName || 'Flyer', flyer.mimeType, flyer.sizeBytes]
+      )
+    } else await sql.query(
       `
         INSERT INTO messages (conversation_id, sender_id, content, is_read)
         VALUES ($1, $2, $3, false)

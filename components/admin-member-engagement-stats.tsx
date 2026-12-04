@@ -1,5 +1,6 @@
 'use client'
 
+import { AdminFlyer, uploadFlyer } from '@/components/admin-flyer'
 import { ANIMATION_TEMPLATES, COMMUNITY_TEMPLATES } from '@/lib/animation-templates'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -96,6 +97,7 @@ export function AdminMemberEngagementStats() {
   const [panel, setPanel] = useState<'none' | 'message' | 'email'>('none')
   const [messageTitle, setMessageTitle] = useState('')
   const [messageBody, setMessageBody] = useState('')
+  const [flyer, setFlyer] = useState<File | null>(null)
   const [emailModel, setEmailModel] = useState('')
   const [emailPreview, setEmailPreview] = useState<EmailAudiencePreview | null>(null)
   const [busy, setBusy] = useState(false)
@@ -201,8 +203,8 @@ export function AdminMemberEngagementStats() {
   function sendMessage() {
     if (!window.confirm(`Envoyer ce message interne à ${selectedIds.length} membre(s) ? Aucun e-mail ne part.`)) return
     runAction(async () => {
-      const result = await sendInternalMessageToMembers({ userIds: selectedIds, title: messageTitle, description: messageBody })
-      setPanel('none'); setMessageTitle(''); setMessageBody('')
+      const result = await sendInternalMessageToMembers({ userIds: selectedIds, title: messageTitle, description: messageBody, flyer: await uploadFlyer(flyer) })
+      setFlyer(null); setPanel('none'); setMessageTitle(''); setMessageBody('')
       return `Message interne envoyé à ${result.recipientCount} membre(s)` + (result.skippedCount ? `, ${result.skippedCount} écarté(s) (compte inactif ou vous-même).` : '.')
     })
   }
@@ -315,6 +317,7 @@ export function AdminMemberEngagementStats() {
           </div>
           {panel === 'message' && selected.size > 0 ? <div className='mt-4 space-y-3'>
             <select defaultValue='' onChange={event => { applyTemplate(event.target.value); event.target.value = '' }} aria-label='Choisir un modèle de message' className='h-10 w-full rounded-md border border-input bg-background px-3 text-sm'><option value='' disabled>Partir d’un modèle…</option>{INTERNAL_MESSAGE_TEMPLATES.map(template => <option key={template.id} value={template.id}>{template.label}</option>)}</select>
+            <AdminFlyer file={flyer} onChange={setFlyer} />
             <Input value={messageTitle} onChange={event => setMessageTitle(event.target.value)} maxLength={180} placeholder='Titre de la notification' aria-label='Titre du message interne' />
             <textarea value={messageBody} onChange={event => setMessageBody(event.target.value)} maxLength={2000} rows={4} placeholder='Message affiché dans la messagerie du membre' aria-label='Texte du message interne' className='w-full rounded-md border border-input bg-background px-3 py-2 text-sm' />
             <div className='flex items-center justify-between gap-3'><p className='text-xs text-muted-foreground'>Le message arrive dans la messagerie du site avec une notification. Aucun e-mail n’est envoyé.</p><Button size='sm' onClick={sendMessage} disabled={busy || messageTitle.trim().length < 3 || messageBody.trim().length < 8}>Envoyer à {selected.size} membre(s)</Button></div>

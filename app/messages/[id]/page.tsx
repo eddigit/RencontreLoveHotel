@@ -118,7 +118,7 @@ function renderAttachment (attachment: MessageAttachment) {
         <img
           src={attachment.url}
           alt={attachment.file_name || 'Image partagee'}
-          className='max-h-[320px] w-full object-cover'
+          className='max-h-[320px] w-full object-contain'
         />
       </a>
     )

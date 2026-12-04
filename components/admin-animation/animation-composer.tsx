@@ -1,5 +1,6 @@
 'use client'
 
+import { AdminFlyer, uploadFlyer } from '@/components/admin-flyer'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Mail, MessageSquare, Send, Users } from 'lucide-react'
@@ -34,6 +35,7 @@ export function AnimationComposer () {
   const [templateId, setTemplateId] = useState(firstTemplate.id)
   const [title, setTitle] = useState(firstTemplate.title)
   const [body, setBody] = useState(firstTemplate.body)
+  const [flyer, setFlyer] = useState<File | null>(null)
   const [channels, setChannels] = useState<Record<AnimationChannel, boolean>>({ internal: true, email: false })
   const [preview, setPreview] = useState<AnimationPreview | null>(null)
   const [previewError, setPreviewError] = useState(false)
@@ -88,9 +90,10 @@ export function AnimationComposer () {
     setSending(true)
     setResult(null)
     try {
-      const outcome = await sendAnimationMessage({ audience, templateId, title, body, channels: selected })
+      const outcome = await sendAnimationMessage({ audience, templateId, title, body, flyer: wantsInternal ? await uploadFlyer(flyer) : undefined, channels: selected })
       setResult(outcome)
       if (outcome.status === 'done') {
+        setFlyer(null)
         setConfirming(false)
         router.refresh()
         previewAnimationAudience({ audience, templateId }).then(setPreview).catch(() => {})
@@ -176,6 +179,7 @@ export function AnimationComposer () {
             />
             <span className='block font-normal text-white/60'>{body.length} / 2000 caractères. Le texte est modifiable avant l’envoi.</span>
           </label>
+          {wantsInternal && <AdminFlyer file={flyer} onChange={value => { setFlyer(value); setConfirming(false) }} />}
           {!textValid && <p role='alert' className='text-sm text-rose-200'>Le titre et le texte sont requis.</p>}
         </div>
       </section>

@@ -129,6 +129,7 @@ export type AnimationPreview = {
 }
 
 export type AnimationSendInput = {
+  flyer?: import('@/lib/validation').MessageAttachmentInput
   audience: AnimationAudience
   templateId: string
   title: string
@@ -422,7 +423,7 @@ export async function sendAnimationMessage (input: AnimationSendInput): Promise<
   let internalSent = 0
   let internalFailed = false
   if (wantsInternal) {
-    const message = { title, description: body, priority: 'normal' as const }
+    const message = { title, description: body, ...(input.flyer ? { flyer: input.flyer } : {}), priority: 'normal' as const }
     if (audience === 'all') {
       try {
         const result = await sendInternalMessageToAllUsers(message)

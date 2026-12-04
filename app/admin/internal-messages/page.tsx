@@ -1,5 +1,6 @@
 'use client'
 
+import { AdminFlyer, uploadFlyer } from '@/components/admin-flyer'
 import { useState, type FormEvent } from 'react'
 import { Bell, Send, Users } from 'lucide-react'
 import MainLayout from '@/components/layout/main-layout'
@@ -22,6 +23,7 @@ const priorities: Array<{ value: NotificationPriority; label: string }> = [
 
 export default function AdminInternalMessagesPage () {
   const { user } = useAuth()
+  const [flyer, setFlyer] = useState<File | null>(null)
   const [title, setTitle] = useState('Nouvelle annonce Joug')
   const [description, setDescription] = useState('')
   const [link, setLink] = useState('/events')
@@ -38,11 +40,13 @@ export default function AdminInternalMessagesPage () {
       const result = await sendInternalMessageToAllUsers({
         title,
         description,
+        flyer: await uploadFlyer(flyer),
         link,
         priority
       })
       setStatus(`${result.messageCount} conversation(s) interne(s) créée(s) ou mise(s) à jour. ${result.sentCount} notification(s) envoyée(s).`)
       setDescription('')
+      setFlyer(null)
     } catch (error) {
       setStatus("Le message interne n'a pas pu être envoyé.")
     } finally {
@@ -108,6 +112,7 @@ export default function AdminInternalMessagesPage () {
                     />
                   </label>
 
+                  <AdminFlyer file={flyer} onChange={setFlyer} />
                   <div className='grid gap-4 md:grid-cols-2'>
                     <label className='space-y-1 text-sm'>
                       <span className='text-muted-foreground'>Lien interne</span>

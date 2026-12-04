@@ -49,6 +49,16 @@ describe('sendInternalMessageToMembers', () => {
     expect(query).not.toHaveBeenCalled()
   })
 
+  it('attaches the admin flyer to the same message atomically', async () => {
+    const flyer = { mediaType: 'image' as const, fileName: 'soirée.png', mimeType: 'image/png', sizeBytes: 1500,
+      url: 'https://store.public.blob.vercel-storage.com/message-attachments/' + ADMIN + '/flyer.png' }
+    query.mockResolvedValueOnce([{ id: A }]).mockResolvedValueOnce([{ id: 'conv-a' }]).mockResolvedValue([])
+    const result = await sendInternalMessageToMembers({ ...message, userIds: [A], flyer })
+    expect(result.messageCount).toBe(1)
+    expect(query.mock.calls[2][0]).toContain('INSERT INTO message_attachments')
+    expect(query.mock.calls[2][1]).toContain(flyer.url)
+  })
+
   it('writes only to the selected, active members and reports the ones left out', async () => {
     query
       .mockResolvedValueOnce([{ id: A }, { id: B }]) // C is banned or missing
