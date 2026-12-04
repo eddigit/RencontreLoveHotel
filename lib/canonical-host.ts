@@ -25,3 +25,18 @@ export function formerAddressRedirect (input: {
   target.searchParams.set('depuis', FORMER_ADDRESS_MARKER)
   return target.toString()
 }
+
+/** OAuth state belongs to the host that will receive Google's callback. */
+export function authenticationPageRedirect(host: string | null, method: string, pathname: string, search: string, authUrl?: string): string | null {
+  if (!authUrl || !['GET', 'HEAD'].includes(method) || !['/login', '/register'].includes(pathname)) return null
+  const domains = new Set([...FORMER_HOSTS, 'jougrencontre.com', 'www.jougrencontre.com'])
+  if (!domains.has((host || '').toLowerCase())) return null
+  let origin: URL
+  try {
+    origin = new URL(authUrl)
+  } catch {
+    return null
+  }
+  if (origin.protocol !== 'https:' || !domains.has(origin.host) || origin.host === host?.toLowerCase()) return null
+  return origin.origin + pathname + search
+}

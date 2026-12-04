@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formerAddressRedirect } from '@/lib/canonical-host'
+import { authenticationPageRedirect, formerAddressRedirect } from '@/lib/canonical-host'
 
 const page = { host: 'rencontrelovehotel.com', method: 'GET', pathname: '/events', search: '?tab=reserve' }
 
@@ -22,5 +22,18 @@ describe('redirect from the former address', () => {
     expect(formerAddressRedirect({ ...page, method: 'POST', canonicalHost: 'exemple-joug.test' })).toBeNull()
     expect(formerAddressRedirect({ ...page, pathname: '/api/messages', canonicalHost: 'exemple-joug.test' })).toBeNull()
     expect(formerAddressRedirect({ ...page, canonicalHost: 'evil.test/path' })).toBeNull()
+  })
+})
+
+describe('first Google sign-in across production domains', () => {
+  const origin = 'https://rencontrelovehotel.com'
+  it.each(['/login', '/register'])('starts %s on the OAuth callback host and retains the query', path => {
+    expect(authenticationPageRedirect('jougrencontre.com', 'GET', path, '?parrain=example', origin)).toBe(origin + path + '?parrain=example')
+    expect(authenticationPageRedirect('rencontrelovehotel.com', 'GET', path, '', origin)).toBeNull()
+  })
+  it('leaves previews, posts and unrelated pages alone', () => {
+    expect(authenticationPageRedirect('preview.test', 'GET', '/login', '', origin)).toBeNull()
+    expect(authenticationPageRedirect('jougrencontre.com', 'POST', '/login', '', origin)).toBeNull()
+    expect(authenticationPageRedirect('jougrencontre.com', 'GET', '/discover', '', origin)).toBeNull()
   })
 })

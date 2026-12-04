@@ -1,6 +1,6 @@
 import { withAuth } from "next-auth/middleware"
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server"
-import { formerAddressRedirect } from "@/lib/canonical-host"
+import { authenticationPageRedirect, formerAddressRedirect } from "@/lib/canonical-host"
 import {
   isAdminPath,
   isAuthenticatedApiPath,
@@ -62,6 +62,9 @@ const authMiddleware = withAuth(
 )
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
+  const authPage = authenticationPageRedirect(req.headers.get('host'), req.method, req.nextUrl.pathname, req.nextUrl.search, process.env.NEXTAUTH_URL)
+  if (authPage) return NextResponse.redirect(authPage, { status: 307, headers: { 'Cache-Control': 'private, no-store' } })
+
   const target = formerAddressRedirect({
     host: req.headers.get('host'),
     method: req.method,
