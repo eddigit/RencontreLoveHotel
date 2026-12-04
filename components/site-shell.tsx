@@ -351,7 +351,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </div>
           </header>
 
-          <main className='min-h-[calc(100vh-2rem)] min-w-0'>{children}</main>
+          <main className={cn('min-h-[calc(100vh-2rem)] min-w-0', isMemberShell && pathname === '/discover' && styles.glamourHome)}>{children}</main>
           <Footer />
           {showMobileTabs ? <div aria-hidden className='h-16 lg:hidden' /> : null}
           {showMobileTabs ? <MobileTabBar pathname={pathname} /> : null}

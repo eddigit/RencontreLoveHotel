@@ -506,7 +506,7 @@ export default function DiscoverPage () {
 
   return (
     <MainLayout user={user}>
-      <div className='mx-auto min-h-screen w-full max-w-[1540px] bg-[#121318] px-3 pb-8 pt-3 text-[#f1eee8] sm:px-5 lg:px-7'>
+      <div data-discover-feed className='mx-auto min-h-screen w-full max-w-[1540px] bg-[#121318] px-3 pb-8 pt-3 text-[#f1eee8] sm:px-5 lg:px-7'>
           <h1 className='sr-only'>Mon cercle</h1>
           <div className='mb-3 flex gap-4 text-sm text-[#d6bc87] xl:hidden'>
             <Link href='#agenda-du-cercle'>Présence et agenda ↓</Link>

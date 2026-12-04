@@ -564,3 +564,31 @@
     mask-image: linear-gradient(to bottom, transparent, #000 72px);
   }
 }
+
+@media (min-width: 1024px) {
+  :global(html:not(.ivoire):not(.blanc)) .discoverShell {
+    --joug-photo-veil: linear-gradient(90deg, #121318 5%, rgba(18, 19, 24, .77));
+  }
+
+  :global(html:not(.ivoire):not(.blanc)) .rail {
+    top: 0;
+    height: 100dvh;
+    background: var(--joug-photo-veil), url('/joug-sidebar-etreinte.webp') center / auto 100% no-repeat, #101115 !important;
+  }
+
+  :global(html:not(.ivoire):not(.blanc)) .rail .navigationLinkActive {
+    background: transparent;
+    border-radius: 9px;
+    color: #e4ca91;
+    font-weight: 650;
+    box-shadow: inset 0 0 0 1px rgb(214 188 135 / 20%), inset 2px 0 rgb(214 188 135 / 83%);
+  }
+
+  :global(html:not(.ivoire):not(.blanc)) .glamourHome {
+    background: var(--joug-photo-veil), url('/joug-fond-couple.webp') right center / cover no-repeat fixed, #121318;
+  }
+
+  :global(html:not(.ivoire):not(.blanc)) .glamourHome [data-discover-feed] {
+    background: transparent;
+  }
+}
