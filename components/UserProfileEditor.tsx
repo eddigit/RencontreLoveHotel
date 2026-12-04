@@ -340,13 +340,13 @@ export function UserProfileEditor ({
               ))}
             </div>
           </div>
-          <fieldset className='member-profile-wide rounded-2xl bg-white/[0.03] p-4'>
-            <legend className='font-bold'>Mes envies et fantasmes</legend>
-            <p className='text-sm text-white/65'>Choisissez les envies que vous souhaitez partager avec les membres. Elles apparaîtront sur votre fiche, dans la recherche et compteront pour vos affinités. Vous pouvez les retirer à tout moment.</p>
+          <div role='group' aria-labelledby='profile-fantasies-title' className='member-profile-wide rounded-2xl border border-white/10 bg-white/[0.03] p-4'>
+            <h4 id='profile-fantasies-title' className='font-black'>Mes envies et fantasmes</h4>
+            <p className='mt-1 text-sm text-white/65'>Choisissez les envies que vous souhaitez partager avec les membres. Elles apparaîtront sur votre fiche, dans la recherche et compteront pour vos affinités. Vous pouvez les retirer à tout moment.</p>
             <div className='mt-3 flex flex-wrap gap-2'>
               {fantasyOptions.map(option => <button key={option.value} type='button' aria-pressed={form.relationshipIntents.includes(option.value)} onClick={() => toggleMatchingSelection('relationshipIntents', option.value)} className='inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-3 text-sm aria-pressed:border-[#d6bc87] aria-pressed:text-[#ecd9b0]'><FantasyIcon value={option.value} />{option.label}</button>)}
             </div>
-          </fieldset>
+          </div>
           <div className='member-profile-wide rounded-2xl border border-white/10 bg-white/[0.03] p-4'>
             <h4 className='font-black'>Affinités BDSM</h4>
             <p className='mt-1 text-sm text-white/58'>Facultatif. Utilisé pour le matching, et privé tant que vous ne choisissez pas de l’afficher.</p>
