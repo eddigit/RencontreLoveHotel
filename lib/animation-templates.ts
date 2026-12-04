@@ -33,6 +33,30 @@ export type AnimationTemplate = {
   channels: readonly AnimationChannel[]
 }
 
+export const COMMUNITY_TEMPLATES: readonly AnimationTemplate[] = [
+  {
+    id: 'profile_refresh',
+    label: 'Actualiser son profil',
+    title: 'Qu’aimeriez-vous partager sur votre profil ?',
+    body: 'Bonjour,\n\nUne sortie à deux, une première rencontre au jacuzzi ou simplement une conversation ? Quelques mots sur ce qui vous ferait plaisir donnent aux autres membres une raison de vous écrire. Vous pouvez les ajouter dans la présentation de votre profil.\n\nL’équipe Joug Rencontre',
+    channels: ['internal', 'email']
+  },
+  {
+    id: 'outing_feedback',
+    label: 'Sonder les envies de sorties',
+    title: 'Où aimeriez-vous retrouver le cercle ?',
+    body: 'Bonjour,\n\nPour préparer les prochaines sorties, nous aimerions connaître vos envies. Un dîner en petit comité, une soirée en club ou un autre format ? Dans la boîte à idées du site, indiquez la ville et la sortie qui vous donneraient envie de venir.\n\nL’équipe Joug Rencontre',
+    channels: ['internal', 'email']
+  },
+  {
+    id: 'community_host',
+    label: 'Inviter à animer le cercle',
+    title: 'Aimeriez-vous contribuer à la vie du cercle ?',
+    body: 'Bonjour,\n\nNous cherchons des membres bénévoles pour accueillir les nouveaux venus et recueillir des idées de rencontres. Seriez-vous disponible pour en discuter ? Si cela vous tente, dites-le-nous dans la boîte à idées en précisant ce que vous aimeriez faire. Cet échange ne vous engage à rien.\n\nL’équipe Joug Rencontre',
+    channels: ['internal', 'email']
+  }
+]
+
 export const ANIMATION_TEMPLATES: readonly AnimationTemplate[] = [
   {
     id: 'renewal',
@@ -86,7 +110,8 @@ export const ANIMATION_TEMPLATES: readonly AnimationTemplate[] = [
       'L’équipe Joug Rencontre'
     ].join('\n\n'),
     channels: ['internal']
-  }
+  },
+  ...COMMUNITY_TEMPLATES
 ]
 
 export function findAnimationTemplate (id: unknown) {

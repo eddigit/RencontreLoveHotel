@@ -1,12 +1,13 @@
 'use client'
 
+import { ANIMATION_TEMPLATES, COMMUNITY_TEMPLATES } from '@/lib/animation-templates'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, AlertTriangle, Clock3, Mail, MailCheck, MessageSquare, RefreshCw, Search, Star, Users } from 'lucide-react'
 import { getAdminMemberEngagementStats, type AdminMemberEngagementStats, type AdminStatsPeriodDays } from '@/actions/admin-stats-actions'
 import { getAdminWebAudience, type AdminWebAudience } from '@/actions/admin-web-audience-actions'
 import { starSelectedMembers } from '@/actions/admin-member-selection-actions'
-import { createEmailCampaignDraft, previewEmailAudience, type EmailAudiencePreview } from '@/actions/email-campaign-actions'
+import { createEmailTemplate, createEmailCampaignDraft, previewEmailAudience, type EmailAudiencePreview } from '@/actions/email-campaign-actions'
 import { sendInternalMessageToMembers } from '@/actions/notification-actions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -67,7 +68,8 @@ export const INTERNAL_MESSAGE_TEMPLATES: Array<{ id: string; label: string; titl
     label: 'Recevoir nos nouvelles par e-mail',
     title: 'Souhaitez-vous recevoir nos nouvelles par e-mail ?',
     body: 'Bonjour,\n\nPour être prévenu des soirées, des nouveaux lieux partenaires et des nouveautés de Joug Rencontre, cochez « Actualités et invitations » dans les préférences e-mail de votre profil.\n\nVous pourrez vous désinscrire à tout moment, en un clic.\n\nL’équipe Joug'
-  }
+  },
+  ...COMMUNITY_TEMPLATES
 ]
 
 function Metric({ label, value, tone = 'text-foreground' }: { label: string; value: number | null; tone?: string }) {
@@ -94,6 +96,7 @@ export function AdminMemberEngagementStats() {
   const [panel, setPanel] = useState<'none' | 'message' | 'email'>('none')
   const [messageTitle, setMessageTitle] = useState('')
   const [messageBody, setMessageBody] = useState('')
+  const [emailModel, setEmailModel] = useState('')
   const [emailPreview, setEmailPreview] = useState<EmailAudiencePreview | null>(null)
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
@@ -215,11 +218,17 @@ export function AdminMemberEngagementStats() {
 
   function createEmailDraft() {
     runAction(async () => {
+      const model = ANIMATION_TEMPLATES.find(item => item.id === emailModel && item.channels.includes('email'))
+      const template = model && await createEmailTemplate({
+        name: model.label, slug: model.id + '-' + crypto.randomUUID(), subject: model.title,
+        bodyText: model.body, bodyHtml: model.body.split('\n\n').map(text => '<p>' + text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') + '</p>').join('')
+      })
       const { preview } = await createEmailCampaignDraft({
+        templateId: template?.id,
         name: `Sélection du ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} (${selectedIds.length} membres)`,
         audienceFilter: { audience: 'manual', userIds: selectedIds }
       })
-      return `Brouillon créé pour ${preview.eligible} destinataire(s). Rien n’est envoyé : le modèle et l’envoi se règlent dans Campagnes e-mail.`
+      return `Brouillon créé pour ${preview.eligible} destinataire(s). Retrouvez le brouillon dans Campagnes e-mail.`
     })
   }
 
@@ -313,6 +322,12 @@ export function AdminMemberEngagementStats() {
           {panel === 'email' && emailPreview ? <div className='mt-4 space-y-2 text-sm'>
             <p><strong>{emailPreview.eligible}</strong> destinataire(s) autorisé(s) sur {emailPreview.total} sélectionné(s). Une campagne ne part qu’aux membres ayant donné leur accord.</p>
             <ul className='list-disc pl-5 text-muted-foreground'>{Object.entries(emailPreview.reasons).map(([reason, count]) => <li key={reason}>{count} — {EMAIL_REASON_LABELS[reason] || reason}</li>)}</ul>
+            <label className='block'>Modèle de l’e-mail
+              <select value={emailModel} onChange={event => setEmailModel(event.target.value)} className='block w-full rounded-md border border-input bg-background p-2'>
+                <option value=''>Brouillon sans modèle</option>
+                {ANIMATION_TEMPLATES.filter(item => item.channels.includes('email')).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </select>
+            </label>
             <Button size='sm' variant='outline' onClick={createEmailDraft} disabled={busy || emailPreview.eligible === 0}>Créer un brouillon de campagne</Button>
           </div> : null}
           {feedback ? <p role='status' className={`mt-3 text-sm ${feedback.tone === 'ok' ? 'text-emerald-500' : 'text-red-500'}`}>{feedback.text}</p> : null}

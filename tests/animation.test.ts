@@ -278,7 +278,8 @@ describe('e-mail channel', () => {
 describe('templates', () => {
   it('are French, without emojis, and include the four required messages', () => {
     expect(ANIMATION_TEMPLATES.map(template => template.label)).toEqual([
-      'Renouveau du site', 'Nouveautés', 'Invitation à revenir', 'Demande d’accord pour les actualités'
+      'Renouveau du site', 'Nouveautés', 'Invitation à revenir', 'Demande d’accord pour les actualités',
+      'Actualiser son profil', 'Sonder les envies de sorties', 'Inviter à animer le cercle'
     ])
     for (const template of ANIMATION_TEMPLATES) {
       expect(`${template.title}${template.body}`).not.toMatch(/\p{Extended_Pictographic}/u)
