@@ -38,7 +38,7 @@ export function declaredSchema (root = ROOT) {
 // A column can exist while its older CHECK still rejects new profile choices.
 export function expectedProfileChoices(root = ROOT) {
   const sources = [
-    ['user_profiles_relationship_intents_check', '20261204_shared_profile_desires.sql'],
+    ['user_profiles_relationship_intents_check', '20261204b_plan_cam.sql'],
     ['user_profiles_seeking_profile_types_check', '20260727_add_trans_profile_type.sql'],
     ['user_profiles_bdsm_roles_check', '20260719_onboarding_matching_preferences.sql']
   ]
