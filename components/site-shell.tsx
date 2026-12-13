@@ -167,7 +167,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
   // Never use the visitor shell as a provisional state. On a hard reload the
   // browser does not know the session yet, so keep the initial frame neutral
   // until NextAuth has resolved it.
-  if (isLoading && pathname !== '/' && !publicStandaloneRoutes.has(pathname)) {
+  // « !user » : NextAuth repasse en « loading » pendant update() (envoi de photo...) ;
+  // on ne doit alors pas démonter la page en cours (formulaire d'onboarding perdu).
+  if (isLoading && !user && pathname !== '/' && !publicStandaloneRoutes.has(pathname)) {
     return (
       <div className={styles.authResolvingFrame} aria-busy='true'>
         <p role='status'>Chargement de la navigation…</p>

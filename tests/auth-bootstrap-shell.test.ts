@@ -20,7 +20,7 @@ describe('auth bootstrap shell', () => {
     const shell = source('components/site-shell.tsx')
 
     expect(shell).toContain('const { user, logout, isLoading } = useAuth()')
-    expect(shell).toContain("if (isLoading && pathname !== '/' && !publicStandaloneRoutes.has(pathname))")
+    expect(shell).toContain("if (isLoading && !user && pathname !== '/' && !publicStandaloneRoutes.has(pathname))")
     expect(shell).toContain('className={styles.authResolvingFrame}')
   })
 
