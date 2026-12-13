@@ -1,49 +1,16 @@
 import { z } from 'zod'
 import { sql } from '@/lib/db'
 import type { McpAgent } from '@/lib/mcp/auth'
+import {
+  audit, idProp, limit, obj, protectedMember, reason, reasonProp, sendAgentMessage, str, uuid,
+  type ToolDefinition
+} from '@/lib/mcp/tool-kit'
+import { moderationEvidence, moderationTools } from '@/lib/mcp/tools-moderation'
+import { eventTools } from '@/lib/mcp/tools-events'
+import { growthTools } from '@/lib/mcp/tools-growth'
+import { adminTools } from '@/lib/mcp/tools-admin'
 
 export type McpToolResult = { content: Array<{ type: 'text'; text: string }>; isError?: boolean }
-
-type ToolDefinition = {
-  name: string
-  description: string
-  inputSchema: Record<string, unknown>
-  /** Les outils d'écriture exigent un motif et sont journalisés. */
-  writes: boolean
-  schema: z.ZodTypeAny
-  run: (input: any, agent: McpAgent) => Promise<unknown>
-}
-
-const uuid = z.string().uuid()
-const reason = z.string().trim().min(8, 'Motif détaillé requis (8 caractères minimum)').max(2000)
-const limit = (max: number, fallback: number) => z.number().int().min(1).max(max).default(fallback)
-
-const str = (description: string, extra: Record<string, unknown> = {}) => ({ type: 'string', description, ...extra })
-const obj = (properties: Record<string, unknown>, required: string[] = []) => ({
-  type: 'object', properties, required, additionalProperties: false
-})
-const idProp = (what: string) => str(`Identifiant (UUID) ${what}`)
-const reasonProp = str('Motif détaillé (8 caractères minimum), conservé dans le journal d’audit')
-
-async function audit(agent: McpAgent, tool: string, targetType: string, targetId: string, why: string, metadata: Record<string, unknown> = {}) {
-  await sql.query(
-    `INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, reason, metadata)
-     VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
-    [agent.id, `mcp_${tool}`, targetType, targetId, why, JSON.stringify({ via: 'mcp_agent', ...metadata })]
-  )
-}
-
-async function protectedMember(userId: string, agent: McpAgent) {
-  if (userId === agent.id) throw new Error('L’agent ne peut pas agir sur son propre compte.')
-  const [member] = await sql.query<Array<{ id: string; role: string | null; name: string | null; status: string | null; is_banned: boolean | null }>>(
-    'SELECT id, role, name, status, is_banned FROM users WHERE id = $1', [userId]
-  )
-  if (!member) throw new Error('Membre introuvable.')
-  if (member.role === 'admin' || member.role === 'community_moderator') {
-    throw new Error('Les comptes administrateurs et modérateurs sont protégés : action réservée à un humain.')
-  }
-  return member
-}
 
 const tools: ToolDefinition[] = [
   {
@@ -133,7 +100,7 @@ const tools: ToolDefinition[] = [
   },
   {
     name: 'moderation_case_get',
-    description: 'Détail d’un dossier de modération (extrait, motif, déclaration du signalant, décisions précédentes). La consultation est tracée.',
+    description: 'Détail complet d’un dossier de modération, avec les preuves : signalement et déclaration du signalant, contenu signalé (message, publication du mur, commentaire, événement), extrait de la conversation signalée, profil public du membre, autres dossiers du même membre et doublons probables. La consultation est tracée.',
     inputSchema: obj({ case_id: idProp('du dossier') }, ['case_id']),
     writes: false,
     schema: z.object({ case_id: uuid }).strict(),
@@ -142,6 +109,7 @@ const tools: ToolDefinition[] = [
         `SELECT q.id, q.source_type, q.user_id, COALESCE(NULLIF(u.name, ''), q.subject_pseudonym) AS subject_name,
                 q.severity, q.status, q.reason, q.matched_keywords, q.excerpt,
                 NULLIF(TRIM(q.metadata->'evidence'->>'description'), '') AS reporter_declaration, q.created_at
+                , q.source_id, q.conversation_id, q.reporter_id, q.metadata
          FROM moderation_queue q LEFT JOIN users u ON u.id = q.user_id WHERE q.id = $1`, [case_id]
       )
       if (!item) throw new Error('Dossier introuvable.')
@@ -152,7 +120,8 @@ const tools: ToolDefinition[] = [
       const decisions = await sql.query(
         'SELECT action, reason, created_at FROM moderation_decisions WHERE case_id = $1 ORDER BY created_at DESC', [case_id]
       )
-      return { case: item, decisions }
+      const evidence = await moderationEvidence(item as any)
+      return { case: item, decisions, ...evidence }
     }
   },
   {
@@ -243,27 +212,9 @@ const tools: ToolDefinition[] = [
     writes: true,
     schema: z.object({ user_id: uuid, content: z.string().trim().min(1).max(2000), reason }).strict(),
     run: async ({ user_id, content, reason: why }, agent) => {
-      const [recipient] = await sql.query<Array<{ id: string; is_banned: boolean | null }>>('SELECT id, is_banned FROM users WHERE id = $1', [user_id])
-      if (!recipient) throw new Error('Destinataire introuvable.')
-      if (recipient.is_banned) throw new Error('Destinataire banni : message non envoyé.')
-      const [existing] = await sql.query<Array<{ id: string }>>(
-        `SELECT c.id FROM conversations c
-         JOIN conversation_participants a ON a.conversation_id = c.id AND a.user_id = $1
-         JOIN conversation_participants b ON b.conversation_id = c.id AND b.user_id = $2
-         LIMIT 1`, [agent.id, user_id]
-      )
-      let conversationId = existing?.id
-      if (!conversationId) {
-        const [created] = await sql.query<Array<{ id: string }>>('INSERT INTO conversations DEFAULT VALUES RETURNING id')
-        conversationId = created!.id
-        await sql.query('INSERT INTO conversation_participants (conversation_id, user_id) VALUES ($1, $2), ($1, $3)', [conversationId, agent.id, user_id])
-      }
-      const [message] = await sql.query<Array<{ id: string }>>(
-        'INSERT INTO messages (conversation_id, sender_id, content, is_read) VALUES ($1, $2, $3, FALSE) RETURNING id',
-        [conversationId, agent.id, content]
-      )
-      await audit(agent, 'member_message_send', 'user', user_id, why, { conversation_id: conversationId, message_id: message?.id })
-      return { success: true, conversation_id: conversationId, message_id: message?.id }
+      const { conversationId, messageId } = await sendAgentMessage(agent, user_id, content)
+      await audit(agent, 'member_message_send', 'user', user_id, why, { conversation_id: conversationId, message_id: messageId })
+      return { success: true, conversation_id: conversationId, message_id: messageId }
     }
   },
   {
@@ -331,7 +282,11 @@ const tools: ToolDefinition[] = [
       await audit(agent, 'photo_verification_decide', 'photo_verification', request_id, why, { decision })
       return { success: true, status }
     }
-  }
+  },
+  ...moderationTools,
+  ...eventTools,
+  ...growthTools,
+  ...adminTools
 ]
 
 export function listTools() {
@@ -339,7 +294,7 @@ export function listTools() {
     name,
     description,
     inputSchema,
-    annotations: { readOnlyHint: !writes, destructiveHint: writes && /ban|decide|set_status|verification_decide/.test(name), openWorldHint: false }
+    annotations: { readOnlyHint: !writes, destructiveHint: writes && /ban|decide|set_status|verification_decide|merge|broadcast|keyword/.test(name), openWorldHint: false }
   }))
 }
 
