@@ -217,7 +217,10 @@ describe('e-mail channel', () => {
 
     const mail = sendMailMock.mock.calls[0][0]
     expect(mail.html).toContain('joug-retour-au-cercle.jpg')
-    expect(mail.subject).toBe(renewal.title)
+    // Objet neutre : rien ne révèle la nature du site dans une boîte partagée.
+    expect(mail.subject).toBe('Des nouvelles de votre compte')
+    expect(mail.subject).not.toMatch(/love|hotel|rencontre/i)
+    expect(mail.from).toEqual(expect.objectContaining({ name: 'Joug' }))
     expect(mail.text).toMatch(/https:\/\/joug\.example\.test\/(actualites\/desinscription\?t=|profile\?tab=emails)/)
     expect(mail.headers['List-Unsubscribe']).toMatch(/^<https:\/\/joug\.example\.test\//)
     expect(mail.text).not.toContain('/unsubscribe')

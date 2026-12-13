@@ -68,9 +68,10 @@ function memberWhere(filters: Filters, agentId: string, base: string[] = []) {
 
 async function audienceCounts(filters: Filters, agentId: string) {
   const { clause, params } = memberWhere(filters, agentId)
-  const [row] = await sql.query<Array<{ total: number; email_consenting: number; with_photo: number; with_bio: number; onboarded: number }>>(
+  const [row] = await sql.query<Array<{ total: number; email_consenting: number; email_blocked: number; with_photo: number; with_bio: number; onboarded: number }>>(
     `SELECT COUNT(*)::int AS total,
             COUNT(*) FILTER (WHERE ${EMAIL_CONSENT_SQL})::int AS email_consenting,
+            COUNT(*) FILTER (WHERE es.hit IS NOT NULL)::int AS email_blocked,
             COUNT(*) FILTER (WHERE ${HAS_PHOTO})::int AS with_photo,
             COUNT(*) FILTER (WHERE ${HAS_BIO})::int AS with_bio,
             COUNT(*) FILTER (WHERE u.onboarding_completed IS TRUE)::int AS onboarded
@@ -119,6 +120,7 @@ export const growthTools: ToolDefinition[] = [
       return {
         in_app_recipients: counts.total,
         email_consenting: counts.email_consenting,
+        email_blocked_bounce_or_complaint: counts.email_blocked,
         email_note: 'L’envoi par e-mail n’est pas ouvert à l’agent : il se fait depuis l’écran Animation par un administrateur.',
         last_agent_broadcast_at: last?.created_at ?? null,
         cooldown_hours: BROADCAST_COOLDOWN_HOURS,

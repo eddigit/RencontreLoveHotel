@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { sql } from '@/lib/db'
-import { verifyNewsUnsubscribeToken } from '@/lib/news-unsubscribe'
+import { applyEmailUnsubscribe } from '@/lib/email-consent'
+import { isEmailUnsubscribeScope, verifyEmailUnsubscribeToken, type EmailUnsubscribeScope } from '@/lib/news-unsubscribe'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
-  title: 'Ne plus recevoir les actualités · Joug Rencontre',
+  title: 'Vos e-mails · Joug',
   robots: { index: false, follow: false }
 }
 
@@ -16,16 +16,30 @@ type SearchParams = Record<string, string | string[] | undefined>
 async function confirmUnsubscribe (formData: FormData) {
   'use server'
   const token = String(formData.get('t') || '')
-  const memberId = verifyNewsUnsubscribeToken(token)
+  const scope = scopeOf(formData.get('s'))
+  const memberId = verifyEmailUnsubscribeToken(token, scope)
   if (!memberId) redirect('/actualites/desinscription')
-  await sql.query(`
-    INSERT INTO email_preferences (user_id, campaign_opt_in, campaign_opt_in_at, opted_out_at, source, updated_at)
-    VALUES ($1, FALSE, NULL, CURRENT_TIMESTAMP, 'email_link', CURRENT_TIMESTAMP)
-    ON CONFLICT (user_id) DO UPDATE
-      SET campaign_opt_in = FALSE, campaign_opt_in_at = NULL, opted_out_at = CURRENT_TIMESTAMP,
-          source = 'email_link', updated_at = CURRENT_TIMESTAMP
-  `, [memberId])
-  redirect(`/actualites/desinscription?t=${encodeURIComponent(token)}&fait=1`)
+  await applyEmailUnsubscribe(memberId, scope, 'email_link')
+  redirect(`/actualites/desinscription?t=${encodeURIComponent(token)}${scope === 'news' ? '' : `&s=${scope}`}&fait=1`)
+}
+
+function scopeOf (value: unknown): EmailUnsubscribeScope {
+  return isEmailUnsubscribeScope(value) ? value : 'news'
+}
+
+const WORDING: Record<EmailUnsubscribeScope, { title: string; button: string; ask: string; done: string }> = {
+  news: {
+    title: 'Ne plus recevoir les actualités',
+    button: 'Ne plus recevoir les actualités',
+    ask: 'Confirmez pour ne plus recevoir les actualités par e-mail. Votre compte reste actif.',
+    done: 'Vous ne recevrez plus les actualités par e-mail. Votre compte n’est pas modifié, et vous pouvez les réactiver à tout moment depuis votre profil.'
+  },
+  activity: {
+    title: 'Ne plus recevoir les alertes',
+    button: 'Ne plus recevoir les alertes',
+    ask: 'Confirmez pour ne plus recevoir d’alertes par e-mail (messages, demandes, événements). Votre compte reste actif.',
+    done: 'Vous ne recevrez plus d’alertes par e-mail. Votre compte n’est pas modifié, et vous pouvez les réactiver à tout moment depuis votre profil.'
+  }
 }
 
 // Public link at the end of every news e-mail: the signed token identifies the member, no sign-in needed.
@@ -33,27 +47,27 @@ async function confirmUnsubscribe (formData: FormData) {
 export default async function NewsUnsubscribePage ({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams
   const token = typeof params.t === 'string' ? params.t : ''
-  const valid = Boolean(verifyNewsUnsubscribeToken(token))
+  const scope = scopeOf(params.s)
+  const wording = WORDING[scope]
+  const valid = Boolean(verifyEmailUnsubscribeToken(token, scope))
   const done = valid && params.fait === '1'
 
   return (
     <div className='container mx-auto max-w-xl px-4 py-16 text-center'>
       <h1 className='mb-6 text-3xl font-bold'>
-        {done ? 'C’est noté' : valid ? 'Ne plus recevoir les actualités' : 'Lien invalide'}
+        {done ? 'C’est noté' : valid ? wording.title : 'Lien invalide'}
       </h1>
       {done ? (
         <p role='status' className='mb-8 text-lg leading-8'>
-          Vous ne recevrez plus les actualités de Joug Rencontre par e-mail. Votre compte n’est pas modifié,
-          et vous pouvez les réactiver à tout moment depuis votre profil.
+          {wording.done}
         </p>
       ) : valid ? (
         <form action={confirmUnsubscribe} className='mb-8 space-y-6'>
           <input type='hidden' name='t' value={token} />
-          <p className='text-lg leading-8'>
-            Confirmez pour ne plus recevoir les actualités de Joug Rencontre par e-mail. Votre compte reste actif.
-          </p>
+          <input type='hidden' name='s' value={scope} />
+          <p className='text-lg leading-8'>{wording.ask}</p>
           <button type='submit' className='inline-flex min-h-12 items-center justify-center rounded-xl bg-[#d6bc87] px-6 text-base font-black text-black'>
-            Ne plus recevoir les actualités
+            {wording.button}
           </button>
         </form>
       ) : (

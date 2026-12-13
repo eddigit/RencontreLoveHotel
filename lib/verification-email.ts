@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import { memberMailFrom } from '@/lib/email-sender'
 import { canSendEmailForPurpose } from '@/lib/email-policy'
 
 type VerificationEmailInput = {
@@ -48,7 +49,7 @@ export async function sendVerificationEmail({
   })
 
   await transporter.sendMail({
-    from: process.env.SMTP_FROM || 'no-reply@rencontrelovehotel.com',
+    from: memberMailFrom(),
     to: email,
     subject: 'Vérifiez votre adresse email — Joug',
     html: `

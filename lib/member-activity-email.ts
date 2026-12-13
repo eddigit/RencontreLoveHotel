@@ -1,6 +1,9 @@
 import nodemailer from 'nodemailer'
 import { sql } from '@/lib/db'
 import { canSendEmailForPurpose, type EmailPurpose } from '@/lib/email-policy'
+import { suppressEmailAddress } from '@/lib/email-consent'
+import { isHardBounceError, memberMailFrom } from '@/lib/email-sender'
+import { emailUnsubscribeLinks, unsubscribeHeaders } from '@/lib/news-unsubscribe'
 
 type ActivityEmailPurpose = Extract<EmailPurpose, 'message_alert' | 'match_alert' | 'event_alert'>
 
@@ -97,12 +100,22 @@ export async function sendMemberActivityEmail(input: MemberActivityEmailInput) {
       greetingTimeout: 5_000,
       socketTimeout: 8_000
     })
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || 'no-reply@rencontrelovehotel.com',
-      to: recipient.email,
-      subject: input.subject,
-      text: `${input.text}\n\nOuvrir Joug : ${appUrl(input.path)}`
-    })
+    const links = emailUnsubscribeLinks(input.recipientId, appUrl('/'), 'activity')
+    try {
+      await transporter.sendMail({
+        from: memberMailFrom(),
+        to: recipient.email,
+        subject: input.subject,
+        text: `${input.text}\n\nOuvrir : ${appUrl(input.path)}\n\n--\nVous recevez cette alerte car vous l’avez activée dans votre profil.\nNe plus recevoir d’alertes par e-mail : ${links.page}`,
+        headers: unsubscribeHeaders(links)
+      })
+    } catch (error) {
+      if (isHardBounceError(error)) {
+        await suppressEmailAddress(recipient.email, 'hard_bounce', 'smtp_reject').catch(() => false)
+      }
+      await sql.query(`UPDATE member_activity_email_deliveries SET status = 'failed', updated_at = CURRENT_TIMESTAMP WHERE id = $1`, [claim.id]).catch(() => null)
+      return { sent: false, reason: 'delivery_failed' as const }
+    }
     await sql.query(`UPDATE member_activity_email_deliveries SET status = 'sent', updated_at = CURRENT_TIMESTAMP WHERE id = $1`, [claim.id])
     return { sent: true }
   } catch {

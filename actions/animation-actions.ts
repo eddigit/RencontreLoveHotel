@@ -1,6 +1,9 @@
 'use server'
 
-import { newsUnsubscribeUrl } from '@/lib/news-unsubscribe'
+import { emailUnsubscribeLinks, unsubscribeHeaders } from '@/lib/news-unsubscribe'
+import { suppressEmailAddress } from '@/lib/email-consent'
+import { isHardBounceError } from '@/lib/email-sender'
+import { memberMailFrom } from '@/lib/email-sender'
 import { renewalEmailHtml } from '@/lib/renewal-flyer'
 import nodemailer from 'nodemailer'
 import { sql } from '@/lib/db'
@@ -118,9 +121,15 @@ function appUrl (path: string) {
  * Where a member stops news e-mails: a signed link that works without signing
  * in. Not /unsubscribe, which deletes the account.
  */
-function unsubscribeUrl (memberId: string) {
-  return newsUnsubscribeUrl(memberId, appUrl('/'))
+function unsubscribeLinks (memberId: string) {
+  return emailUnsubscribeLinks(memberId, appUrl('/'), 'news')
 }
+
+/**
+ * Objet d'e-mail neutre : dans une boîte partagée, il ne doit rien révéler
+ * de la nature du site. Le titre du modèle sert au message interne seulement.
+ */
+const ANIMATION_EMAIL_SUBJECT = 'Des nouvelles de votre compte'
 
 function escapeHtml (value: string) {
   return value
@@ -133,7 +142,8 @@ function escapeHtml (value: string) {
 
 async function buildAnimationEmail (title: string, body: string, memberId: string, templateId: string) {
   const siteUrl = appUrl('/')
-  const optOut = unsubscribeUrl(memberId)
+  const links = unsubscribeLinks(memberId)
+  const optOut = links.page
   const footer = 'Vous recevez cet e-mail car vous avez accepté de recevoir les actualités de Joug Rencontre.'
   const text = `${body}\n\nOuvrir Joug Rencontre : ${siteUrl}\n\n--\n${footer}\nPour ne plus les recevoir : ${optOut}`
   const paragraphs = body
@@ -147,7 +157,7 @@ ${paragraphs}
 <p style="margin:24px 0"><a href="${escapeHtml(siteUrl)}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#20232a;color:#efe3c7;text-decoration:none">Ouvrir Joug Rencontre</a></p>
 <p style="margin:24px 0 0;font-size:12px;color:#6b6b6b">${escapeHtml(footer)} <a href="${escapeHtml(optOut)}" style="color:#6b5a35">Se désinscrire des actualités</a></p>
 </div></body></html>`
-  return { subject: title, text, html, unsubscribeUrl: optOut }
+  return { subject: ANIMATION_EMAIL_SUBJECT, text, html, unsubscribeHeaders: unsubscribeHeaders(links) }
 }
 
 type CountRow = {
@@ -403,12 +413,12 @@ export async function sendAnimationMessage (input: AnimationSendInput): Promise<
       try {
         const content = await buildAnimationEmail(title, body, recipient.id, template.id)
         const info = await transporter.sendMail({
-          from: process.env.SMTP_FROM || 'no-reply@rencontrelovehotel.com',
+          from: memberMailFrom(),
           to: recipient.email,
           subject: content.subject,
           text: content.text,
           html: content.html,
-          headers: { 'List-Unsubscribe': `<${content.unsubscribeUrl}>` }
+          headers: content.unsubscribeHeaders
         })
         status = 'sent'
         providerId = info?.messageId ? String(info.messageId) : null
@@ -416,6 +426,9 @@ export async function sendAnimationMessage (input: AnimationSendInput): Promise<
       } catch (error) {
         emailFailed += 1
         errorMessage = (error instanceof Error ? error.message : 'Échec SMTP').slice(0, 300)
+        if (isHardBounceError(error)) {
+          await suppressEmailAddress(recipient.email, 'hard_bounce', 'smtp_reject').catch(() => false)
+        }
       }
       try {
         await sql.query(
