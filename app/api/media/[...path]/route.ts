@@ -3,7 +3,7 @@ import { get } from '@vercel/blob'
 import { getServerSession } from 'next-auth/next'
 import { authOptions } from '@/lib/auth'
 import { sql } from '@/lib/db'
-import { memberMediaPath, pathnameFromMemberMedia, privateMediaToken } from '@/lib/member-media'
+import { isSafeMemberMediaType, memberMediaPath, pathnameFromMemberMedia, privateMediaToken } from '@/lib/member-media'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -68,6 +68,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     'Cache-Control': 'private, max-age=3600',
     'X-Content-Type-Options': 'nosniff',
     'Cross-Origin-Resource-Policy': 'same-origin',
+    // Même ouvert directement, un fichier de membre ne peut rien exécuter.
+    'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
     'Content-Disposition': 'inline',
     'Accept-Ranges': 'bytes',
     Vary: 'Cookie'
@@ -76,7 +78,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (etag) headers.ETag = etag
   if (result.statusCode === 304) return new NextResponse(null, { status: 304, headers })
 
-  headers['Content-Type'] = result.blob.contentType || 'application/octet-stream'
+  const contentType = (result.blob.contentType || '').split(';')[0].trim().toLowerCase()
+  if (isSafeMemberMediaType(contentType)) {
+    headers['Content-Type'] = contentType
+  } else {
+    headers['Content-Type'] = 'application/octet-stream'
+    headers['Content-Disposition'] = 'attachment'
+  }
   const length = result.headers.get('content-length')
   if (length) headers['Content-Length'] = length
   const contentRange = result.headers.get('content-range')
