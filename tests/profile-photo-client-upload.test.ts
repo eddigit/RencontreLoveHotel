@@ -56,7 +56,7 @@ describe('profile photo client upload', () => {
       expect.stringMatching(/^user-photos\/user-1\//),
       expect.any(File),
       expect.objectContaining({
-        access: 'public',
+        access: 'private',
         handleUploadUrl: '/api/photos/client-upload'
       })
     )

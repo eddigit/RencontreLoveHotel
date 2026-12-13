@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth/next'
 import { authOptions } from '@/lib/auth'
 import { sql } from '@/lib/db'
-import { put } from '@vercel/blob'
+import { putMemberMedia } from '@/lib/member-media'
 import { validateImageUploadFile } from '@/lib/upload-validation'
 
 export async function POST(req: NextRequest) {
@@ -29,10 +29,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Maximum 10 photos autorisées' }, { status: 400 })
       }
     }
-    const blob = await put(
-      `user-photos/${user.id}-${Date.now()}.${validation.extension}`,
-      file,
-      { access: 'public' }
+    const blob = await putMemberMedia(
+      `user-photos/${user.id}/${Date.now()}.${validation.extension}`,
+      file
     )
     if (purpose === 'avatar') {
       await sql`

@@ -119,7 +119,9 @@ export const authOptions: NextAuthOptions = {
         const dbUser = await getOrCreateOAuthUser({
           email: user.email!,
           name: user.name ?? undefined,
-          avatar: user.image ?? undefined,
+          // RGPD : jamais la photo du compte Google sur un site de rencontre.
+          // Le membre choisit lui-même sa photo dans son profil.
+          avatar: undefined,
           consent,
           referralToken,
           emailVerifiedByProvider:

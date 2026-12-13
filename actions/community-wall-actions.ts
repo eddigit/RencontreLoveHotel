@@ -3,7 +3,7 @@
 import { sql } from '@/lib/db'
 import { validateImageFile } from '@/lib/image-upload-validation'
 import { requireCurrentUser } from '@/lib/server-auth'
-import { put } from '@vercel/blob'
+import { putMemberMedia } from '@/lib/member-media'
 import { enforceMemberContent } from '@/lib/content-safety-service'
 import { evaluateAntiSolicitation, type ModerationPolicyRule } from '@/lib/anti-solicitation-policy'
 
@@ -385,13 +385,10 @@ export async function createWallPost(input: CreateWallPostInput | FormData) {
   let imageUrl: string | null = null
 
   if (imageFile && image) {
-    const blob = await put(
-      `community-wall/${user.id}-${Date.now()}.${image.extension}`,
+    const blob = await putMemberMedia(
+      `community-wall/${user.id}/${Date.now()}.${image.extension}`,
       imageFile,
-      {
-        access: 'public',
-        contentType: image.mimeType
-      }
+      { contentType: image.mimeType }
     )
     imageUrl = blob.url
   }

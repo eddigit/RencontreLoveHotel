@@ -3,6 +3,7 @@
 import { sql } from "@/lib/db"
 import { log } from "../utils/logger"
 import { createNotificationInternal as createNotification } from '@/lib/notification-service'
+import { isOwnMessageAttachment } from '@/lib/member-media-path'
 import { messageSchema, getMessagesSchema, messageDeliveryReceiptSchema, createConversationSchema, validateSchema, type MessageAttachmentInput } from "@/lib/validation"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
@@ -451,6 +452,9 @@ export async function sendMessage({ conversationId, senderId, content, attachmen
   }
   const messageContent = (validation.data?.content || '').trim()
   const messageAttachments = validation.data?.attachments || []
+  if (messageAttachments.some(attachment => !isOwnMessageAttachment(attachment.url, senderId))) {
+    throw new Error('Pièce jointe invalide : envoyez le fichier depuis la conversation.')
+  }
 
   // Vérifier l'authentification
   const currentUser = await requireAuth()

@@ -149,7 +149,7 @@ export async function uploadProfilePhoto({
       `${Date.now()}-${crypto.randomUUID()}.${validation.extension}`
     ].join('/')
     const blob = await upload(pathname, prepared, {
-      access: 'public',
+      access: 'private',
       contentType: prepared.type as AllowedImageType,
       handleUploadUrl: '/api/photos/client-upload',
       clientPayload: JSON.stringify({ purpose }),

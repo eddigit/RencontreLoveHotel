@@ -19,7 +19,7 @@ describe('contact safety on member-authored public surfaces', () => {
     const source = readFileSync('actions/community-wall-actions.ts', 'utf8')
     expect(source).toContain("surface: 'wall_post'")
     expect(source).toContain("surface: 'wall_comment'")
-    expectBefore(source, "surface: 'wall_post'", 'const blob = await put(')
+    expectBefore(source, "surface: 'wall_post'", 'const blob = await putMemberMedia(')
     expectBefore(source, "surface: 'wall_comment'", 'INSERT INTO wall_comments')
   })
 

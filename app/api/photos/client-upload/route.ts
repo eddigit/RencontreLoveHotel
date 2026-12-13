@@ -1,4 +1,5 @@
-import { del, head } from '@vercel/blob'
+import { del, get, head } from '@vercel/blob'
+import { memberMediaPath, privateMediaToken } from '@/lib/member-media'
 import {
   handleUpload,
   type HandleUploadBody
@@ -60,30 +61,52 @@ function isVercelBlobUrl(value: string) {
     const url = new URL(value)
     return (
       url.protocol === 'https:' &&
-      url.hostname.endsWith('.public.blob.vercel-storage.com')
+      (url.hostname.endsWith('.private.blob.vercel-storage.com') ||
+        url.hostname.endsWith('.public.blob.vercel-storage.com'))
     )
   } catch {
     return false
   }
 }
 
+function isPrivateBlobUrl(value: string) {
+  return new URL(value).hostname.endsWith('.private.blob.vercel-storage.com')
+}
+
+/** Jeton du stockage qui porte l'adresse (privé pour les nouveaux envois). */
+function tokenFor(url: string) {
+  return isPrivateBlobUrl(url) ? privateMediaToken() || undefined : undefined
+}
+
 async function hasValidImageBytes(
   url: string,
   contentType: AllowedImageType
 ) {
-  const response = await fetch(url, {
-    headers: { range: 'bytes=0-11' },
-    cache: 'no-store'
-  })
-  if (!response.ok) return false
+  let bytes: Uint8Array
+  if (isPrivateBlobUrl(url)) {
+    const result = await get(url, {
+      access: 'private',
+      token: tokenFor(url),
+      useCache: false,
+      headers: { range: 'bytes=0-11' }
+    })
+    if (!result || result.statusCode !== 200) return false
+    bytes = new Uint8Array(await new Response(result.stream).arrayBuffer()).slice(0, 12)
+  } else {
+    const response = await fetch(url, {
+      headers: { range: 'bytes=0-11' },
+      cache: 'no-store'
+    })
+    if (!response.ok) return false
+    bytes = new Uint8Array(await response.arrayBuffer()).slice(0, 12)
+  }
 
-  const bytes = new Uint8Array(await response.arrayBuffer()).slice(0, 12)
   return isValidImageSignature(contentType, bytes)
 }
 
 async function deleteInvalidBlob(url: string) {
   try {
-    await del(url)
+    await (isPrivateBlobUrl(url) ? del(url, { token: tokenFor(url) }) : del(url))
   } catch (error) {
     console.error('Invalid profile photo cleanup failed:', error)
   }
@@ -104,7 +127,9 @@ async function confirmProfilePhoto({
     throw new ProfilePhotoUploadError('Photo ou destination invalide.', 400)
   }
 
-  const metadata = await head(url)
+  const metadata = await head(url, { token: tokenFor(url) })
+  // Adresse enregistrée et affichée : /api/media/… pour un fichier privé.
+  const storedUrl = isPrivateBlobUrl(metadata.url) ? memberMediaPath(metadata.pathname) : metadata.url
   const contentType = metadata.contentType as AllowedImageType
   const valid = (
     metadata.pathname.startsWith(userPhotoPrefix(userId)) &&
@@ -124,22 +149,22 @@ async function confirmProfilePhoto({
   if (purpose === 'avatar') {
     await sql`
       UPDATE users
-      SET avatar = ${metadata.url}, updated_at = CURRENT_TIMESTAMP
+      SET avatar = ${storedUrl}, updated_at = CURRENT_TIMESTAMP
       WHERE id = ${userId}
     `
-    return { success: true as const, url: metadata.url }
+    return { success: true as const, url: storedUrl }
   }
 
   const [existingPhoto] = await sql`
     SELECT id FROM photos
-    WHERE user_id = ${userId} AND url = ${metadata.url}
+    WHERE user_id = ${userId} AND url = ${storedUrl}
     LIMIT 1
   `
   if (existingPhoto?.id) {
     return {
       success: true as const,
       id: existingPhoto.id,
-      url: metadata.url
+      url: storedUrl
     }
   }
 
@@ -152,13 +177,13 @@ async function confirmProfilePhoto({
 
   const [photo] = await sql`
     INSERT INTO photos (user_id, url, is_primary)
-    VALUES (${userId}, ${metadata.url}, false)
+    VALUES (${userId}, ${storedUrl}, false)
     RETURNING id
   `
   return {
     success: true as const,
     id: photo.id,
-    url: metadata.url
+    url: storedUrl
   }
 }
 
@@ -168,6 +193,8 @@ export async function POST(request: NextRequest) {
     const result = await handleUpload({
       request,
       body,
+      // Les photos de profil vont dans le stockage privé (lib/member-media.ts).
+      token: privateMediaToken() || undefined,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const session = await getServerSession(authOptions)
         const user = session?.user

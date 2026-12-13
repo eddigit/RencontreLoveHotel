@@ -1,5 +1,6 @@
 import { AlertTriangle, Paperclip } from 'lucide-react'
 import { ModerationAvatar } from '@/components/moderation/moderation-avatar'
+import { MediaViewerTrigger } from '@/components/media-viewer'
 
 export type ThreadMessage = {
   id: string
@@ -31,9 +32,14 @@ export function ConversationThread({ messages, subjectUserId }: {
               </div>
               <p className='mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-white'>{message.content}</p>
               {(message.attachments || []).map(attachment => (
-                <a key={attachment.id} href={attachment.url} target='_blank' rel='noreferrer' className='mt-2 flex items-center gap-2 rounded-lg bg-black/25 px-3 py-2 text-xs text-[#ffb2d9] underline'>
+                <MediaViewerTrigger
+                  key={attachment.id}
+                  media={{ url: attachment.url, media_type: attachment.mediaType || 'image', file_name: attachment.fileName }}
+                  label={`Ouvrir ${attachment.fileName || 'la pièce jointe'}`}
+                  className='mt-2 flex items-center gap-2 rounded-lg bg-black/25 px-3 py-2 text-xs text-[#ffb2d9] underline'
+                >
                   <Paperclip className='h-3.5 w-3.5' /> {attachment.fileName || attachment.mediaType || 'Pièce jointe'}
-                </a>
+                </MediaViewerTrigger>
               ))}
             </div>
           </div>

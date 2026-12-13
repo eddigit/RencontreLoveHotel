@@ -5,7 +5,7 @@ describe('contact safety before message attachment upload', () => {
   it('checks the authenticated member filename before public or private storage', () => {
     const source = readFileSync('app/api/messages/attachments/route.ts', 'utf8')
     const enforcement = source.indexOf('await enforceMemberContent')
-    const upload = source.indexOf('await put(')
+    const upload = source.indexOf('await putMemberMedia(')
 
     expect(source).toContain("surface: 'attachment_filename'")
     expect(source).toContain('actorUserId: String(user.id)')

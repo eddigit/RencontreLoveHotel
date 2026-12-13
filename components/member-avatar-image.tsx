@@ -1,6 +1,6 @@
 'use client'
 
-import { defaultMemberImage } from '@/lib/default-member-image'
+import { defaultMemberImage, isThirdPartyAccountPhoto } from '@/lib/default-member-image'
 
 type Props = {
   src?: string | null
@@ -12,7 +12,7 @@ type Props = {
 
 export function MemberAvatarImage({ src, gender, profileStatus, alt, className }: Props) {
   const fallback = defaultMemberImage({ gender, profile_status: profileStatus })
-  return <img data-member-photo src={src?.trim() || fallback} alt={alt} className={className} loading='lazy'
+  return <img data-member-photo src={src?.trim() && !isThirdPartyAccountPhoto(src) ? src.trim() : fallback} alt={alt} className={className} loading='lazy'
     onError={({ currentTarget }) => {
       if (currentTarget.getAttribute('src') !== fallback) currentTarget.src = fallback
     }}

@@ -56,21 +56,21 @@ describe('sendMessage attachments', () => {
         {
           id: '550e8400-e29b-41d4-a716-446655440020',
           media_type: 'image',
-          url: 'https://cdn.example.com/image.jpg'
+          url: '/api/media/message-attachments/550e8400-e29b-41d4-a716-446655440002/image.jpg'
         }
       ])
       .mockResolvedValueOnce([
         {
           id: '550e8400-e29b-41d4-a716-446655440021',
           media_type: 'audio',
-          url: 'https://cdn.example.com/voice.webm'
+          url: '/api/media/message-attachments/550e8400-e29b-41d4-a716-446655440002/voice.webm'
         }
       ])
       .mockResolvedValueOnce([
         {
           id: '550e8400-e29b-41d4-a716-446655440022',
           media_type: 'video',
-          url: 'https://cdn.example.com/video.mp4'
+          url: '/api/media/message-attachments/550e8400-e29b-41d4-a716-446655440002/video.mp4'
         }
       ])
       .mockResolvedValueOnce([])
@@ -83,21 +83,21 @@ describe('sendMessage attachments', () => {
       attachments: [
         {
           mediaType: 'image',
-          url: 'https://cdn.example.com/image.jpg',
+          url: '/api/media/message-attachments/550e8400-e29b-41d4-a716-446655440002/image.jpg',
           fileName: 'image.jpg',
           mimeType: 'image/jpeg',
           sizeBytes: 42
         },
         {
           mediaType: 'audio',
-          url: 'https://cdn.example.com/voice.webm',
+          url: '/api/media/message-attachments/550e8400-e29b-41d4-a716-446655440002/voice.webm',
           fileName: 'voice.webm',
           mimeType: 'audio/webm',
           sizeBytes: 43
         },
         {
           mediaType: 'video',
-          url: 'https://cdn.example.com/video.mp4',
+          url: '/api/media/message-attachments/550e8400-e29b-41d4-a716-446655440002/video.mp4',
           fileName: 'video.mp4',
           mimeType: 'video/mp4',
           sizeBytes: 44
@@ -110,7 +110,7 @@ describe('sendMessage attachments', () => {
       expect.stringContaining('INSERT INTO message_attachments'),
       expect.arrayContaining([
         '550e8400-e29b-41d4-a716-446655440010',
-        'https://cdn.example.com/image.jpg',
+        '/api/media/message-attachments/550e8400-e29b-41d4-a716-446655440002/image.jpg',
         'image',
         'image.jpg',
         'image/jpeg',

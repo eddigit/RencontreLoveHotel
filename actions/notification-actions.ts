@@ -19,6 +19,7 @@ export type {
 } from '@/lib/notification-service'
 
 import { RENEWAL_FLYER } from '@/lib/renewal-flyer'
+import { isOwnMessageAttachment } from '@/lib/member-media-path'
 import type { MessageAttachmentInput } from '@/lib/validation'
 
 export type InternalBroadcastInput = {
@@ -112,9 +113,7 @@ function normalizeInternalMessage(input: InternalBroadcastInput, adminId: string
 
   const flyer = input.flyer
   if (flyer) {
-    const url = new URL(flyer.url)
-    if (url.protocol !== 'https:' || !url.hostname.endsWith('.public.blob.vercel-storage.com') ||
-        !url.pathname.startsWith('/message-attachments/' + adminId + '/') || flyer.mediaType !== 'image' ||
+    if (!isOwnMessageAttachment(flyer.url, adminId) || flyer.mediaType !== 'image' ||
         !['image/jpeg', 'image/png', 'image/webp'].includes(flyer.mimeType) ||
         !Number.isInteger(flyer.sizeBytes) || flyer.sizeBytes <= 0 || flyer.sizeBytes > 4194304) throw new Error('Flyer invalide')
   }
