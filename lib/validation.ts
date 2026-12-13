@@ -1,11 +1,15 @@
 import { z } from 'zod'
+import { isMemberMediaPath } from '@/lib/member-media-path'
 
 // ==============================
 // SCHÉMAS DE VALIDATION POUR LES MESSAGES
 // ==============================
 
 export const messageAttachmentSchema = z.object({
-  url: z.string().url('URL de piece jointe invalide'),
+  url: z.string().max(1000).refine(
+    value => isMemberMediaPath(value) || /^https:\/\//.test(value),
+    'URL de pièce jointe invalide'
+  ),
   mediaType: z.enum(['image', 'audio', 'video']),
   fileName: z.string().max(255).optional(),
   mimeType: z.string().max(120),

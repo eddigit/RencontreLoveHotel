@@ -451,7 +451,7 @@ describe('sensitive API routes', () => {
       url: 'https://blob.example/photo.png'
     })
     expect(blobPutMock.mock.calls[0][0]).toMatch(
-      /^user-photos\/user-1-\d+\.png$/
+      /^user-photos\/user-1\/\d+\.png$/
     )
   })
 

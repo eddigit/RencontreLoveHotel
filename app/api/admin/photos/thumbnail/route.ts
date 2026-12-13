@@ -1,6 +1,7 @@
 import sharp from 'sharp'
 import { sql } from '@/lib/db'
 import { requireAdmin } from '@/lib/server-auth'
+import { readMemberMediaBytes } from '@/lib/member-media'
 import {
   ADMIN_PHOTO_ID_PATTERN,
   ADMIN_PHOTO_URL_QUERY,
@@ -34,9 +35,8 @@ export async function GET (request: Request) {
   if (!row?.url) return Response.json({ error: 'Image introuvable' }, { status: 404 })
   if (!isFetchableImageUrl(source, row.url)) return Response.json({ error: 'Image hors du stockage du site' }, { status: 415 })
 
-  const upstream = await fetch(row.url, { cache: 'no-store' })
-  if (!upstream.ok) return Response.json({ error: 'Image indisponible' }, { status: 502 })
-  const original = Buffer.from(await upstream.arrayBuffer())
+  const original = await readMemberMediaBytes(row.url)
+  if (!original) return Response.json({ error: 'Image indisponible' }, { status: 502 })
   if (original.byteLength > MAX_SOURCE_BYTES) return Response.json({ error: 'Image trop lourde' }, { status: 413 })
 
   try {

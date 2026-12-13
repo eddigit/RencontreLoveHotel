@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth/next'
-import { put } from '@vercel/blob'
+import { putMemberMedia } from '@/lib/member-media'
 import { authOptions } from '@/lib/auth'
 import { enforceMemberContent } from '@/lib/content-safety-service'
 
@@ -77,13 +77,10 @@ export async function POST (req: NextRequest) {
     throw error
   }
 
-  const blob = await put(
+  const blob = await putMemberMedia(
     `message-attachments/${user.id}/${Date.now()}-${originalName}`,
     file,
-    {
-      access: 'public',
-      contentType: file.type
-    }
+    { contentType: file.type }
   )
 
   return NextResponse.json({

@@ -1,5 +1,6 @@
 'use client'
 
+import { MediaViewerTrigger } from '@/components/media-viewer'
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import { MemberAvatarImage } from './member-avatar-image'
@@ -455,11 +456,17 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
                       aria-label={`Vidéo publiée par ${displayMemberName(post.author_name, 'un membre')}`}
                       src={post.image_url} className='max-h-[520px] w-full' />
                   ) : (
-                  <img data-member-photo
-                    src={post.image_url}
-                    alt={`Photo publiée par ${displayMemberName(post.author_name, 'un membre')}`}
-                    className='max-h-[520px] w-full object-cover'
-                  />
+                  <MediaViewerTrigger
+                    media={{ url: post.image_url, media_type: 'image', file_name: `Photo publiée par ${displayMemberName(post.author_name, 'un membre')}` }}
+                    label='Agrandir la photo'
+                    className='block w-full'
+                  >
+                    <img data-member-photo
+                      src={post.image_url}
+                      alt={`Photo publiée par ${displayMemberName(post.author_name, 'un membre')}`}
+                      className='max-h-[520px] w-full object-cover'
+                    />
+                  </MediaViewerTrigger>
                   )}
                 </div>
               )}

@@ -1,3 +1,4 @@
+import { isMemberMediaPath } from '@/lib/member-media-path'
 /** avatar: the photo shown on the member card; profile: the member's gallery; wall: the community wall; message: images sent in conversations. */
 export type AdminPhotoSource = 'avatar' | 'profile' | 'wall' | 'message'
 
@@ -18,6 +19,7 @@ export const ADMIN_PHOTO_URL_QUERY: Record<AdminPhotoSource, string> = {
  */
 export function isManagedMediaUrl (value: unknown): value is string {
   if (typeof value !== 'string') return false
+  if (isMemberMediaPath(value)) return true
   try {
     const url = new URL(value)
     return url.protocol === 'https:' && /(^|\.)blob\.vercel-storage\.com$/i.test(url.hostname)

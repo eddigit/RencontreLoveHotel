@@ -10,7 +10,8 @@ const NON_MEMBER_PHOTO_MARKERS = [
 
 export function hasEligibleMemberPhoto(value: unknown, uploadedByMember = false) {
   const image = String(value || '').trim().toLowerCase()
-  const isManagedBlob = /^https:\/\/([a-z0-9-]+\.)*blob\.vercel-storage\.com\//.test(image)
+  const isManagedBlob = /^https:\/\/([a-z0-9-]+\.)*blob\.vercel-storage\.com\//.test(image) ||
+    image.startsWith('/api/media/user-photos/')
   return Boolean(image) && (uploadedByMember || isManagedBlob) &&
     !NON_MEMBER_PHOTO_MARKERS.some(marker => image.includes(marker))
 }
@@ -20,7 +21,8 @@ export function eligibleMemberPhotoSql(column: string, uploadedByMemberSql = 'FA
   const normalized = `LOWER(COALESCE(${column}, ''))`
   return `(
     NULLIF(TRIM(${column}), '') IS NOT NULL
-    AND (${uploadedByMemberSql} OR ${normalized} ~ '^https://([a-z0-9-]+\\.)*blob\\.vercel-storage\\.com/')
+    AND (${uploadedByMemberSql} OR ${normalized} ~ '^https://([a-z0-9-]+\\.)*blob\\.vercel-storage\\.com/'
+      OR ${normalized} LIKE '/api/media/user-photos/%')
     AND ${NON_MEMBER_PHOTO_MARKERS.map(marker => `${normalized} NOT LIKE '%${marker}%'`).join('\n    AND ')}
   )`
 }

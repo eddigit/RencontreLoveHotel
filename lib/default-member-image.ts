@@ -10,8 +10,18 @@ export type MemberImageProfile = {
   } | null
 }
 
+/**
+ * Photos venues d'un compte tiers (Google…) : jamais affichées sur le site.
+ * Un membre n'apparaît qu'avec une photo qu'il a lui-même ajoutée.
+ */
+export function isThirdPartyAccountPhoto(value: unknown) {
+  return typeof value === 'string' && /^https?:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|ggpht\.com|fbcdn\.net|fbsbx\.com)\//i.test(value.trim())
+}
+
 export function defaultMemberImage(profile: MemberImageProfile) {
-  const suppliedImage = String(profile.avatar || profile.image || '').trim()
+  const suppliedImage = [profile.avatar, profile.image]
+    .map(value => String(value || '').trim())
+    .find(value => value && !isThirdPartyAccountPhoto(value))
   if (suppliedImage) return suppliedImage
 
   const type = [

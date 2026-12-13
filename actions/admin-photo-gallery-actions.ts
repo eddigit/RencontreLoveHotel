@@ -39,7 +39,8 @@ export async function getAdminPhotoGallery (input: { page?: number; source?: Adm
     SELECT u.id, 'avatar' AS source, u.id AS user_id, true AS is_primary, COALESCE(u.updated_at, u.created_at) AS created_at
     FROM users u
     WHERE NULLIF(TRIM(u.avatar), '') IS NOT NULL
-      AND u.avatar ~* '^https://([a-z0-9-]+\\.)*(blob\\.vercel-storage\\.com|googleusercontent\\.com)/'
+      AND (u.avatar ~* '^https://([a-z0-9-]+\\.)*(blob\\.vercel-storage\\.com|googleusercontent\\.com)/'
+        OR u.avatar LIKE '/api/media/user-photos/%')
       AND NOT EXISTS (SELECT 1 FROM photos own WHERE own.user_id = u.id AND own.url = u.avatar)
     UNION ALL
     SELECT p.id, 'profile' AS source, p.user_id, COALESCE(p.is_primary, false) AS is_primary, p.created_at
