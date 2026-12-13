@@ -45,6 +45,7 @@ import {
 import { reportMember } from '@/actions/member-safety-actions'
 import { useNotifications } from '@/contexts/notification-context'
 import { MemberAvatarImage } from '@/components/member-avatar-image'
+import { MediaViewerTrigger } from '@/components/media-viewer'
 
 interface MessageAttachment {
   id?: string
@@ -115,13 +116,13 @@ function messageDayLabel (value: string) {
 function renderAttachment (attachment: MessageAttachment) {
   if (attachment.media_type === 'image') {
     return (
-      <a href={attachment.url} target='_blank' rel='noreferrer' className='block overflow-hidden rounded-2xl'>
+      <MediaViewerTrigger media={attachment} label='Agrandir la photo' className='block w-full overflow-hidden rounded-2xl'>
         <img
           src={attachment.url}
-          alt={attachment.file_name || 'Image partagee'}
+          alt={attachment.file_name || 'Image partagée'}
           className='max-h-[320px] w-full object-contain'
         />
-      </a>
+      </MediaViewerTrigger>
     )
   }
 
@@ -141,7 +142,7 @@ function renderAttachment (attachment: MessageAttachment) {
 
   return (
     <div className='overflow-hidden rounded-2xl border border-white/10 bg-black/24'>
-      <video controls className='max-h-[360px] w-full bg-black'>
+      <video controls playsInline preload='metadata' className='max-h-[360px] w-full bg-black'>
         <source src={attachment.url} type={attachment.mime_type || undefined} />
       </video>
       <div className='flex items-center justify-between px-3 py-2 text-xs text-white/56'>
@@ -1106,7 +1107,7 @@ export default function ConversationPage ({
                 <h3 className='text-sm font-semibold text-[#f1eee8]'>Médias partagés</h3>
                 <span className='text-xs text-[#aaa69e]'>Chargés dans ce fil</span>
               </div>
-              {sharedAttachments.length > 0 ? <div className='mt-3 grid grid-cols-3 gap-2'>{sharedAttachments.map((attachment, index) => attachment.media_type === 'image' ? <a key={attachment.id || `${attachment.url}-${index}`} href={attachment.url} target='_blank' rel='noreferrer' className='relative aspect-square overflow-hidden rounded-xl border border-[#454952]/35'><img src={attachment.url} alt={attachment.file_name || 'Média partagé'} className='h-full w-full object-cover' /></a> : <div key={attachment.id || `${attachment.url}-${index}`} className='flex aspect-square items-center justify-center rounded-xl border border-[#454952]/35 bg-[#191b20] text-[#aaa69e]'>{attachment.media_type === 'audio' ? <Mic className='h-5 w-5' /> : <Video className='h-5 w-5' />}</div>)}</div> : <div className='mt-3 flex items-center gap-2 rounded-xl border border-[#454952]/35 bg-[#191b20] p-3 text-xs text-[#aaa69e]'><Images className='h-4 w-4' /> Aucun média chargé</div>}
+              {sharedAttachments.length > 0 ? <div className='mt-3 grid grid-cols-3 gap-2'>{sharedAttachments.map((attachment, index) => attachment.media_type === 'image' ? <MediaViewerTrigger key={attachment.id || `${attachment.url}-${index}`} media={attachment} label='Agrandir la photo' className='relative aspect-square overflow-hidden rounded-xl border border-[#454952]/35'><img src={attachment.url} alt={attachment.file_name || 'Média partagé'} className='h-full w-full object-cover' /></MediaViewerTrigger> : <MediaViewerTrigger key={attachment.id || `${attachment.url}-${index}`} media={attachment} label={attachment.media_type === 'audio' ? 'Écouter le message vocal' : 'Lire la vidéo'} className='flex aspect-square items-center justify-center rounded-xl border border-[#454952]/35 bg-[#191b20] text-[#aaa69e]'>{attachment.media_type === 'audio' ? <Mic className='h-5 w-5' /> : <Video className='h-5 w-5' />}</MediaViewerTrigger>)}</div> : <div className='mt-3 flex items-center gap-2 rounded-xl border border-[#454952]/35 bg-[#191b20] p-3 text-xs text-[#aaa69e]'><Images className='h-4 w-4' /> Aucun média chargé</div>}
             </div>
 
             <div className='p-4'>
