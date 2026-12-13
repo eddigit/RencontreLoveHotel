@@ -29,6 +29,8 @@ describe('member email preference actions', () => {
       eventEmailEnabled: false
     })
     expect(sqlMock.query.mock.calls[0][1]).toEqual(['member-1'])
+    // Lire ses réglages n'est pas un choix : rien n'est journalisé.
+    expect(sqlMock.query).toHaveBeenCalledTimes(1)
   })
 
   it('requires authentication before reading or writing', async () => {
@@ -63,6 +65,12 @@ describe('member email preference actions', () => {
 
     expect(sqlMock.query.mock.calls[0][1]).toEqual([
       'member-1', true, false, false, false, false
+    ])
+    // L'enregistrement est journalisé avec les valeurs réellement enregistrées.
+    expect(sqlMock.query.mock.calls[1][0]).toContain('INSERT INTO email_consent_events')
+    expect(sqlMock.query.mock.calls[1][1]).toEqual([
+      'member-1', 'member_settings',
+      'news', true, 'activity', false, 'message', false, 'match', false, 'event', false
     ])
   })
 })
