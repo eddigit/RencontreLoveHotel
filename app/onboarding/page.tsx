@@ -69,7 +69,10 @@ export default function OnboardingPage () {
     }
   }
 
-  if (isLoading) {
+  // N'afficher le squelette qu'au premier chargement : NextAuth repasse en « loading »
+  // pendant update() (après l'envoi de la photo), ce qui démontait le formulaire
+  // et le ramenait à l'étape 1 avec tous les champs vides.
+  if (isLoading && !user) {
     return (
       <MainLayout>
         <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-[#1a0d2e] to-[#3d1155]'>
