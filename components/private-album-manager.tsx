@@ -11,6 +11,7 @@ import {
   Users,
   Video
 } from 'lucide-react'
+import { prepareImageForUpload } from '@/lib/image-preparation'
 
 type Audience = 'members' | 'private'
 type AlbumPhoto = {
@@ -143,8 +144,16 @@ export function PrivateAlbumManager() {
     setError(null)
     setNotice(null)
     try {
+      // Les photos sont allégées dans le navigateur : le serveur n'accepte que
+      // 4 Mo et les fonctions Vercel refusent les corps de plus de 4,5 Mo.
+      const media = file.type.startsWith('video/')
+        ? file
+        : await prepareImageForUpload(file, {
+            maxBytes: 3 * 1024 * 1024,
+            maxDimension: 2048
+          })
       const body = new FormData()
-      body.set('file', file)
+      body.set('file', media)
       body.set('audience', audience)
       body.set(
         'publishToFeed',
@@ -391,7 +400,7 @@ export function PrivateAlbumManager() {
         <input
           ref={inputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+          accept="image/*,video/mp4,video/webm"
           onChange={selectFile}
           className="sr-only"
           disabled={uploading || photos.length >= 12}
@@ -437,7 +446,7 @@ export function PrivateAlbumManager() {
           </div>
         )}
         <p className="mt-2 text-xs text-[#aaa69e]">
-          {photos.length}/12 médias · Photos JPG, PNG ou WebP jusqu’à 4 Mo · Vidéos MP4 ou WebM jusqu’à 3 Mo.
+          {photos.length}/12 médias · Photos de tout format et de tout poids (optimisées automatiquement) · Vidéos MP4 ou WebM jusqu’à 3 Mo.
         </p>
       </div>
       {loading ? (

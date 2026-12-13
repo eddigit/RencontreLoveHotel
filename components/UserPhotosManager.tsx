@@ -95,7 +95,7 @@ export const UserPhotosManager: React.FC<UserPhotosManagerProps> = ({
         <div role='alert' className='mb-3 rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-red-100'>{error}</div>
       )}
       {uploading && (
-        <div className='mb-3 text-sm font-medium text-[#94ffc9]'>Envoi de la photo{uploadProgress > 0 ? ` : ${uploadProgress} %` : '...'}</div>
+        <div className='mb-3 text-sm font-medium text-[#94ffc9]'>{uploadProgress > 0 ? `Envoi de la photo : ${uploadProgress} %` : 'Préparation de la photo…'}</div>
       )}
       <div className='grid grid-cols-2 gap-3 mb-4 sm:grid-cols-3'>
         {photos.map(photo => (
@@ -136,7 +136,7 @@ export const UserPhotosManager: React.FC<UserPhotosManagerProps> = ({
             <span className='text-3xl text-[#c9c7c2]'>+</span>
             <input
               type='file'
-              accept='image/jpeg,image/png,image/webp'
+              accept='image/*'
               ref={fileInputRef}
               className='hidden'
               onChange={handleFileChange}
@@ -145,7 +145,7 @@ export const UserPhotosManager: React.FC<UserPhotosManagerProps> = ({
           </button>
         )}
       </div>
-      {allowUpload ? <><p className='text-sm text-[#c9c7c2]'>Vous pouvez ajouter jusqu'à {maxPhotos} photos.</p><p className='mt-1 text-sm font-medium text-[#c9c7c2]'>Formats acceptés : JPG, PNG ou WebP. Taille maximale : 8 Mo par photo. HEIC iPhone : exportez la photo en JPG.</p></> : <p className='text-sm text-[#c9c7c2]'>Ces photos utilisent l’ancien hébergement. Les liens déjà partagés peuvent encore fonctionner.</p>}
+      {allowUpload ? <><p className='text-sm text-[#c9c7c2]'>Vous pouvez ajouter jusqu'à {maxPhotos} photos.</p><p className='mt-1 text-sm font-medium text-[#c9c7c2]'>Toutes les photos sont acceptées (JPG, PNG, WebP, HEIC iPhone), sans limite de poids : elles sont optimisées automatiquement avant l’envoi.</p></> : <p className='text-sm text-[#c9c7c2]'>Ces photos utilisent l’ancien hébergement. Les liens déjà partagés peuvent encore fonctionner.</p>}
     </div>
   )
 }

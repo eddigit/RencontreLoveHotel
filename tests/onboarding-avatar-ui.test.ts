@@ -11,7 +11,8 @@ describe('onboarding avatar and relationship preferences', () => {
     expect(avatarStep).toContain('Continuer avec l’avatar proposé')
     expect(form).toContain('totalSteps = 5')
     expect(form).toContain('if (step === 2) return true')
-    expect(avatarStep).toContain('Taille maximale : 8 Mo')
+    expect(avatarStep).toContain('sans limite de poids')
+    expect(avatarStep).toContain("accept='image/*'")
   })
 
   it('collects explicit relationship and BDSM choices', () => {

@@ -475,6 +475,7 @@ html:is(.ivoire, .blanc) .text-purple-200 { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .text-purple-200\/70 { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .text-purple-200\/80 { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .text-red-100 { color: rgb(var(--jt-ink)) }
+html:is(.ivoire, .blanc) .text-red-100\/80 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-red-200 { color: rgb(var(--jt-red)) }
 html:is(.ivoire, .blanc) .text-red-300 { color: rgb(var(--jt-red)) }
 html:is(.ivoire, .blanc) .text-red-400 { color: rgb(var(--jt-red)) }

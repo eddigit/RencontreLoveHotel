@@ -163,7 +163,7 @@ export function UserProfileEditor ({
       })
 
       setForm(current => ({ ...current, avatar: result.url }))
-      await update()
+      try { await update() } catch {}
       setUploadMessage('Photo enregistrée')
       router.refresh()
     } catch (error) {
@@ -260,16 +260,16 @@ export function UserProfileEditor ({
           </div>
           <Input
             type='file'
-            accept='image/jpeg,image/png,image/webp'
+            accept='image/*'
             onChange={handleImageChange}
             disabled={uploading}
             className='border-white/10 bg-white/[0.06] text-white file:text-white'
           />
           <p className='text-xs font-medium leading-5 text-white/65'>
-            Formats acceptés : JPG, PNG ou WebP. Taille maximale : 8 Mo par photo. HEIC iPhone : exportez la photo en JPG.
+            Toutes les photos sont acceptées (JPG, PNG, WebP, HEIC iPhone), sans limite de poids : elles sont optimisées automatiquement avant l’envoi.
           </p>
           {uploading && (
-            <p className='text-sm font-medium text-[#94ffc9]'>Envoi de la photo{uploadProgress > 0 ? ` : ${uploadProgress} %` : '...'}</p>
+            <p className='text-sm font-medium text-[#94ffc9]'>{uploadProgress > 0 ? `Envoi de la photo : ${uploadProgress} %` : 'Préparation de la photo…'}</p>
           )}
           {uploadMessage && (
             <p role='status' className='text-sm font-medium text-[#94ffc9]'>

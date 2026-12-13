@@ -5,6 +5,10 @@ import {
   validateImageUploadFile,
   type AllowedImageType
 } from '@/lib/upload-validation'
+import {
+  ImagePreparationError,
+  prepareImageForUpload
+} from '@/lib/image-preparation'
 
 export type ProfilePhotoPurpose = 'avatar' | 'gallery'
 
@@ -14,7 +18,9 @@ type ProfilePhotoUploadResult = {
   url: string
 }
 
-const HEIC_TYPES = new Set(['image/heic', 'image/heif'])
+const CONFIRM_ATTEMPTS = 3
+
+class RetryablePhotoError extends Error {}
 
 export async function parsePhotoUploadResponse(
   response: Response
@@ -33,12 +39,12 @@ export async function parsePhotoUploadResponse(
   if (!response.ok || !result.success || !result.url) {
     if (response.status === 413) {
       throw new Error(
-        'Photo trop lourde. La taille maximale autorisée est de 8 Mo.'
+        'Photo trop lourde. Réessayez : elle sera allégée automatiquement.'
       )
     }
     throw new Error(
       result.error ||
-      "La photo n'a pas pu être envoyée. Vérifiez le format et réessayez."
+      "La photo n'a pas pu être envoyée. Vérifiez votre connexion et réessayez."
     )
   }
 
@@ -58,18 +64,58 @@ function readableUploadError(error: unknown) {
     normalized.includes('maximum size') ||
     normalized.includes('payload_too_large')
   ) {
-    return 'Photo trop lourde. La taille maximale autorisée est de 8 Mo.'
+    return 'Photo trop lourde. Réessayez : elle sera allégée automatiquement.'
   }
   if (
     normalized.includes('content type') ||
-    normalized.includes('mime') ||
-    normalized.includes('format')
+    normalized.includes('mime')
   ) {
-    return 'Format photo non autorisé. Utilisez JPG, PNG ou WebP.'
+    return 'Format photo non reconnu. Choisissez une autre photo.'
+  }
+  if (
+    normalized.includes('failed to fetch') ||
+    normalized.includes('network') ||
+    normalized.includes('load failed')
+  ) {
+    return "La connexion a été interrompue pendant l'envoi. Vérifiez votre réseau et réessayez."
   }
 
   return message ||
     "La photo n'a pas pu être envoyée. Vérifiez votre connexion et réessayez."
+}
+
+function wait(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+// La confirmation est idempotente côté serveur (avatar : mise à jour ;
+// galerie : la photo déjà enregistrée est renvoyée telle quelle), on peut
+// donc la rejouer si le serveur a eu un incident passager.
+async function confirmUploadedPhoto(
+  purpose: ProfilePhotoPurpose,
+  url: string
+) {
+  let lastError: unknown
+  for (let attempt = 1; attempt <= CONFIRM_ATTEMPTS; attempt += 1) {
+    try {
+      const response = await fetch('/api/photos/client-upload', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ purpose, url })
+      })
+      if (response.status >= 500 && attempt < CONFIRM_ATTEMPTS) {
+        throw new RetryablePhotoError(`HTTP ${response.status}`)
+      }
+      return await parsePhotoUploadResponse(response)
+    } catch (error) {
+      lastError = error
+      const transient =
+        error instanceof RetryablePhotoError || error instanceof TypeError
+      if (!transient || attempt >= CONFIRM_ATTEMPTS) break
+      await wait(400 * attempt)
+    }
+  }
+  throw lastError
 }
 
 export async function uploadProfilePhoto({
@@ -83,13 +129,17 @@ export async function uploadProfilePhoto({
   userId: string
   onProgress?: (percentage: number) => void
 }): Promise<ProfilePhotoUploadResult> {
-  if (HEIC_TYPES.has(file.type.toLowerCase()) || /\.hei[cf]$/i.test(file.name)) {
+  let prepared: File
+  try {
+    prepared = await prepareImageForUpload(file)
+  } catch (error) {
+    if (error instanceof ImagePreparationError) throw error
     throw new Error(
-      'Format HEIC non accepté. Sur iPhone, choisissez une photo JPG/PNG/WebP ou activez le format « Le plus compatible ».'
+      "La photo n'a pas pu être préparée. Essayez une autre photo."
     )
   }
 
-  const validation = await validateImageUploadFile(file)
+  const validation = await validateImageUploadFile(prepared)
   if (!validation.ok) throw new Error(validation.error)
 
   try {
@@ -98,20 +148,15 @@ export async function uploadProfilePhoto({
       encodeURIComponent(userId),
       `${Date.now()}-${crypto.randomUUID()}.${validation.extension}`
     ].join('/')
-    const blob = await upload(pathname, file, {
+    const blob = await upload(pathname, prepared, {
       access: 'public',
-      contentType: file.type as AllowedImageType,
+      contentType: prepared.type as AllowedImageType,
       handleUploadUrl: '/api/photos/client-upload',
       clientPayload: JSON.stringify({ purpose }),
       onUploadProgress: progress => onProgress?.(Math.round(progress.percentage))
     })
-    const response = await fetch('/api/photos/client-upload', {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ purpose, url: blob.url })
-    })
 
-    return await parsePhotoUploadResponse(response)
+    return await confirmUploadedPhoto(purpose, blob.url)
   } catch (error) {
     throw new Error(readableUploadError(error))
   }

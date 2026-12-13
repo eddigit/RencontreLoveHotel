@@ -90,3 +90,49 @@ describe('profile photo client upload', () => {
     expect(uploadMock).not.toHaveBeenCalled()
   })
 })
+
+describe('profile photo client upload resilience', () => {
+  beforeEach(() => {
+    uploadMock.mockReset()
+    vi.unstubAllGlobals()
+  })
+
+  it('retries the confirmation when the server has a transient failure', async () => {
+    uploadMock.mockResolvedValue({
+      url: 'https://store.public.blob.vercel-storage.com/user-photo.png'
+    })
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response('boom', { status: 500 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          success: true,
+          url: 'https://store.public.blob.vercel-storage.com/user-photo.png'
+        })
+      )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await uploadProfilePhoto({
+      file: pngFile(),
+      purpose: 'avatar',
+      userId: 'user-1'
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(result.url).toContain('user-photo.png')
+  })
+
+  it('does not retry a refused photo', async () => {
+    uploadMock.mockResolvedValue({
+      url: 'https://store.public.blob.vercel-storage.com/user-photo.png'
+    })
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json({ error: 'La photo envoyée est invalide ou non autorisée.' }, { status: 400 })
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      uploadProfilePhoto({ file: pngFile(), purpose: 'avatar', userId: 'user-1' })
+    ).rejects.toThrow('invalide')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
