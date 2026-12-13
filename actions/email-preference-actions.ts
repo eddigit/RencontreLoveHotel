@@ -53,16 +53,7 @@ export async function getOwnEmailPreferences(): Promise<OwnEmailPreferences> {
      FROM email_preferences WHERE user_id = $1 LIMIT 1`,
     [user.id]
   )
-  const saved = mapRow(rows[0])
-  // Chaque enregistrement du membre est un choix : on le journalise, oui comme non.
-  await recordEmailConsentEvents(user.id, [
-    { kind: 'news', granted: saved.campaignOptIn },
-    { kind: 'activity', granted: saved.activityEmailConsent },
-    { kind: 'message', granted: saved.messageEmailEnabled },
-    { kind: 'match', granted: saved.matchEmailEnabled },
-    { kind: 'event', granted: saved.eventEmailEnabled }
-  ], 'member_settings').catch(() => console.error('Journal des choix e-mail non enregistré.'))
-  return saved
+  return mapRow(rows[0])
 }
 
 /**
@@ -111,5 +102,14 @@ export async function updateOwnEmailPreferences(
       preference.eventEmailEnabled
     ]
   )
-  return mapRow(rows[0])
+  const saved = mapRow(rows[0])
+  // Chaque enregistrement du membre est un choix : on le journalise, oui comme non.
+  await recordEmailConsentEvents(user.id, [
+    { kind: 'news', granted: saved.campaignOptIn },
+    { kind: 'activity', granted: saved.activityEmailConsent },
+    { kind: 'message', granted: saved.messageEmailEnabled },
+    { kind: 'match', granted: saved.matchEmailEnabled },
+    { kind: 'event', granted: saved.eventEmailEnabled }
+  ], 'member_settings').catch(() => console.error('Journal des choix e-mail non enregistré.'))
+  return saved
 }
