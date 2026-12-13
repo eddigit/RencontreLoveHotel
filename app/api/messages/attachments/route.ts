@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth/next'
-import { putMemberMedia } from '@/lib/member-media'
+import { isSafeMemberMediaType, putMemberMedia } from '@/lib/member-media'
 import { authOptions } from '@/lib/auth'
 import { enforceMemberContent } from '@/lib/content-safety-service'
 
@@ -44,7 +44,7 @@ export async function POST (req: NextRequest) {
   }
 
   const mediaType = getMediaType(file.type)
-  const isAllowed = ALLOWED_PREFIXES.some(prefix => file.type.startsWith(prefix))
+  const isAllowed = ALLOWED_PREFIXES.some(prefix => file.type.startsWith(prefix)) && isSafeMemberMediaType(file.type)
 
   if (!mediaType || !isAllowed) {
     return NextResponse.json(

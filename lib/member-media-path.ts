@@ -49,3 +49,18 @@ export function isOwnMessageAttachment(url: string, senderId: string) {
     return false
   }
 }
+
+/**
+ * Formats affichables d'un média de membre. Tout autre type (SVG, HTML, PDF…)
+ * est refusé à l'envoi et, s'il existait, servi en téléchargement inerte :
+ * un fichier envoyé par un membre ne doit jamais s'exécuter sur le site.
+ */
+export const SAFE_MEMBER_MEDIA_TYPES = new Set([
+  'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/heic', 'image/heif',
+  'audio/webm', 'audio/ogg', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/wav', 'audio/x-m4a',
+  'video/mp4', 'video/webm', 'video/quicktime'
+])
+
+export function isSafeMemberMediaType(value: unknown) {
+  return typeof value === 'string' && SAFE_MEMBER_MEDIA_TYPES.has(value.split(';')[0].trim().toLowerCase())
+}

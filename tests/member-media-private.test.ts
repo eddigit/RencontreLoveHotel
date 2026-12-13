@@ -97,3 +97,17 @@ describe('/api/media : contrôle d’accès', () => {
     expect((await call('partners/x.webp')).status).toBe(404)
   })
 })
+
+describe('/api/media : un fichier de membre ne s’exécute jamais', () => {
+  beforeEach(() => { sessionMock.mockReset(); queryMock.mockReset(); getMock.mockReset(); vi.stubEnv('MEDIA_PRIVATE_READ_WRITE_TOKEN', 'vercel_blob_rw_test') })
+  it('un SVG est servi en téléchargement inerte, avec protection', async () => {
+    sessionMock.mockResolvedValue({ user: { id: ALICE } })
+    queryMock.mockResolvedValueOnce([{ id: ALICE, role: 'user', status: 'active', is_banned: false }])
+    getMock.mockResolvedValue({ statusCode: 200, stream: new Response('<svg/>').body, headers: new Headers(), blob: { contentType: 'image/svg+xml' } })
+    const { GET } = await import('@/app/api/media/[...path]/route')
+    const res = await GET(new Request('https://x.test/api/media/user-photos/u/x.svg') as any, { params: Promise.resolve({ path: ['user-photos', 'u', 'x.svg'] }) })
+    expect(res.headers.get('content-type')).toBe('application/octet-stream')
+    expect(res.headers.get('content-disposition')).toBe('attachment')
+    expect(res.headers.get('content-security-policy')).toContain('sandbox')
+  })
+})
