@@ -23,7 +23,7 @@ describe('one-click news unsubscribe', () => {
     expect(isPublicPath('/actualites/desinscription')).toBe(true)
     const page = readFileSync('app/actualites/desinscription/page.tsx', 'utf8')
     expect(page).toContain("<form action={confirmUnsubscribe}")
-    expect(page).toContain('campaign_opt_in = FALSE')
+    expect(page).toContain('applyEmailUnsubscribe(memberId, scope')
     expect(page).not.toMatch(/DELETE FROM/i)
   })
 

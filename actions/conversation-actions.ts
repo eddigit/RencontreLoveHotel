@@ -676,8 +676,8 @@ export async function sendMessage({ conversationId, senderId, content, attachmen
       recipientId: recipient.user_id,
       purpose: 'message_alert',
       notificationKey: `message:${newMessage.id}`,
-      subject: 'Nouveau message sur Joug Rencontre',
-      text: 'Vous avez reçu un nouveau message. Connectez-vous pour le consulter en toute confidentialité.',
+      subject: 'Nouvelle notification sur votre compte',
+      text: 'Vous avez reçu un nouveau message. Connectez-vous pour le lire.',
       path: `/messages/${conversationId}`
     })
   }

@@ -468,8 +468,8 @@ export async function subscribeToEvent(eventId: string, userId: string) {
       recipientId: userId,
       purpose: 'event_alert',
       notificationKey: `event-joined:${eventId}:${userId}`,
-      subject: 'Votre participation à un événement est confirmée',
-      text: 'Votre inscription à un événement est confirmée. Connectez-vous pour consulter les détails.',
+      subject: 'Confirmation d’inscription',
+      text: 'Votre inscription est confirmée. Connectez-vous pour consulter les détails.',
       path: '/events'
     })
   }

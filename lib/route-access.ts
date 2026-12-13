@@ -34,6 +34,8 @@ const publicPrefixes = [
   '/api/auth',
   // Serveur MCP de l'agent : authentifié par jeton dédié (lib/mcp/auth.ts), pas par session.
   '/api/mcp',
+  '/api/email/unsubscribe',
+  '/api/email/provider-events',
   '/api/verify-email',
   '/api/resend-verification',
   '/api/account/request-password-reset',

@@ -36,7 +36,10 @@ export default function RegisterPage () {
     password: '',
     adult: false,
     agreeTerms: false,
-    antiSolicitation: false
+    antiSolicitation: false,
+    // Facultatifs, jamais cochés d'avance : un oui comme un non est enregistré avec sa date.
+    newsOptIn: false,
+    activityOptIn: false
   })
 
   const router = useRouter()
@@ -69,7 +72,8 @@ export default function RegisterPage () {
           adult: formData.adult,
           terms: formData.agreeTerms,
           antiSolicitation: formData.antiSolicitation,
-          versions: LEGAL_POLICY_VERSIONS
+          versions: LEGAL_POLICY_VERSIONS,
+          emailChoices: { news: formData.newsOptIn, activity: formData.activityOptIn }
         },
         referralToken
       )
@@ -110,6 +114,7 @@ export default function RegisterPage () {
           terms: formData.agreeTerms,
           antiSolicitation: formData.antiSolicitation,
           versions: LEGAL_POLICY_VERSIONS,
+          emailChoices: { news: formData.newsOptIn, activity: formData.activityOptIn },
           referralToken
         })
       })
@@ -258,6 +263,29 @@ export default function RegisterPage () {
                       J’accepte l’interdiction de toute sollicitation sexuelle contre argent, cadeau, service ou avantage.
                     </label>
                   </div>
+                  <fieldset className='space-y-2 border-t border-white/10 pt-3'>
+                    <legend className='text-xs text-muted-foreground'>Facultatif, modifiable à tout moment dans votre profil</legend>
+                    <div className='flex items-start space-x-2'>
+                      <Checkbox
+                        id='newsOptIn'
+                        checked={formData.newsOptIn}
+                        onCheckedChange={checked => setFormData({ ...formData, newsOptIn: checked === true })}
+                      />
+                      <label htmlFor='newsOptIn' className='text-sm leading-5'>
+                        Recevoir les actualités et les prochains rendez-vous du cercle par e-mail
+                      </label>
+                    </div>
+                    <div className='flex items-start space-x-2'>
+                      <Checkbox
+                        id='activityOptIn'
+                        checked={formData.activityOptIn}
+                        onCheckedChange={checked => setFormData({ ...formData, activityOptIn: checked === true })}
+                      />
+                      <label htmlFor='activityOptIn' className='text-sm leading-5'>
+                        Être prévenu par e-mail de l’activité de mon compte (messages, demandes, événements)
+                      </label>
+                    </div>
+                  </fieldset>
                   <Button
                     type='submit'
                     className='w-full h-11'

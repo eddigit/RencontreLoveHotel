@@ -926,8 +926,8 @@ export async function sendMatchRequest(
       recipientId: receiverId,
       purpose: 'match_alert',
       notificationKey: `match-request:${matchId || `${requesterId}:${receiverId}`}`,
-      subject: 'Une nouvelle demande de match vous attend',
-      text: 'Une nouvelle demande de match est disponible. Connectez-vous pour y répondre.',
+      subject: 'Nouvelle notification sur votre compte',
+      text: 'Une nouvelle demande de contact vous attend. Connectez-vous pour y répondre.',
       path: '/matches'
     })
     await trackProductEvent({
@@ -1023,8 +1023,8 @@ export async function acceptMatchRequest(requesterId: string, receiverId: string
       recipientId: requesterId,
       purpose: 'match_alert',
       notificationKey: `match-accepted:${conversationId}`,
-      subject: 'Votre demande de match a été acceptée',
-      text: 'Votre demande de match a été acceptée. Connectez-vous pour continuer votre échange.',
+      subject: 'Nouvelle notification sur votre compte',
+      text: 'Votre demande de contact a été acceptée. Connectez-vous pour continuer l’échange.',
       path: `/messages/${conversationId}`
     })
     await trackProductEvent({

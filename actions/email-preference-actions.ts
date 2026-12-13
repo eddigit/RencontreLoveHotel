@@ -2,6 +2,7 @@
 
 import { sql } from '@/lib/db'
 import { requireCurrentUser } from '@/lib/server-auth'
+import { recordEmailConsentEvents } from '@/lib/email-consent'
 
 export type OwnEmailPreferences = {
   campaignOptIn: boolean
@@ -52,7 +53,16 @@ export async function getOwnEmailPreferences(): Promise<OwnEmailPreferences> {
      FROM email_preferences WHERE user_id = $1 LIMIT 1`,
     [user.id]
   )
-  return mapRow(rows[0])
+  const saved = mapRow(rows[0])
+  // Chaque enregistrement du membre est un choix : on le journalise, oui comme non.
+  await recordEmailConsentEvents(user.id, [
+    { kind: 'news', granted: saved.campaignOptIn },
+    { kind: 'activity', granted: saved.activityEmailConsent },
+    { kind: 'message', granted: saved.messageEmailEnabled },
+    { kind: 'match', granted: saved.matchEmailEnabled },
+    { kind: 'event', granted: saved.eventEmailEnabled }
+  ], 'member_settings').catch(() => console.error('Journal des choix e-mail non enregistré.'))
+  return saved
 }
 
 /**
@@ -67,13 +77,14 @@ export async function updateOwnEmailPreferences(
   const preference = normalizePreferences(input)
   const rows = await sql.query<Record<string, unknown>[]>(
     `INSERT INTO email_preferences (
-       user_id, campaign_opt_in, campaign_opt_in_at, opted_out_at,
+       user_id, campaign_opt_in, campaign_opt_in_at, opted_out_at, source,
        activity_email_consent, activity_email_decided_at, activity_email_source,
        message_email_enabled, match_email_enabled, event_email_enabled, updated_at
      ) VALUES (
        $1, $2,
        CASE WHEN $2 THEN CURRENT_TIMESTAMP ELSE NULL END,
        CASE WHEN $2 THEN NULL ELSE CURRENT_TIMESTAMP END,
+       'member_settings',
        $3, CURRENT_TIMESTAMP, 'member_settings', $4, $5, $6, CURRENT_TIMESTAMP
      )
      ON CONFLICT (user_id) DO UPDATE SET
@@ -81,6 +92,7 @@ export async function updateOwnEmailPreferences(
        campaign_opt_in_at = CASE WHEN EXCLUDED.campaign_opt_in
          THEN COALESCE(email_preferences.campaign_opt_in_at, CURRENT_TIMESTAMP) ELSE NULL END,
        opted_out_at = CASE WHEN EXCLUDED.campaign_opt_in THEN NULL ELSE CURRENT_TIMESTAMP END,
+       source = 'member_settings',
        activity_email_consent = EXCLUDED.activity_email_consent,
        activity_email_decided_at = CURRENT_TIMESTAMP,
        activity_email_source = 'member_settings',

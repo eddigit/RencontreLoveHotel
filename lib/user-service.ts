@@ -1,4 +1,5 @@
 import { executeQuery } from "./db"
+import { applyRegistrationEmailChoices, normalizeRegistrationEmailChoices } from '@/lib/email-consent'
 import { hash, compare } from "bcryptjs"
 import { v4 as uuidv4 } from "uuid"
 import {
@@ -364,6 +365,10 @@ export async function getOrCreateOAuthUser({
   )
   const user = created[0] || null
   if (user) await recordMemberReferral(user.id, referralToken)
+  if (user) {
+    await applyRegistrationEmailChoices(user.id, normalizeRegistrationEmailChoices(consent.emailChoices), 'registration_google')
+      .catch(() => console.error("Choix e-mail de l'inscription Google non enregistrés."))
+  }
   return user
 }
 

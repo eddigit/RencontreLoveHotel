@@ -1,6 +1,7 @@
 "use server"
 
 import type { Notification } from "@/components/notifications-dropdown"
+import { applyRegistrationEmailChoices, normalizeRegistrationEmailChoices } from '@/lib/email-consent'
 import type { OnboardingData } from "@/components/onboarding-form"
 import { acceptMatchRequest } from "@/actions/user-actions"
 import { saveOnboardingData } from "@/lib/onboarding-service"
@@ -199,6 +200,12 @@ export async function registerUser(
     }
 
     await recordMemberReferral(user.id, referralToken)
+
+    try {
+      await applyRegistrationEmailChoices(user.id, normalizeRegistrationEmailChoices(consent.emailChoices), 'registration')
+    } catch {
+      console.error("Choix e-mail de l'inscription non enregistrés.")
+    }
 
     try {
       await sendRegistrationAdminNotification({

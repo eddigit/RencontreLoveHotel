@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { memberMailFrom } from '@/lib/email-sender'
 import { getUserByEmail, updateUserResetToken } from "@/lib/user-service";
 import { v4 as uuidv4 } from "uuid";
 import nodemailer from "nodemailer";
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
   });
 
   await transporter.sendMail({
-    from: process.env.SMTP_FROM || "no-reply@rencontrelovehotel.com",
+    from: memberMailFrom(),
     to: email,
     subject,
     html: body,
