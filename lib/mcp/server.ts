@@ -6,8 +6,10 @@ import {
 } from '@/lib/mcp/protocol'
 
 const INSTRUCTIONS = [
-  'Serveur de modération et de réponse pour la plateforme Joug.',
-  'Commencez par platform_overview puis moderation_queue_list. Lisez le dossier (moderation_case_get) avant toute décision.',
+  'Serveur de modération, d’animation et de pilotage pour la plateforme Joug.',
+  'Commencez par platform_overview puis moderation_queue_list. Lisez le dossier (moderation_case_get) avant toute décision ; si une conversation est rattachée, lisez-la avec moderation_conversation_read.',
+  'Relance : members_search pour cibler, broadcast_preview puis broadcast_send pour une annonce dans l’application. L’e-mail groupé reste réservé à un humain.',
+  'Événements : events_list, event_create (brouillon), event_set_publication pour publier. Tendances : stats_timeseries.',
   'Toute action d’écriture exige un motif détaillé et est journalisée. Les comptes administrateurs et modérateurs sont protégés.',
   'En cas de doute sur une sanction lourde (bannissement), préférez une suspension ou une escalade vers un humain.'
 ].join(' ')
@@ -22,7 +24,7 @@ export async function handleRpc(message: JsonRpcRequest, agent: McpAgent): Promi
         result: {
           protocolVersion: negotiateProtocol(message.params?.protocolVersion),
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'joug-moderation', version: '1.0.0' },
+          serverInfo: { name: 'joug-moderation', version: '1.1.0' },
           instructions: INSTRUCTIONS
         }
       }
