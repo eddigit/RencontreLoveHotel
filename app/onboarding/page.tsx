@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { saveUserPreferences } from '@/app/actions'
 import { toast } from '@/components/ui/use-toast'
 import MainLayout from '@/components/layout/main-layout'
+import { isStaleDeploymentError, reloadForNewVersion } from '@/lib/stale-deployment'
 
 export default function OnboardingPage () {
   const { user, isLoading, completeOnboarding } = useAuth()
@@ -50,6 +51,13 @@ export default function OnboardingPage () {
       router.refresh()
     } catch (error) {
       console.error("Erreur lors de l'enregistrement des préférences:", error)
+      if (isStaleDeploymentError(error)) {
+        toast({
+          title: 'Mise à jour du site',
+          description: 'Une nouvelle version vient d’être installée. La page se recharge, vos informations seront à ressaisir une dernière fois.'
+        })
+        if (reloadForNewVersion()) return
+      }
       toast({
         title: 'Une erreur est survenue',
         description:

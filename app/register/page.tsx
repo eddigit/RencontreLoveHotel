@@ -21,6 +21,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { signIn } from 'next-auth/react'
 import { registerUser } from '@/app/actions'
 import { AuthPageShell } from '@/components/auth-page-shell'
+import { isStaleDeploymentError, reloadForNewVersion } from '@/lib/stale-deployment'
 import { LEGAL_POLICY_VERSIONS } from '@/lib/legal-policy'
 import { shouldShowOAuthProviders } from '@/lib/oauth-visibility'
 
@@ -82,6 +83,10 @@ export default function RegisterPage () {
       }
     } catch (error) {
       console.error("Erreur lors de l'inscription:", error)
+      if (isStaleDeploymentError(error)) {
+        setError('Une nouvelle version du site vient d’être installée. La page se recharge : vos informations seront à ressaisir une dernière fois.')
+        if (reloadForNewVersion()) return
+      }
       setError('Une erreur est survenue. Réessayez dans quelques instants.')
     } finally {
       setIsSubmitting(false)
