@@ -1,4 +1,5 @@
 import type { AnimationHistory } from '@/actions/animation-actions'
+import { relaunch } from '@/lib/member-relaunch'
 import { ANIMATION_AUDIENCES, findAnimationTemplate } from '@/lib/animation-templates'
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Paris' })
@@ -20,7 +21,7 @@ export function AnimationHistoryList ({ history }: { history: AnimationHistory |
             return (
               <li key={entry.id} className='rounded-xl border border-white/10 p-4'>
                 <div className='flex flex-wrap items-baseline justify-between gap-2'>
-                  <p className='font-semibold'>{template?.label ?? entry.templateId} · {audience?.label ?? entry.audience}</p>
+                  <p className='font-semibold'>{entry.templateId === relaunch.id ? 'Relance des membres' : template?.label ?? entry.templateId} · {audience?.label ?? entry.audience}</p>
                   <time dateTime={entry.createdAt} className='text-sm text-white/65'>{dateFormat.format(new Date(entry.createdAt))}</time>
                 </div>
                 <p className='mt-1 break-words text-sm text-white/75'>« {entry.title} »</p>

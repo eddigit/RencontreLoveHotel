@@ -1,5 +1,6 @@
 "use server"
 
+import { isMemberRelaunch } from '@/lib/member-relaunch'
 import { sql } from "@/lib/db"
 import {
   createAppNotificationInternal,
@@ -103,6 +104,7 @@ function normalizeInternalMessage(input: InternalBroadcastInput, adminId: string
   const description = input.description.trim().slice(0, 2000)
   const priority: NotificationPriority = input.priority || 'normal'
 
+  if (isMemberRelaunch(title, description)) throw new Error('Utilisez la relance des membres dans Animation pour ce message.')
   if (title.length < 3) {
     throw new Error('Titre requis')
   }

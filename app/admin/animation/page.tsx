@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getServerSession } from 'next-auth'
@@ -29,10 +30,15 @@ export default async function AdminAnimationPage () {
             <div>
               <h2 id='animation-heading' className='text-3xl font-bold tracking-tight sm:text-4xl'>Animation</h2>
               <p className='mt-1 text-sm text-white/70'>
-                Écrire aux membres en un clic, par message interne et, pour ceux qui l’ont accepté, par e-mail.
+                Préparez une relance sans e-mail ou personnalisez une campagne classique.
               </p>
             </div>
           </header>
+          <Link href='/admin/animation/relance' className='block rounded-2xl border border-[#d6bc87]/40 bg-white/[.04] p-5 hover:border-[#d6bc87]'>
+            <h3 className='text-lg font-bold text-[#d6bc87]'>Relance des membres · Et si on se retrouvait sur Joug ? →</h3>
+            <p className='mt-1 text-sm'>Message privé, flyer et alerte dans Joug. Notification discrète sur les appareils abonnés. Aucun e-mail.</p>
+          </Link>
+          <h3 className='text-xl font-bold'>Campagne classique</h3>
           <AnimationComposer />
           <AnimationHistoryList history={history} />
         </section>

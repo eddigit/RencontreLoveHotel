@@ -6,6 +6,7 @@ import { isHardBounceError } from '@/lib/email-sender'
 import { memberMailFrom } from '@/lib/email-sender'
 import { renewalEmailHtml } from '@/lib/renewal-flyer'
 import nodemailer from 'nodemailer'
+import { isMemberRelaunch } from '@/lib/member-relaunch'
 import { sql } from '@/lib/db'
 import { requireAdmin } from '@/lib/server-auth'
 import { canSendEmailForPurpose } from '@/lib/email-policy'
@@ -294,6 +295,7 @@ export async function sendAnimationMessage (input: AnimationSendInput): Promise<
 
   const title = String(input.title || '').trim().slice(0, 180)
   const body = String(input.body || '').trim().slice(0, 2000)
+  if (isMemberRelaunch(title, body)) return { status: 'invalid', message: 'Utilisez la relance des membres dans Animation pour ce message.' }
   if (title.length < 3) return { status: 'invalid', message: 'Le titre est trop court.' }
   if (body.length < 8) return { status: 'invalid', message: 'Le message est trop court.' }
 
