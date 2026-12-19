@@ -171,12 +171,12 @@ export async function reportMember(input: {
     type: 'member_report',
     title: 'Nouveau signalement membre',
     description: 'Un dossier confidentiel attend un examen humain.',
-    link: moderationCaseId ? `/moderation/${moderationCaseId}` : '/admin/diagnostic',
+    link: moderationCaseId ? `/moderation/${moderationCaseId}` : '/admin/moderateur#signalements',
     priority: 'high',
     category: 'moderation',
     audience: reviewer.role === 'admin' ? 'admin' : 'user',
     metadata: { reportId: report.id, caseId: moderationCaseId },
-    createdBy: currentUser.id
+    createdBy: reviewer.role === 'admin' ? currentUser.id : null
   })))
 
   return { success: true, reportId: report.id }

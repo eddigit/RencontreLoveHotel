@@ -7,7 +7,14 @@ const { query, requireCurrentUser, createAppNotification } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/db', () => ({ sql: { query } }))
-vi.mock('@/lib/server-auth', () => ({ requireCurrentUser }))
+vi.mock('@/lib/server-auth', () => ({
+  requireCurrentUser,
+  requireAdmin: async () => {
+    const user = await requireCurrentUser()
+    if (user.role !== 'admin') throw new Error('Accès administrateur requis')
+    return user
+  }
+}))
 vi.mock('@/lib/notification-service', () => ({ createAppNotificationInternal: createAppNotification }))
 
 import { requireModerator } from '@/lib/moderation-auth'
@@ -67,10 +74,11 @@ describe('community moderator least privilege', () => {
     )
   })
 
-  it('reserves permanent bans for administrators', async () => {
+  it.each(['no_action', 'reminder', 'warning', 'message_restriction', 'suspension', 'permanent_ban', 'legal_escalation'] as const)(
+    'reserves %s for administrators', async action => {
     requireCurrentUser.mockResolvedValue({ id: 'mod-1', role: 'community_moderator' })
     await expect(createModerationDecision({
-      caseId: 'case-1', action: 'permanent_ban', reason: 'Motif vérifié'
+      caseId: 'case-1', action, reason: 'Motif vérifié'
     })).rejects.toThrow('administrateur')
     expect(query).not.toHaveBeenCalled()
   })

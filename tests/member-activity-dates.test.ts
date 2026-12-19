@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 const { guard, query } = vi.hoisted(() => ({ guard: vi.fn(), query: vi.fn() }))
-vi.mock('@/lib/moderation-auth', () => ({ requireModerator: guard }))
+vi.mock('@/lib/server-auth', () => ({ requireAdmin: guard }))
 vi.mock('@/lib/db', () => ({ sql: query }))
 import { getStaffMemberActivityDates } from '@/actions/member-activity-dates'
 

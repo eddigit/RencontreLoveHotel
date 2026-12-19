@@ -3,7 +3,7 @@ import { memberMailFrom } from '@/lib/email-sender'
 import { getUserByEmail, updateUserResetToken } from "@/lib/user-service";
 import { v4 as uuidv4 } from "uuid";
 import nodemailer from "nodemailer";
-import { getOption } from "@/actions/user-actions";
+import { readSiteOption } from '@/lib/site-options'
 
 export async function POST(req: NextRequest) {
   const requestBody = await req.json();
@@ -26,8 +26,8 @@ export async function POST(req: NextRequest) {
   await updateUserResetToken(user.id, token);
 
   // Fetch email template
-  const subjectTemplate = (await getOption("password_reset_email_subject")) || "Réinitialisez votre mot de passe sur Joug";
-  const bodyTemplate = (await getOption("password_reset_email_body")) ||
+  const subjectTemplate = (await readSiteOption("password_reset_email_subject")) || "Réinitialisez votre mot de passe sur Joug";
+  const bodyTemplate = (await readSiteOption("password_reset_email_body")) ||
     `Bonjour [name],\n\nVous avez demandé à réinitialiser votre mot de passe.\n\nVeuillez cliquer sur le lien ci-dessous pour réinitialiser votre mot de passe :\n\n[reset-link]\n\nSi vous n'avez pas demandé cette réinitialisation, ignorez cet email.\n\nL'équipe Joug`;
 
   // Replace placeholders

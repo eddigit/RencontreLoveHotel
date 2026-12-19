@@ -92,6 +92,7 @@ export default function AdminModerationPage () {
                   claire de chaque action. La messagerie privée complète n’est jamais ouverte en masse.
                 </p>
               </div>
+              <Link className='font-semibold underline' href='/admin/moderateur'>Vue modérateur et signalements</Link>
               <Button asChild className='h-12 shrink-0 bg-graphite px-6 font-black text-graphite-ink'>
                 <Link href='/moderation'>Ouvrir la file sécurisée</Link>
               </Button>

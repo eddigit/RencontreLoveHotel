@@ -92,6 +92,11 @@ export function isAdminPath(pathname: string) {
   return matchesPrefix(normalized, '/admin') || matchesPrefix(normalized, '/api/admin')
 }
 
+// New admin pages and all /api/admin endpoints remain administrator-only.
+export function isModeratorDashboard(pathname: string) {
+  return normalizePath(pathname) === '/admin/moderateur'
+}
+
 export function isProtectedPagePath(pathname: string) {
   const normalized = normalizePath(pathname)
   // An exact public page wins over a protected prefix: /partenaires is for

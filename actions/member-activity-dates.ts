@@ -1,10 +1,10 @@
 'use server'
 
-import { requireModerator } from '@/lib/moderation-auth'
+import { requireAdmin } from '@/lib/server-auth'
 import { sql } from '@/lib/db'
 
 export async function getStaffMemberActivityDates(memberId: string) {
-  await requireModerator()
+  await requireAdmin()
   const [row] = await sql`
     SELECT u.last_seen_at,
       (SELECT max(created_at) FROM auth_logs

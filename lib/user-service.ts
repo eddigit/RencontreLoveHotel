@@ -17,7 +17,7 @@ export interface User {
   id: string
   email: string
   name: string
-  role: "user" | "admin"
+  role: "user" | "community_moderator" | "admin"
   avatar?: string
   onboarding_completed: boolean
   email_verified?: boolean // Add this line

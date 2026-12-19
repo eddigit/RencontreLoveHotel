@@ -844,7 +844,7 @@ export default function ConversationPage ({
                   <h2 className='truncate text-base font-bold text-[#f1eee8]'>
                     {displayMemberName(conversationDetails?.other_user_name, 'Conversation')}
                   </h2>
-            {(session?.user?.role === 'admin' || session?.user?.role === 'community_moderator') && conversationDetails?.other_user_id && <StaffActivityDates key={conversationDetails?.other_user_id} memberId={conversationDetails?.other_user_id} />}
+            {session?.user?.role === 'admin' && conversationDetails?.other_user_id && <StaffActivityDates key={conversationDetails?.other_user_id} memberId={conversationDetails?.other_user_id} />}
                   {conversationStatus && <p className='text-xs text-[#e5d1aa]'>{conversationStatus}</p>}
                 </div>
               </div>

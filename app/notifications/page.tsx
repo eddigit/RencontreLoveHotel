@@ -330,7 +330,9 @@ function NotificationCard ({
                   {notification.time}
                 </span>
               </div>
-              <p className='text-xs md:text-sm text-muted-foreground line-clamp-2'>
+              <p className={notification.category === 'moderation'
+                ? 'whitespace-pre-wrap break-words text-xs text-muted-foreground md:text-sm'
+                : 'text-xs md:text-sm text-muted-foreground line-clamp-2'}>
                 {notification.description}
               </p>
               <div className='mt-2 flex flex-wrap gap-2 text-xs'>

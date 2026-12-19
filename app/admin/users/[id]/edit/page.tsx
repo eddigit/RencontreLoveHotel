@@ -105,11 +105,15 @@ export default function AdminUserEditPage() {
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <input name="name" placeholder="Nom" value={form.name} onChange={handleChange} className="w-full border rounded p-2" required />
                   <input name="email" placeholder="Email" value={form.email} onChange={handleChange} className="w-full border rounded p-2" required />
-                  <select name="role" value={form.role} onChange={handleChange} className="w-full border rounded p-2">
+                  <label htmlFor="role">Accès au site</label>
+                  <select id="role" name="role" value={form.role} onChange={handleChange} className="w-full border rounded p-2">
                     <option value="user">Utilisateur</option>
                     <option value="community_moderator">Adhérent-modérateur</option>
                     <option value="admin">Admin</option>
                   </select>
+                  {form.role === 'community_moderator' && (
+                    <p className="text-sm text-muted-foreground">Indicateurs de communauté, messages individuels et signalements. Seuls les administrateurs peuvent gérer les comptes et décider des sanctions.</p>
+                  )}
                   <input name="avatar" placeholder="Avatar (URL)" value={form.avatar} onChange={handleChange} className="w-full border rounded p-2" />
                   <div className="space-y-1">
                     <label htmlFor="profileType" className="text-sm font-medium">Type de profil</label>

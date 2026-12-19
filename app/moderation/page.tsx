@@ -28,6 +28,7 @@ export default function ModerationQueuePage () {
       <MainLayout user={user}>
         <main className='mx-auto min-h-screen w-full max-w-6xl px-4 py-10 text-white'>
           <div className='rounded-3xl border border-white/10 bg-white/[0.04] p-6'>
+            <Link href='/admin/moderateur' className='mb-4 inline-block text-sm text-[#ffb2d9]'>← Espace modération</Link>
             <ShieldCheck className='h-8 w-8 text-[#ff8cc8]' />
             <h1 className='mt-4 text-3xl font-black'>Cockpit prioritaire de modération</h1>
             <p className='mt-3 max-w-4xl text-sm leading-6 text-white/65'>

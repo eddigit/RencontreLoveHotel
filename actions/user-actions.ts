@@ -1,5 +1,6 @@
 "use server"
 
+import { ensureOptionsTable, readSiteOption } from '@/lib/site-options'
 import { sql, withTransaction } from "@/lib/db"
 import { calculateMatchScore, isMutuallyTargeted } from "@/utils/matching-algorithm"
 import { createNotificationInternal as createNotification } from '@/lib/notification-service'
@@ -1472,25 +1473,9 @@ export async function getMatchesStats({ startDate, endDate, scale }: { startDate
   return stats;
 }
 
-async function ensureOptionsTable() {
-  await sql.query(
-    `
-      CREATE TABLE IF NOT EXISTS options (
-        name TEXT PRIMARY KEY,
-        value TEXT NOT NULL,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-      )
-    `,
-    []
-  )
-}
-
-// Get an option by name
 export async function getOption(name: string) {
-  await ensureOptionsTable()
-  const [option] = await sql`SELECT value FROM options WHERE name = ${name}`
-  return option?.value || null
+  if (name !== 'event_categories') await requireAdmin()
+  return readSiteOption(name)
 }
 
 // Set an option by name

@@ -23,14 +23,21 @@ const tabs = [
   // Add more admin sections here as needed
 ]
 
-export function AdminTabs () {
+const moderationTabs = [
+  { label: 'Indicateurs', href: '/admin/moderateur' },
+  { label: 'Dossiers et alertes', href: '/moderation' },
+  { label: 'Contacter un membre', href: '#contact' },
+  { label: 'Signalements', href: '#signalements' }
+]
+
+export function AdminTabs ({ moderation = false }: { moderation?: boolean }) {
   const pathname = usePathname()
   return (
     <nav
       className='mb-6 flex gap-1.5 overflow-x-auto md:flex-wrap rounded-2xl border border-white/10 bg-[#15171b] p-2 shadow-lg shadow-black/10 backdrop-blur-xl'
       aria-label='Navigation administration'
     >
-      {tabs.map(tab => {
+      {(moderation ? moderationTabs : tabs).map(tab => {
         const isDashboard = tab.href === '/admin'
         const isActive = isDashboard
           ? pathname === '/admin'

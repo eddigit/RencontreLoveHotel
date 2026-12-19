@@ -3,6 +3,7 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 import { authenticationPageRedirect, formerAddressRedirect } from "@/lib/canonical-host"
 import {
   isAdminPath,
+  isModeratorDashboard,
   isAuthenticatedApiPath,
   isProtectedPagePath,
   isPublicPath,
@@ -14,9 +15,13 @@ const authMiddleware = withAuth(
     const { token } = req.nextauth
     const { pathname } = req.nextUrl
 
-    // Routes d'administration - seuls les admins
     if (isAdminPath(pathname)) {
-      if (!token || token.authBlocked || !token.sub || token.role !== 'admin') {
+      const moderator = token?.role === 'community_moderator' && token.sub && !token.authBlocked
+      if (moderator && (pathname === '/admin' || pathname === '/admin/')) {
+        return NextResponse.redirect(new URL('/admin/moderateur', req.url))
+      }
+      if (!token || token.authBlocked || !token.sub ||
+          (token.role !== 'admin' && !(moderator && isModeratorDashboard(pathname)))) {
         if (pathname.startsWith('/api/')) {
           return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
         }

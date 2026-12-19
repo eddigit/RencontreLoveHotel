@@ -29,6 +29,7 @@ export function Header ({ session, user }: HeaderProps) {
   const { logout } = useAuth()
   const isLoggedIn = !!user
   const isAdmin = user?.role === 'admin'
+  const isModerator = user?.role === 'community_moderator'
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   // Vérifier si nous sommes sur la landing page, une page de présentation, la page de login ou la page d'inscription
@@ -117,8 +118,8 @@ export function Header ({ session, user }: HeaderProps) {
                     <ShieldCheck aria-hidden className='h-5 w-5' />
                   </Link>
                 </Button>
-                {isAdmin && (
-                  <Link href='/admin'>
+                {(isAdmin || isModerator) && (
+                  <Link href={isModerator ? '/admin/moderateur' : '/admin'} aria-label={isModerator ? 'Modération' : 'Administration'}>
                     <Button
                       variant='ghost'
                       size='sm'
@@ -341,9 +342,9 @@ export function Header ({ session, user }: HeaderProps) {
                 <ShieldCheck className='h-5 w-5' />
                 <span>Règles</span>
               </Link>
-              {isAdmin && (
+              {(isAdmin || isModerator) && (
                 <Link
-                  href='/admin'
+                  href={isModerator ? '/admin/moderateur' : '/admin'} aria-label={isModerator ? 'Modération' : 'Administration'}
                   className={cn(
                     'flex items-center gap-3 p-3 rounded-lg',
                     pathname === '/admin'
@@ -353,7 +354,7 @@ export function Header ({ session, user }: HeaderProps) {
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   <Settings className='h-5 w-5' />
-                  <span>Admin</span>
+                  <span>{isModerator ? 'Modération' : 'Admin'}</span>
                 </Link>
               )}
             </div>

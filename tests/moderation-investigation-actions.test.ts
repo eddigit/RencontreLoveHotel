@@ -96,7 +96,7 @@ describe('moderation investigation actions', () => {
   })
 
   it('sends an official message outside private conversations and notifies the member', async () => {
-    requireAdmin.mockResolvedValue({ id: 'admin-1', role: 'admin' })
+    requireModerator.mockResolvedValue({ id: 'admin-1', role: 'admin' })
     query
       .mockResolvedValueOnce([{ subject_user_id: 'user-1' }])
       .mockResolvedValueOnce([{ id: 'official-1', created_at: new Date() }])

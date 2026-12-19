@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { memberMailFrom } from '@/lib/email-sender'
 import { getUserByEmail, updateUserResetToken } from '@/lib/user-service';
-import { getOption } from '@/actions/user-actions'; // Assuming getOption is for email templates
+import { readSiteOption } from '@/lib/site-options'
 import { v4 as uuidv4 } from 'uuid';
 import nodemailer from 'nodemailer'; // For sending email
 import { canSendEmailForPurpose } from '@/lib/email-policy';
@@ -45,8 +45,8 @@ export async function POST(req: NextRequest) {
 
     // Fetch email templates
     // You'll need to ensure these option names match what's in your admin setup and database
-    const subjectTemplate = await getOption("password_reset_email_subject") || "Réinitialisation de votre mot de passe Joug";
-    const bodyTemplate = await getOption("password_reset_email_body") ||
+    const subjectTemplate = await readSiteOption("password_reset_email_subject") || "Réinitialisation de votre mot de passe Joug";
+    const bodyTemplate = await readSiteOption("password_reset_email_body") ||
       `Bonjour [name],<br><br>Vous avez demandé une réinitialisation de mot de passe pour votre compte Joug.<br><br>Veuillez cliquer sur le lien ci-dessous pour choisir un nouveau mot de passe :<br><a href="[reset-link]">[reset-link]</a><br><br>Ce lien expirera dans une heure.<br><br>Si vous n'avez pas demandé cette réinitialisation, veuillez ignorer cet email.<br><br>L'équipe Joug`;
 
     const resetLink = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/reset-password?token=${resetToken}`;

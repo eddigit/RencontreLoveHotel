@@ -20,14 +20,23 @@ function projectInvestigation(row: InvestigationRow, role: string) {
     severity: row.severity || 'medium',
     openAlerts: Number(row.open_alerts || 0),
     latestAlertAt: row.latest_alert_at,
+  }
+  if (role !== 'admin') {
+    return {
+      ...common,
+      alerts: (row.alerts || []).map((alert: InvestigationRow) => ({
+        id: alert.id, reason: alert.reason, excerpt: alert.excerpt, severity: alert.severity,
+        status: alert.status, createdAt: alert.createdAt, sourceType: alert.sourceType,
+        evidence: { kind: alert.evidence?.kind, description: alert.evidence?.description }
+      }))
+    }
+  }
+  return {
+    ...common,
     enhancedAccessUntil: row.enhanced_access_until,
     legalHold: Boolean(row.legal_hold),
     automationEnabled: row.automation_enabled !== false,
-    alerts: row.alerts || []
-  }
-  if (role !== 'admin') return common
-  return {
-    ...common,
+    alerts: row.alerts || [],
     subjectUserId: row.subject_user_id,
     name: row.name || row.subject_pseudonym || 'Membre',
     email: row.email || null,
@@ -115,9 +124,9 @@ export async function getModerationInvestigation(investigationId: string) {
      FROM moderation_investigations mi
      JOIN users u ON u.id = mi.subject_user_id
      LEFT JOIN moderation_queue mq ON mq.investigation_id = mi.id
-     WHERE mi.id = $1
+     WHERE mi.id = $1 AND ($2::boolean OR mi.status <> 'closed')
      GROUP BY mi.id, u.id`,
-    [investigationId]
+    [investigationId, actor.role === 'admin']
   )
   if (!row) throw new Error('Dossier de modération introuvable')
   await logAccess({ investigationId, actor, resourceType: 'investigation', purpose: 'investigation' })
@@ -256,11 +265,15 @@ export async function getOfficialModerationMessages(investigationId: string) {
 }
 
 export async function sendOfficialModerationMessage(investigationId: string, rawContent: string) {
-  const actor = await requireAdmin()
+  const actor = await requireModerator()
   const content = rawContent.trim().slice(0, 4000)
   if (content.length < 8) throw new Error('Message officiel trop court')
   const [investigation] = await sql.query<Array<{ subject_user_id: string }>>(
-    `SELECT subject_user_id FROM moderation_investigations WHERE id = $1`, [investigationId]
+    `SELECT mi.subject_user_id FROM moderation_investigations mi
+     JOIN users u ON u.id = mi.subject_user_id
+     WHERE mi.id = $1 AND ($2::boolean OR (mi.status <> 'closed' AND u.role = 'user'
+       AND COALESCE(u.status, 'active') = 'active' AND NOT COALESCE(u.is_banned, false)))`,
+    [investigationId, actor.role === 'admin']
   )
   if (!investigation) throw new Error('Dossier introuvable')
   const [message] = await sql.query<Array<{ id: string; created_at: Date }>>(
@@ -335,9 +348,12 @@ export async function recommendInvestigationAction(input: {
 }) {
   const actor = await requireModerator()
   const reason = input.reason.trim().slice(0, 2000)
+  if (!['warning', 'message_restriction', 'suspension', 'permanent_ban', 'legal_escalation'].includes(input.recommendation)) {
+    throw new Error('Recommandation invalide')
+  }
   if (reason.length < 8) throw new Error('Motif factuel obligatoire')
   const rows = await sql.query<Array<{ id: string }>>(
-    `SELECT id FROM moderation_investigations WHERE id = $1`, [input.investigationId]
+    `SELECT id FROM moderation_investigations WHERE id = $1 AND status <> 'closed'`, [input.investigationId]
   )
   if (!rows[0]) throw new Error('Dossier introuvable')
   await sql.query(

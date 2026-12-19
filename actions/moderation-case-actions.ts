@@ -2,7 +2,7 @@
 
 import { sql } from '@/lib/db'
 import { createAppNotificationInternal as createAppNotification } from '@/lib/notification-service'
-import { requireCurrentUser } from '@/lib/server-auth'
+import { requireAdmin, requireCurrentUser } from '@/lib/server-auth'
 import { requireModerator } from '@/lib/moderation-auth'
 
 type ModerationCaseRow = {
@@ -59,8 +59,8 @@ export async function getModerationCaseDetail(caseId: string, purpose = 'review'
             mq.severity, mq.status, mq.reason, mq.score, mq.outcome, mq.created_at
      FROM moderation_queue mq
      LEFT JOIN users u ON u.id = mq.user_id
-     WHERE mq.id = $1`,
-    [caseId]
+     WHERE mq.id = $1 AND ($2::boolean OR mq.status IN ('new', 'in_review', 'escalated'))`,
+    [caseId, actor.role === 'admin']
   )
   if (!row) throw new Error('Dossier de modération introuvable')
 
@@ -72,19 +72,14 @@ export async function getModerationCaseDetail(caseId: string, purpose = 'review'
   return projectCase(row, actor.role)
 }
 
-const adminOnlyActions = new Set(['suspension', 'permanent_ban', 'legal_escalation'])
-
 export async function createModerationDecision(input: {
   caseId: string
   action: 'no_action' | 'reminder' | 'warning' | 'message_restriction' | 'suspension' | 'permanent_ban' | 'legal_escalation'
   reason: string
 }) {
-  const actor = await requireModerator()
+  const actor = await requireAdmin()
   const reason = input.reason.trim().slice(0, 2000)
   if (reason.length < 8) throw new Error('Motif détaillé requis')
-  if (adminOnlyActions.has(input.action) && actor.role !== 'admin') {
-    throw new Error('Cette décision est réservée à un administrateur')
-  }
 
   const [decision] = await sql.query<Array<{ id: string }>>(
     `INSERT INTO moderation_decisions (

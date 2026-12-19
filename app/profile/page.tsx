@@ -428,7 +428,7 @@ export default async function ProfilePage ({
                 </div>
               </div>
               <div className='mt-5'>
-            {(sessionUser.role === 'admin' || sessionUser.role === 'community_moderator') && sessionUser.id && <StaffActivityDates key={sessionUser.id} memberId={sessionUser.id} />}
+            {sessionUser.role === 'admin' && sessionUser.id && <StaffActivityDates key={sessionUser.id} memberId={sessionUser.id} />}
                 <div className='flex items-end justify-between'>
                   <span className='text-sm text-[#c9c7c2]'>Score profil</span>
                   <span className='text-4xl font-black'>{profileScore}%</span>

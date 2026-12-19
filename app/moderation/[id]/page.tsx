@@ -11,11 +11,11 @@ import {
   getInvestigationThread,
   getModerationInvestigation,
   getOfficialModerationMessages,
-  recommendInvestigationAction,
   sendOfficialModerationMessage,
   setInvestigationAutomation
 } from '@/actions/moderation-investigation-actions'
 import MainLayout from '@/components/layout/main-layout'
+import { AlertForm } from '@/components/moderation/alert-form'
 import { ConversationThread, type ThreadMessage } from '@/components/moderation/conversation-thread'
 import { ModerationAvatar } from '@/components/moderation/moderation-avatar'
 import { ProtectedRoute } from '@/components/protected-route'
@@ -24,7 +24,7 @@ import { useAuth } from '@/contexts/auth-context'
 
 type Detail = Awaited<ReturnType<typeof getModerationInvestigation>> & {
   subjectUserId?: string; name?: string; email?: string | null; avatar?: string | null; profile?: Record<string, unknown> | null
-  isBanned?: boolean; messagingRestrictedUntil?: Date | string | null
+  isBanned?: boolean; automationEnabled?: boolean; messagingRestrictedUntil?: Date | string | null
 }
 type Conversation = Awaited<ReturnType<typeof getInvestigationConversations>>[number]
 
@@ -75,10 +75,6 @@ export default function ModerationInvestigationPage () {
     setStatus('Action administrative enregistrée dans l’historique du dossier.')
     await load()
   }
-  async function recommend(recommendation: 'warning' | 'message_restriction' | 'suspension' | 'permanent_ban' | 'legal_escalation') {
-    await recommendInvestigationAction({ investigationId: params.id, recommendation, reason })
-    setStatus('Recommandation de l’adhérent-modérateur enregistrée pour décision administrateur.')
-  }
   async function sendOfficial() {
     await sendOfficialModerationMessage(params.id, officialText)
     setOfficialText('')
@@ -101,14 +97,15 @@ export default function ModerationInvestigationPage () {
               <div><p className='text-xs font-bold uppercase tracking-[.16em] text-[#ff8cc8]'>Enquête prioritaire</p><h1 className='text-2xl font-black'>{detail?.name || detail?.subject || 'Chargement…'}</h1><p className='text-sm text-white/55'>{detail?.email || 'Identité pseudonymisée'}</p></div>
             </div>
             <div className='flex flex-wrap gap-2'>
-              {detail?.subjectUserId && <Button asChild variant='outline'><Link href={`/admin/users/${detail.subjectUserId}/edit`}><UserRoundSearch className='mr-2 h-4 w-4' />Voir le profil</Link></Button>}
+              {user?.role === 'admin' && detail?.subjectUserId && <Button asChild variant='outline'><Link href={`/admin/users/${detail.subjectUserId}/edit`}><UserRoundSearch className='mr-2 h-4 w-4' />Voir le profil</Link></Button>}
               {user?.role === 'admin' && <Button variant='destructive' onClick={() => act('permanent_ban')}><Ban className='mr-2 h-4 w-4' />Bannir définitivement</Button>}
             </div>
           </div>
 
-          <div className='mt-4 flex gap-2 overflow-x-auto pb-2'>{tabs.map(([value, label]) => (
-            <button key={value} onClick={() => setTab(value)} disabled={user?.role !== 'admin' && value !== 'overview'} className={`whitespace-nowrap rounded-full border px-4 py-2 text-xs font-bold ${tab === value ? 'border-[#ff77b7] bg-[#ff3b8b]/20' : 'border-white/10 bg-black/15 text-white/60'} disabled:opacity-35`}>{label}</button>
-          ))}</div>
+          <Link href='/moderation' className='my-4 inline-block text-sm text-[#ffb2d9]'>← Tous les dossiers</Link>
+          {user?.role === 'admin' && <div className='mt-4 flex gap-2 overflow-x-auto pb-2'>{tabs.map(([value, label]) => (
+            <button key={value} onClick={() => setTab(value)} className={`whitespace-nowrap rounded-full border px-4 py-2 text-xs font-bold ${tab === value ? 'border-[#ff77b7] bg-[#ff3b8b]/20' : 'border-white/10 bg-black/15 text-white/60'} disabled:opacity-35`}>{label}</button>
+          ))}</div>}
           {status && <p role='status' className='mt-4 rounded-xl border border-[#94ffc9]/25 bg-[#94ffc9]/10 p-3 text-sm text-[#baffe0]'>{status}</p>}
 
           {detail && tab === 'overview' && <div className='mt-5 grid gap-5 lg:grid-cols-[1.4fr_.8fr]'>
@@ -124,10 +121,14 @@ export default function ModerationInvestigationPage () {
                 <p className='mt-2 text-xs text-white/40'>{new Date(alert.createdAt).toLocaleString('fr-FR')}</p>
               </div>
             })}</div></section>
-            <aside className='space-y-4 rounded-3xl border border-white/10 bg-white/[0.04] p-5'><h2 className='text-xl font-black'>{user?.role === 'admin' ? 'Actions immédiates' : 'Recommandation à l’administrateur'}</h2><textarea value={reason} onChange={event => setReason(event.target.value)} className='min-h-28 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm' /><Button className='w-full' onClick={() => user?.role === 'admin' ? act('warning') : recommend('warning')}><MessageSquareWarning className='mr-2 h-4 w-4' />{user?.role === 'admin' ? 'Avertissement' : 'Recommander un avertissement'}</Button>{user?.role === 'admin' && <><Button className='w-full' variant='outline' onClick={() => act('message_restriction')}>Restreindre la messagerie 30 jours</Button><Button className='w-full' variant='outline' onClick={() => act('suspension')}>Suspendre le compte</Button><Button className='w-full' variant='outline' onClick={() => act('restore_messaging')}>Rétablir la messagerie</Button></>}</aside>
+            <aside className='space-y-4 rounded-3xl border border-white/10 bg-white/[0.04] p-5'>
+              {user?.role === 'admin' ? <><h2 className='text-xl font-black'>Actions immédiates</h2><textarea value={reason} onChange={event => setReason(event.target.value)} className='min-h-28 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm' /><Button className='w-full' onClick={() => act('warning')}><MessageSquareWarning className='mr-2 h-4 w-4' />Avertissement</Button><Button className='w-full' variant='outline' onClick={() => act('message_restriction')}>Restreindre la messagerie 30 jours</Button><Button className='w-full' variant='outline' onClick={() => act('suspension')}>Suspendre le compte</Button><Button className='w-full' variant='outline' onClick={() => act('restore_messaging')}>Rétablir la messagerie</Button></> : (
+                <AlertForm key={params.id} kind='investigation' id={params.id} />
+              )}
+            </aside>
           </div>}
 
-          {detail && tab === 'profile' && <section className='mt-5 rounded-3xl border border-white/10 bg-white/[0.04] p-6'><h2 className='text-xl font-black'>Profil et identité</h2><div className='mt-4 grid gap-4 sm:grid-cols-2'><p><span className='text-white/45'>Nom</span><br />{detail.name}</p><p><span className='text-white/45'>Email</span><br />{detail.email}</p><p><span className='text-white/45'>Identifiant</span><br />{detail.subjectUserId}</p><p><span className='text-white/45'>Restriction actuelle</span><br />{detail.messagingRestrictedUntil ? new Date(detail.messagingRestrictedUntil).toLocaleString('fr-FR') : 'Aucune'}</p></div><pre className='mt-5 overflow-auto rounded-2xl bg-black/25 p-4 text-xs text-white/70'>{JSON.stringify(detail.profile || {}, null, 2)}</pre></section>}
+          {user?.role === 'admin' && detail && tab === 'profile' && <section className='mt-5 rounded-3xl border border-white/10 bg-white/[0.04] p-6'><h2 className='text-xl font-black'>Profil et identité</h2><div className='mt-4 grid gap-4 sm:grid-cols-2'><p><span className='text-white/45'>Nom</span><br />{detail.name}</p><p><span className='text-white/45'>Email</span><br />{detail.email}</p><p><span className='text-white/45'>Identifiant</span><br />{detail.subjectUserId}</p><p><span className='text-white/45'>Restriction actuelle</span><br />{detail.messagingRestrictedUntil ? new Date(detail.messagingRestrictedUntil).toLocaleString('fr-FR') : 'Aucune'}</p></div><pre className='mt-5 overflow-auto rounded-2xl bg-black/25 p-4 text-xs text-white/70'>{JSON.stringify(detail.profile || {}, null, 2)}</pre></section>}
 
           {tab === 'conversations' && user?.role === 'admin' && <section className='mt-5 grid gap-5 lg:grid-cols-[340px_1fr]'>
             <div className='space-y-3 rounded-3xl border border-white/10 bg-white/[0.04] p-4'>

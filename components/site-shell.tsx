@@ -221,6 +221,14 @@ export function SiteShell({ children }: { children: ReactNode }) {
           onNavigate={() => setMobileOpen(false)}
           discoverShell={isMemberShell}
         /> : null}
+        {user?.role === 'community_moderator' && (
+          <NavigationLink
+            item={{ href: '/admin/moderateur', label: 'Modération', icon: Settings }}
+            pathname={pathname}
+            onNavigate={() => setMobileOpen(false)}
+            discoverShell={isMemberShell}
+          />
+        )}
         {user?.role === 'admin' ? (
           <NavigationLink
             item={{ href: '/admin', label: 'Administration', icon: Settings }}
