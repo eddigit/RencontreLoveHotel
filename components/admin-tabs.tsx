@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 
 const tabs = [
   { label: 'Vue d’ensemble', href: '/admin' },
+  { label: 'Équipe', href: '/admin/equipe' },
   { label: 'Utilisateurs', href: '/admin/users' },
   { label: 'Vérifications photo', href: '/admin/verifications-photo' },
   { label: 'Galerie des photos', href: '/admin/photos' },
@@ -25,9 +26,10 @@ const tabs = [
 
 const moderationTabs = [
   { label: 'Indicateurs', href: '/admin/moderateur' },
+  { label: 'Équipe', href: '/admin/equipe' },
   { label: 'Dossiers et alertes', href: '/moderation' },
-  { label: 'Contacter un membre', href: '#contact' },
-  { label: 'Signalements', href: '#signalements' }
+  { label: 'Contacter un membre', href: '/admin/moderateur#contact' },
+  { label: 'Signalements', href: '/admin/moderateur#signalements' }
 ]
 
 export function AdminTabs ({ moderation = false }: { moderation?: boolean }) {

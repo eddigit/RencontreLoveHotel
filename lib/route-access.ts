@@ -94,7 +94,8 @@ export function isAdminPath(pathname: string) {
 
 // New admin pages and all /api/admin endpoints remain administrator-only.
 export function isModeratorDashboard(pathname: string) {
-  return normalizePath(pathname) === '/admin/moderateur'
+  const path = normalizePath(pathname)
+  return path === '/admin/moderateur' || path === '/admin/equipe'
 }
 
 export function isProtectedPagePath(pathname: string) {

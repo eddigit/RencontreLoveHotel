@@ -26,9 +26,10 @@ describe('moderator dashboard permissions', () => {
     session.mockResolvedValue({ user: moderator })
   })
 
-  it('only exempts the exact dashboard from the administrator requirement', () => {
+  it('only exempts the exact moderator and team pages from the administrator requirement', () => {
     expect(isModeratorDashboard('/admin/moderateur/')).toBe(true)
-    for (const path of ['/admin', '/admin/users', '/admin/moderateur/costs', '/admin/stats', '/admin/abonnements', '/api/admin/moderateur']) {
+    expect(isModeratorDashboard('/admin/equipe')).toBe(true)
+    for (const path of ['/admin/equipe/options', '/api/admin/equipe', '/admin', '/admin/users', '/admin/moderateur/costs', '/admin/stats', '/admin/abonnements', '/api/admin/moderateur']) {
       expect(isModeratorDashboard(path)).toBe(false)
     }
   })
