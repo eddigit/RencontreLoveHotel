@@ -1,3 +1,5 @@
+import { CommunicationCoverage } from '@/components/admin-animation/communication-coverage'
+import { getCommunicationCoverage } from '@/lib/communication-coverage'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
@@ -17,7 +19,10 @@ export const metadata: Metadata = { title: 'Animation · Administration', robots
 export default async function AdminAnimationPage () {
   const session = await getServerSession(authOptions)
   if (session?.user?.role !== 'admin') redirect('/unauthorized')
-  const history = await listAnimationHistory().catch(() => null)
+  const [history, coverage] = await Promise.all([
+    listAnimationHistory().catch(() => null),
+    getCommunicationCoverage().catch(() => null)
+  ])
 
   return (
     <MainLayout>
@@ -34,6 +39,9 @@ export default async function AdminAnimationPage () {
               </p>
             </div>
           </header>
+          {coverage ? <CommunicationCoverage coverage={coverage} /> : (
+            <p role='status' className='text-sm text-amber-200'>Suivi des autorisations indisponible. Réessayez plus tard.</p>
+          )}
           <Link href='/admin/animation/relance' className='block rounded-2xl border border-[#d6bc87]/40 bg-white/[.04] p-5 hover:border-[#d6bc87]'>
             <h3 className='text-lg font-bold text-[#d6bc87]'>Relance des membres · Et si on se retrouvait sur Joug ? →</h3>
             <p className='mt-1 text-sm'>Message privé, flyer et alerte dans Joug. Notification discrète sur les appareils abonnés. Aucun e-mail.</p>

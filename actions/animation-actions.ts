@@ -10,7 +10,7 @@ import { isMemberRelaunch } from '@/lib/member-relaunch'
 import { sql } from '@/lib/db'
 import { requireAdmin } from '@/lib/server-auth'
 import { canSendEmailForPurpose } from '@/lib/email-policy'
-import { AUDIENCE_FROM, EMAIL_CONSENT_SQL, audienceWhere } from '@/lib/animation-audience'
+import { AUDIENCE_FROM, EMAIL_CONSENT_SQL, NEWS_PROOF_SQL, audienceWhere } from '@/lib/animation-audience'
 import {
   sendInternalMessageToAllUsers,
   sendInternalMessageToMembers
@@ -190,7 +190,7 @@ async function countAudience (adminId: string, audience: AnimationAudience, temp
           AND ep.opted_out_at IS NOT NULL)::int AS opted_out,
         COUNT(*) FILTER (WHERE es.hit IS NULL
           AND NULLIF(TRIM(u.email), '') IS NOT NULL AND u.email_verified IS TRUE
-          AND ep.opted_out_at IS NULL AND ep.campaign_opt_in IS NOT TRUE)::int AS missing_campaign_opt_in,
+          AND ep.opted_out_at IS NULL AND (ep.campaign_opt_in IS NOT TRUE OR NOT (${NEWS_PROOF_SQL})))::int AS missing_campaign_opt_in,
         COUNT(*) FILTER (WHERE ${EMAIL_CONSENT_SQL} AND ${ALREADY_SENT_SQL})::int AS already_sent,
         COUNT(*) FILTER (WHERE ${EMAIL_CONSENT_SQL} AND NOT ${ALREADY_SENT_SQL})::int AS email_eligible
       ${AUDIENCE_FROM}

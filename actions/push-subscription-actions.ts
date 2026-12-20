@@ -5,6 +5,8 @@ import { ensurePushSubscriptionSchema, sendDiscreetPush } from '@/lib/push-notif
 import { requireCurrentUser } from '@/lib/server-auth'
 
 type DeviceSubscription = {
+  deviceKind?: unknown
+  expectedUserId?: unknown
   endpoint?: unknown
   keys?: { p256dh?: unknown; auth?: unknown }
 }
@@ -27,9 +29,19 @@ export async function getPushPublicKey (): Promise<string | null> {
   return process.env.VAPID_PUBLIC_KEY || null
 }
 
+export async function ownsPushSubscription (endpoint: string) {
+  const user = await requireCurrentUser()
+  if (!validEndpoint(endpoint)) return false
+  const rows = await sql.query('SELECT 1 FROM push_subscriptions WHERE endpoint = $1 AND user_id = $2', [endpoint, user.id])
+  return rows.length > 0
+}
+
 /** Registers this device for the signed-in member. Re-registering moves the device to them. */
 export async function savePushSubscription (subscription: DeviceSubscription) {
   const user = await requireCurrentUser()
+  if (subscription?.expectedUserId !== undefined && subscription.expectedUserId !== user.id) throw new Error('Session modifiée')
+  const kind = subscription?.deviceKind
+  if (kind !== undefined && (typeof kind !== 'string' || !['phone', 'tablet', 'computer', 'unknown'].includes(kind))) throw new Error('Appareil invalide')
   const endpoint = subscription?.endpoint
   const p256dh = subscription?.keys?.p256dh
   const auth = subscription?.keys?.auth
@@ -38,10 +50,10 @@ export async function savePushSubscription (subscription: DeviceSubscription) {
   }
   await ensurePushSubscriptionSchema()
   await sql.query(`
-    INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth)
-    VALUES ($1, $2, $3, $4)
-    ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth
-  `, [endpoint, user.id, p256dh, auth])
+    INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, device_kind)
+    VALUES ($1, $2, $3, $4, ${kind ? '$5' : 'NULL'})
+    ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, device_kind = EXCLUDED.device_kind
+  `, [endpoint, user.id, p256dh, auth, ...(kind ? [kind] : [])])
   return { success: true }
 }
 

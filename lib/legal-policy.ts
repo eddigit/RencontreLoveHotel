@@ -6,7 +6,7 @@ export const LEGAL_POLICY_VERSIONS = {
 
 export type RegistrationConsent = {
   /** Cases e-mail facultatives de l'inscription (absentes = jamais demandé). */
-  emailChoices?: { news: boolean; activity: boolean }
+  emailChoices?: { news: boolean; activity: boolean; push?: boolean }
   adult: boolean
   terms: boolean
   antiSolicitation: boolean

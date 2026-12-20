@@ -115,8 +115,8 @@ html:is(.ivoire, .blanc) .bg-\[\#130d18\] { background-color: rgb(var(--jt-surfa
 html:is(.ivoire, .blanc) .bg-\[\#130d18\]\/92 { background-color: rgb(var(--jt-surface) / 0.92) }
 html:is(.ivoire, .blanc) .bg-\[\#131416\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#141519\] { background-color: rgb(var(--jt-surface)) }
+html:is(.ivoire, .blanc) .bg-\[\#15161a\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#15171b\] { background-color: rgb(var(--jt-surface)) }
-html:is(.ivoire, .blanc) .bg-\[\#16171b\]\/95 { background-color: rgb(var(--jt-surface) / 0.95) }
 html:is(.ivoire, .blanc) .bg-\[\#16181d\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#16181f\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#171819\]\/78 { background-color: rgb(var(--jt-surface) / 0.78) }
@@ -172,6 +172,7 @@ html:is(.ivoire, .blanc) .bg-red-950\/40 { background-color: rgb(var(--jt-red) /
 html:is(.ivoire, .blanc) .bg-rose-950\/30 { background-color: rgb(var(--jt-pink) / 0.1) }
 html:is(.ivoire, .blanc) .bg-rose-950\/40 { background-color: rgb(var(--jt-pink) / 0.1) }
 html:is(.ivoire, .blanc) .bg-slate-500\/10 { background-color: rgb(var(--jt-soft) / 0.1) }
+html:is(.ivoire, .blanc) .bg-white\/\[\.03\] { background-color: rgb(var(--jt-veil) / 0.03) }
 html:is(.ivoire, .blanc) .bg-white\/\[\.04\] { background-color: rgb(var(--jt-veil) / 0.04) }
 html:is(.ivoire, .blanc) .bg-white\/\[\.045\] { background-color: rgb(var(--jt-veil) / 0.045) }
 html:is(.ivoire, .blanc) .bg-white\/\[\.06\] { background-color: rgb(var(--jt-veil) / 0.06) }
@@ -264,6 +265,7 @@ html:is(.ivoire, .blanc) .border-white\/12 { border-color: rgb(var(--jt-veil) / 
 html:is(.ivoire, .blanc) .border-white\/15 { border-color: rgb(var(--jt-veil) / 0.23) }
 html:is(.ivoire, .blanc) .border-white\/20 { border-color: rgb(var(--jt-veil) / 0.28) }
 html:is(.ivoire, .blanc) .border-white\/25 { border-color: rgb(var(--jt-veil) / 0.3) }
+html:is(.ivoire, .blanc) .border-white\/30 { border-color: rgb(var(--jt-veil) / 0.3) }
 html:is(.ivoire, .blanc) .border-white\/5 { border-color: rgb(var(--jt-veil) / 0.13) }
 html:is(.ivoire, .blanc) .border-white\/60 { border-color: rgb(var(--jt-veil) / 0.3) }
 html:is(.ivoire, .blanc) .border-white\/8 { border-color: rgb(var(--jt-veil) / 0.16) }

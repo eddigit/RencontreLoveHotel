@@ -35,17 +35,31 @@ export const ACTIVE_MEMBER_SQL = `COALESCE(u.status, 'active') = 'active'
   AND COALESCE(u.is_banned, false) = false
   AND u.id <> $1`
 
-/**
- * News/marketing e-mail consent, mirroring lib/email-policy.ts for the
- * 'campaign' purpose: explicit opt-in, no opt-out recorded, address not on the
- * suppression list, plus a verified address. Combined with ACTIVE_MEMBER_SQL,
- * banned and inactive accounts are excluded too.
- */
+// A legacy flag without a dated, attributable choice must not count as consent.
+export const NEWS_PROOF_SQL = `ep.campaign_opt_in_at IS NOT NULL
+  AND latest_news.granted IS NOT FALSE
+  AND (ep.source IN ('member_settings','registration','registration_google','communication_prompt')
+       OR latest_news.granted IS TRUE)`
+
 export const EMAIL_CONSENT_SQL = `NULLIF(TRIM(u.email), '') IS NOT NULL
   AND u.email_verified IS TRUE
   AND ep.campaign_opt_in IS TRUE
   AND ep.opted_out_at IS NULL
-  AND es.hit IS NULL`
+  AND es.hit IS NULL
+  AND (${NEWS_PROOF_SQL})`
+
+export const CONSENT_JOINS = `
+  LEFT JOIN email_preferences ep ON ep.user_id = u.id
+  LEFT JOIN LATERAL (
+    SELECT ece.granted FROM email_consent_events ece
+    WHERE ece.user_id = u.id AND ece.kind = 'news'
+    ORDER BY ece.created_at DESC, ece.granted ASC LIMIT 1
+  ) latest_news ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT 1 AS hit FROM email_suppression_list s
+    WHERE LOWER(s.email) = LOWER(u.email)
+    LIMIT 1
+  ) es ON TRUE`
 
 export const AUDIENCE_FROM = `
   FROM users u
@@ -60,12 +74,7 @@ export const AUDIENCE_FROM = `
     ORDER BY p.created_at DESC, p.id
     LIMIT 1
   ) primary_photo ON TRUE
-  LEFT JOIN email_preferences ep ON ep.user_id = u.id
-  LEFT JOIN LATERAL (
-    SELECT 1 AS hit FROM email_suppression_list s
-    WHERE LOWER(s.email) = LOWER(u.email)
-    LIMIT 1
-  ) es ON TRUE`
+  ${CONSENT_JOINS}`
 
 export function audienceWhere (audience: AnimationAudience) {
   return `WHERE ${ACTIVE_MEMBER_SQL}

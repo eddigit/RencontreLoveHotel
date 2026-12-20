@@ -132,7 +132,7 @@ export const ANIMATION_EMAIL_CAP = 500
 export const ANIMATION_EMAIL_RESEND_DAYS = 30
 
 export const EMAIL_EXCLUSION_LABELS: Record<string, string> = {
-  missing_campaign_opt_in: 'accord pour les actualités jamais donné',
+  missing_campaign_opt_in: 'accord pour les actualités absent ou à vérifier',
   opted_out: 'a refusé les actualités',
   suppressed: 'adresse bloquée (liste de suppression)',
   email_unverified: 'adresse e-mail non vérifiée',

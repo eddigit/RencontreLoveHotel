@@ -13,7 +13,8 @@ export function ensurePushSubscriptionSchema () {
         p256dh TEXT NOT NULL,
         auth TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        last_success_at TIMESTAMPTZ
+        last_success_at TIMESTAMPTZ,
+        device_kind TEXT
       );
       CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions (user_id);
     `, []).then(() => undefined).catch(error => {

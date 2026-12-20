@@ -5,12 +5,13 @@ export type EmailConsentKind = 'news' | 'activity' | 'message' | 'match' | 'even
 export type EmailConsentEvent = { kind: EmailConsentKind; granted: boolean }
 
 /** Choix e-mail faits à l'inscription : deux cases facultatives, non cochées par défaut. */
-export type RegistrationEmailChoices = { news: boolean; activity: boolean }
+export type RegistrationEmailChoices = { news: boolean; activity: boolean; push?: boolean }
 
 export function normalizeRegistrationEmailChoices (value: unknown): RegistrationEmailChoices | null {
   if (!value || typeof value !== 'object') return null
   const choices = value as Record<string, unknown>
-  return { news: choices.news === true, activity: choices.activity === true }
+  return { news: choices.news === true, activity: choices.activity === true,
+    ...(typeof choices.push === 'boolean' ? { push: choices.push } : {}) }
 }
 
 /** Journal horodaté : chaque oui comme chaque non, avec son origine. */
@@ -26,6 +27,26 @@ export async function recordEmailConsentEvents (userId: string, events: EmailCon
 /** Enregistre les deux choix de l'inscription (oui ou non), sans jamais écraser un réglage existant. */
 export async function applyRegistrationEmailChoices (userId: string, choices: RegistrationEmailChoices | null, source: string) {
   if (!choices) return
+  // The new form saves the decisions and their evidence atomically. A requested
+  // device notification is pending until the browser grants permission at login.
+  if (typeof choices.push === 'boolean') {
+    await sql.query(`WITH saved AS (
+      INSERT INTO email_preferences (
+        user_id, campaign_opt_in, campaign_opt_in_at, opted_out_at, source,
+        activity_email_consent, activity_email_decided_at, activity_email_source,
+        message_email_enabled, match_email_enabled, event_email_enabled, updated_at
+      ) VALUES ($1, $2, CASE WHEN $2 THEN now() END, NULL, $4, $3, now(), $4, $3, $3, $3, now())
+      ON CONFLICT (user_id) DO NOTHING RETURNING user_id
+    ), journal AS (
+      INSERT INTO email_consent_events(user_id, kind, granted, source)
+      SELECT user_id, kind, granted, $4 FROM saved
+      CROSS JOIN (VALUES ('news',$2::boolean),('activity',$3::boolean)) AS choices(kind,granted)
+    )
+    INSERT INTO communication_prompt_responses(user_id,source,push_requested,completed_at)
+      SELECT user_id, $4, $5, CASE WHEN NOT $5 THEN now() END FROM saved
+      ON CONFLICT (user_id) DO NOTHING`, [userId, choices.news, choices.activity, source, choices.push])
+    return
+  }
   const inserted = await sql.query<{ user_id: string }[]>(
     `INSERT INTO email_preferences (
        user_id, campaign_opt_in, campaign_opt_in_at, opted_out_at, source,

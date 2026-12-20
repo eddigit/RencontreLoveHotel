@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Bell, BellOff } from 'lucide-react'
-import { deletePushSubscription, getPushPublicKey, savePushSubscription, sendTestPush } from '@/actions/push-subscription-actions'
+import { pushDeviceKind } from '@/lib/push-device'
+import { ownsPushSubscription, deletePushSubscription, getPushPublicKey, savePushSubscription, sendTestPush } from '@/actions/push-subscription-actions'
 import { isInstalledApp } from '@/lib/installed-app'
 
 export type PushState = 'loading' | 'unsupported' | 'install-first' | 'unavailable' | 'off' | 'on' | 'blocked'
@@ -29,25 +30,29 @@ export function usePushNotifications () {
     setPublicKey(key)
     if (!key) { setState('unavailable'); return }
     if (Notification.permission === 'denied') { setState('blocked'); return }
-    const registration = await navigator.serviceWorker.ready
-    const existing = await registration.pushManager.getSubscription()
-    setState(existing && Notification.permission === 'granted' ? 'on' : 'off')
+    const registration = await navigator.serviceWorker.getRegistration()
+    const existing = await registration?.pushManager.getSubscription()
+    setState(existing && Notification.permission === 'granted' && await ownsPushSubscription(existing.endpoint) ? 'on' : 'off')
   }, [])
 
-  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => { refresh().catch(() => setState('unavailable')) }, [refresh])
 
   /** Must run straight from a tap: iOS only shows the permission prompt after a user gesture. */
-  async function enable () {
+  async function enable (expectedUserId?: string) {
     if (!publicKey) return
     setBusy(true)
     try {
       const permission = await Notification.requestPermission()
       if (permission !== 'granted') { setState(permission === 'denied' ? 'blocked' : 'off'); return }
-      const registration = await navigator.serviceWorker.ready
+      const registration = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Service indisponible')), 10000))
+      ])
       const subscription = await registration.pushManager.getSubscription() ||
         await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) })
-      await savePushSubscription(subscription.toJSON())
+      await savePushSubscription({ ...subscription.toJSON(), expectedUserId, deviceKind: pushDeviceKind(navigator.userAgent, navigator.maxTouchPoints) })
       setState('on')
+      return true
     } catch {
       setState('off')
     } finally {
@@ -58,7 +63,10 @@ export function usePushNotifications () {
   async function disable () {
     setBusy(true)
     try {
-      const registration = await navigator.serviceWorker.ready
+      const registration = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Service indisponible')), 10000))
+      ])
       const subscription = await registration.pushManager.getSubscription()
       if (subscription) {
         await deletePushSubscription(subscription.endpoint)
@@ -96,7 +104,7 @@ export function PushNotificationsCard () {
         {state === 'unavailable' && <p className='text-sm text-[#d7cfbf]'>Les notifications seront bientôt disponibles.</p>}
         {state === 'blocked' && <p className='text-sm text-[#d7cfbf]'>Les notifications sont refusées pour Joug. Réactivez-les dans les réglages du téléphone : Réglages, puis Notifications, puis Joug.</p>}
         {state === 'off' && (
-          <button type='button' onClick={enable} disabled={busy} className='flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#d6bc87] px-4 text-sm font-black text-black disabled:opacity-60'>
+          <button type='button' onClick={() => enable()} disabled={busy} className='flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#d6bc87] px-4 text-sm font-black text-black disabled:opacity-60'>
             <Bell aria-hidden className='h-4 w-4' /> {busy ? 'Activation…' : 'Activer sur ce téléphone'}
           </button>
         )}

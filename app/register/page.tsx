@@ -24,22 +24,38 @@ import { AuthPageShell } from '@/components/auth-page-shell'
 import { isStaleDeploymentError, reloadForNewVersion } from '@/lib/stale-deployment'
 import { LEGAL_POLICY_VERSIONS } from '@/lib/legal-policy'
 import { shouldShowOAuthProviders } from '@/lib/oauth-visibility'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+
+type EmailChoices = {
+  news: boolean
+  activity: boolean
+  push: boolean
+}
+
+type RegistrationPath = 'password' | 'google'
 
 export default function RegisterPage () {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false)
+  const [isEmailChoicesOpen, setIsEmailChoicesOpen] = useState(false)
+  const [pendingRegistrationPath, setPendingRegistrationPath] = useState<RegistrationPath | null>(null)
+  const [emailChoices, setEmailChoices] = useState({ newsOptIn: false, activityOptIn: false, push: false })
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
     adult: false,
     agreeTerms: false,
-    antiSolicitation: false,
-    // Facultatifs, jamais cochés d'avance : un oui comme un non est enregistré avec sa date.
-    newsOptIn: false,
-    activityOptIn: false
+    antiSolicitation: false
   })
 
   const router = useRouter()
@@ -57,11 +73,8 @@ export default function RegisterPage () {
     })
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError('')
+  const registerWithPassword = async (choices: EmailChoices) => {
     setIsSubmitting(true)
-
     try {
       // Enregistrer l'utilisateur dans la base de données
       const result = await registerUser(
@@ -73,7 +86,7 @@ export default function RegisterPage () {
           terms: formData.agreeTerms,
           antiSolicitation: formData.antiSolicitation,
           versions: LEGAL_POLICY_VERSIONS,
-          emailChoices: { news: formData.newsOptIn, activity: formData.activityOptIn }
+          emailChoices: choices
         },
         referralToken
       )
@@ -97,13 +110,28 @@ export default function RegisterPage () {
     }
   }
 
-  const handleGoogleRegistration = async () => {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
     setError('')
-    if (!formData.adult || !formData.agreeTerms || !formData.antiSolicitation) {
-      setError('Confirmez votre majorité et acceptez les règles obligatoires avant de continuer avec Google.')
-      return
-    }
+    if (isSubmitting || isGoogleSubmitting || !formData.adult || !formData.agreeTerms || !formData.antiSolicitation) return
+    setPendingRegistrationPath('password')
+    setIsEmailChoicesOpen(true)
+  }
 
+  const handleEmailChoicesChange = (choice: keyof typeof emailChoices, checked: boolean) => {
+    setEmailChoices(current => ({ ...current, [choice]: checked }))
+  }
+
+  const handleEmailChoicesClose = (open: boolean) => {
+    setIsEmailChoicesOpen(open)
+    if (!open) {
+      setPendingRegistrationPath(null)
+      setEmailChoices({ newsOptIn: false, activityOptIn: false, push: false })
+    }
+  }
+
+  const continueWithGoogle = async (choices: EmailChoices) => {
+    setError('')
     setIsGoogleSubmitting(true)
     try {
       const response = await fetch('/api/auth/prepare-google-registration', {
@@ -114,7 +142,7 @@ export default function RegisterPage () {
           terms: formData.agreeTerms,
           antiSolicitation: formData.antiSolicitation,
           versions: LEGAL_POLICY_VERSIONS,
-          emailChoices: { news: formData.newsOptIn, activity: formData.activityOptIn },
+          emailChoices: choices,
           referralToken
         })
       })
@@ -129,6 +157,30 @@ export default function RegisterPage () {
     } finally {
       setIsGoogleSubmitting(false)
     }
+  }
+
+  const finishRegistration = async (accept: boolean) => {
+    if (isSubmitting || isGoogleSubmitting || !pendingRegistrationPath) return
+    const choices = {
+      news: accept && emailChoices.newsOptIn,
+      activity: accept && emailChoices.activityOptIn,
+      push: accept && emailChoices.push
+    }
+    handleEmailChoicesClose(false)
+    if (pendingRegistrationPath === 'password') await registerWithPassword(choices)
+    else await continueWithGoogle(choices)
+  }
+
+  const handleGoogleRegistration = () => {
+    setError('')
+    if (!formData.adult || !formData.agreeTerms || !formData.antiSolicitation) {
+      setError('Confirmez votre majorité et acceptez les règles obligatoires avant de continuer avec Google.')
+      return
+    }
+
+    setEmailChoices({ newsOptIn: false, activityOptIn: false, push: false })
+    setPendingRegistrationPath('google')
+    setIsEmailChoicesOpen(true)
   }
 
   return (
@@ -263,33 +315,10 @@ export default function RegisterPage () {
                       J’accepte l’interdiction de toute sollicitation sexuelle contre argent, cadeau, service ou avantage.
                     </label>
                   </div>
-                  <fieldset className='space-y-2 border-t border-white/10 pt-3'>
-                    <legend className='text-xs text-muted-foreground'>Facultatif, modifiable à tout moment dans votre profil</legend>
-                    <div className='flex items-start space-x-2'>
-                      <Checkbox
-                        id='newsOptIn'
-                        checked={formData.newsOptIn}
-                        onCheckedChange={checked => setFormData({ ...formData, newsOptIn: checked === true })}
-                      />
-                      <label htmlFor='newsOptIn' className='text-sm leading-5'>
-                        Recevoir les actualités et les prochains rendez-vous du cercle par e-mail
-                      </label>
-                    </div>
-                    <div className='flex items-start space-x-2'>
-                      <Checkbox
-                        id='activityOptIn'
-                        checked={formData.activityOptIn}
-                        onCheckedChange={checked => setFormData({ ...formData, activityOptIn: checked === true })}
-                      />
-                      <label htmlFor='activityOptIn' className='text-sm leading-5'>
-                        Être prévenu par e-mail de l’activité de mon compte (messages, demandes, événements)
-                      </label>
-                    </div>
-                  </fieldset>
                   <Button
                     type='submit'
                     className='w-full h-11'
-                    disabled={isSubmitting || !formData.adult || !formData.agreeTerms || !formData.antiSolicitation}
+                    disabled={isSubmitting || isGoogleSubmitting || !formData.adult || !formData.agreeTerms || !formData.antiSolicitation}
                   >
                     {isSubmitting ? 'Inscription en cours...' : "S'inscrire"}
                   </Button>
@@ -320,7 +349,7 @@ export default function RegisterPage () {
                       variant='outline'
                       className='h-11 w-full'
                       disabled={
-                        isGoogleSubmitting ||
+                        isGoogleSubmitting || isSubmitting ||
                         !formData.adult ||
                         !formData.agreeTerms ||
                         !formData.antiSolicitation
@@ -348,6 +377,58 @@ export default function RegisterPage () {
                 </div>
               </CardFooter>
             </Card>
+            <Dialog open={isEmailChoicesOpen} onOpenChange={handleEmailChoicesClose}>
+              <DialogContent className='w-[calc(100%-2rem)] max-w-[460px] max-h-[90dvh] overflow-auto rounded-3xl sm:rounded-3xl border-[#d6bc87]/40 bg-[#15161a] text-white'>
+                <DialogHeader className='space-y-3 text-left'>
+                  <span className='text-xs font-semibold uppercase tracking-[.2em] text-[#d6bc87]'>Joug Rencontre</span>
+                  <DialogTitle className='font-serif text-3xl font-normal text-white'>Restons en contact</DialogTitle>
+                  <DialogDescription className='text-white/70'>
+                    Choisissez les notifications que vous souhaitez recevoir. Tout est facultatif et modifiable depuis votre profil.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className='space-y-4 py-2'>
+                  <div className='flex items-start gap-3'>
+                    <Checkbox
+                      id='registrationPushOptIn'
+                      checked={emailChoices.push}
+                      onCheckedChange={checked => handleEmailChoicesChange('push', checked === true)}
+                    />
+                    <label htmlFor='registrationPushOptIn' className='text-sm leading-5'>
+                      Notifications sur cet appareil
+                      <span className='block text-xs text-white/60'>L’activation sera à confirmer lors de votre première connexion.</span>
+                    </label>
+                  </div>
+                  <div className='flex items-start gap-3'>
+                    <Checkbox
+                      id='registrationNewsOptIn'
+                      checked={emailChoices.newsOptIn}
+                      onCheckedChange={checked => handleEmailChoicesChange('newsOptIn', checked === true)}
+                    />
+                    <label htmlFor='registrationNewsOptIn' className='text-sm leading-5'>
+                      Recevoir les actualités et les prochains rendez-vous du cercle par e-mail
+                    </label>
+                  </div>
+                  <div className='flex items-start gap-3'>
+                    <Checkbox
+                      id='registrationActivityOptIn'
+                      checked={emailChoices.activityOptIn}
+                      onCheckedChange={checked => handleEmailChoicesChange('activityOptIn', checked === true)}
+                    />
+                    <label htmlFor='registrationActivityOptIn' className='text-sm leading-5'>
+                      Recevoir les e-mails d’activité de mon compte (messages, demandes et événements)
+                    </label>
+                  </div>
+                </div>
+                <DialogFooter className='gap-2 sm:flex-col-reverse sm:space-x-0'>
+                  <Button type='button' variant='ghost' className='w-full rounded-full border border-white/30 min-h-11' onClick={() => finishRegistration(false)}>
+                    Continuer sans activer
+                  </Button>
+                  <Button type='button' className='w-full rounded-full bg-[#d6bc87] text-black hover:bg-[#ecd39d] min-h-11' onClick={() => finishRegistration(true)}>
+                    Enregistrer et continuer
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
     </AuthPageShell>
   )
 }
