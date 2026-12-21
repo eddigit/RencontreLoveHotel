@@ -7,12 +7,12 @@ import { contactOrReportMember, findModerationRecipients } from '@/actions/moder
 
 type Member = { id: string; name: string }
 
-export function MemberContact() {
+export function MemberContact({ reportOnly = false }: { reportOnly?: boolean }) {
   const router = useRouter()
   const [name, setName] = useState('')
   const [members, setMembers] = useState<Member[]>([])
   const [target, setTarget] = useState<Member>()
-  const [mode, setMode] = useState<'message' | 'report'>('message')
+  const [mode, setMode] = useState<'message' | 'report'>(reportOnly ? 'report' : 'message')
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
@@ -57,11 +57,11 @@ export function MemberContact() {
         } catch { setStatus('Envoi impossible. Vérifiez le destinataire et le texte.') }
         finally { setBusy(false) }
       }}>
-        <select aria-label='Action' disabled={busy} value={mode} onChange={event => {
+        {!reportOnly && <select aria-label='Action' disabled={busy} value={mode} onChange={event => {
           setMode(event.target.value === 'report' ? 'report' : 'message'); setText(''); setStatus('')
         }} className='w-full rounded-xl border border-white/20 bg-[#17191d] p-3 text-sm'>
           <option value='message'>Message individuel</option><option value='report'>Nouveau signalement</option>
-        </select>
+        </select>}
         <label className='block text-sm'>
           {mode === 'message' ? 'Notification interne pour ' + target.name : 'Faits observés concernant ' + target.name + ' · équipe de modération uniquement'}
           <textarea value={text} onChange={event => setText(event.target.value)} required minLength={8} maxLength={1000}

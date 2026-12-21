@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   try {
     const token = await referralTokenForMember(memberId, secret)
     const origin = new URL(request.url).origin
-    return NextResponse.json({ link: `${origin}/register?parrain=${encodeURIComponent(token)}` })
+    return NextResponse.json({ link: `${origin}/register?parrain=${encodeURIComponent(token)}` }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch {
     return NextResponse.json({ error: 'Parrainage temporairement indisponible.' }, { status: 503 })
   }

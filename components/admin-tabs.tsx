@@ -1,4 +1,5 @@
 'use client'
+import { TeamUnread } from '@/components/team-unread'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -55,7 +56,7 @@ export function AdminTabs ({ moderation = false }: { moderation?: boolean }) {
                 : 'text-white/58 hover:bg-white/[0.06] hover:text-white'
             }`}
           >
-            {tab.label}
+            {tab.label}{tab.href === '/admin/equipe' && pathname !== '/admin/equipe' && <TeamUnread />}
           </Link>
         )
       })}

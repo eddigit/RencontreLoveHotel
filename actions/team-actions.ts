@@ -15,7 +15,7 @@ const assignment = z.object({
 const topic = assignment.extend({
   title: z.string().trim().min(3).max(150),
   body,
-  category: z.enum(['work', 'reflection', 'idea', 'event', 'organisation']),
+  category: z.enum(['work', 'reflection', 'idea', 'event', 'organisation', 'request', 'bug', 'improvement', 'suspicion']),
   eventId: uuid.nullable()
 }).strict()
 
@@ -55,6 +55,7 @@ export async function getTeamReplies(topicId: string) {
 export async function createTeamTopic(input: TopicInput) {
   const actor = await requireModerator()
   const data = topic.parse(input)
+  if (data.category === 'request' && actor.role !== 'admin') throw new Error('Demande réservée à l’administration')
   const [created] = await sql.query<{ id: string }[]>(`
     INSERT INTO team_topics (author_id, category, title, body, assignee_id, due_on, event_id)
     SELECT $1, $2, $3, $4, $5::uuid, $6::date, $7::uuid
@@ -81,7 +82,7 @@ export async function setTeamStatus(topicId: string, next: Status) {
   const actor = await requireModerator()
   const [updated] = await sql.query<{ id: string }[]>(`
     UPDATE team_topics SET status = $2, updated_at = NOW()
-    WHERE id = $1 AND ($3::boolean OR author_id = $4 OR assignee_id = $4)
+    WHERE id = $1 AND category <> 'partner' AND ($3::boolean OR author_id = $4 OR assignee_id = $4)
     RETURNING id`, [uuid.parse(topicId), status.parse(next), actor.role === 'admin', actor.id])
   if (!updated) throw new Error('Changement de statut indisponible')
   return updated.id
@@ -92,7 +93,7 @@ export async function assignTeamTopic(topicId: string, input: Pick<TopicInput, '
   const data = assignment.parse(input)
   const [updated] = await sql.query<{ id: string }[]>(`
     UPDATE team_topics SET assignee_id = $2, due_on = $3, updated_at = NOW()
-    WHERE id = $1 AND ($4::boolean OR author_id = $5)
+    WHERE id = $1 AND category <> 'partner' AND ($4::boolean OR author_id = $5)
       AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM users WHERE id = $2 AND ${activeTeam}))
     RETURNING id`, [uuid.parse(topicId), data.assigneeId, data.dueOn, actor.role === 'admin', actor.id])
   if (!updated) throw new Error('Affectation indisponible')

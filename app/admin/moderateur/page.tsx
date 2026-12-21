@@ -1,3 +1,5 @@
+import { getTeamPulse } from '@/actions/team-stream'
+import { TeamBriefing } from '../equipe/team-tools'
 import Link from 'next/link'
 import { ArrowUpRight, MessageCircle, ShieldCheck } from 'lucide-react'
 import { getModeratorDashboard } from '@/actions/moderator-dashboard'
@@ -12,7 +14,7 @@ const reasons: Record<string, string> = {
 }
 
 export default async function ModeratorPage() {
-  const data = await getModeratorDashboard()
+  const [data, pulse] = await Promise.all([getModeratorDashboard(), getTeamPulse()])
   const metrics = [
     ['Comptes membres actifs', data.members], ['Inscriptions sur 7 jours', data.registrations],
     ['Membres vus sur 7 jours', data.active], ['Alertes en dossier', data.alerts], ['Signalements hors dossier', data.reports]
@@ -22,6 +24,7 @@ export default async function ModeratorPage() {
       <div className='mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-8'>
         <AdminHeader moderation />
         <AdminTabs moderation />
+        <TeamBriefing pulse={pulse} />
         <dl className='grid grid-cols-2 gap-3 md:grid-cols-5'>
           {metrics.map(([label, count]) => <div key={label} className='last:col-span-2 md:last:col-span-1 flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.04] p-4'>
             <dt className='text-sm text-zinc-300'>{label}</dt><dd className='mt-4 text-3xl font-semibold tabular-nums'>{count.toLocaleString('fr-FR')}</dd>

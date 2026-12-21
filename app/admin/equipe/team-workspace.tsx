@@ -1,5 +1,10 @@
 'use client'
 
+import { TeamChat } from './team-chat'
+import { TeamPartners } from './team-partners'
+import { ReferralPanel, useLiveTeam } from './team-tools'
+import { MemberContact } from '@/components/moderation/member-contact'
+import type { Entry, Pulse, Proposal } from '@/lib/team'
 import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { CalendarDays, ChevronDown, LockKeyhole, MessageSquare, Plus, RefreshCw, Users, X } from 'lucide-react'
@@ -51,11 +56,13 @@ function Assignment({ members, topic }: { members: TeamMember[]; topic?: Topic }
   )
 }
 
-function NewTopic({ board, eventId, close, created }: {
+function NewTopic({ board, eventId, close, created, initial }: {
+  initial: string;
   board: TeamBoard; eventId: string; close: () => void; created: (id: string) => void
 }) {
   const { busy, run, error } = useTeamAction()
   const event = board.events.find(e => e.id === eventId)
+  const [kind, setKind] = useState(event ? 'event' : initial)
   const formRef = useRef<HTMLFormElement>(null)
   useEffect(() => { formRef.current?.scrollIntoView({ block: 'nearest' }) }, [])
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -76,15 +83,16 @@ function NewTopic({ board, eventId, close, created }: {
         <Button type='button' variant='ghost' size='icon' aria-label='Fermer le formulaire' disabled={busy} onClick={close}><X size={18} /></Button>
       </div>
       <label className='block text-sm'>Rubrique
-        <select className={field} name='category' defaultValue={eventId ? 'event' : 'work'}>
-          {Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        <select className={field} name='category' value={kind} onChange={e => setKind(e.target.value)}>
+          {Object.entries(categories).filter(([k]) => k !== 'partner' && (k !== 'request' || board.isAdmin)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </label>
+      {kind === 'suspicion' && <p className='text-sm text-[#e2cd9e]'>Réservez les identités au signalement officiel. Dans cette discussion, indiquez seulement la référence anonymisée et les faits à vérifier.</p>}
       <label className='block text-sm'>Titre
-        <input className={field} name='title' required minLength={3} maxLength={150} defaultValue={event ? ('Préparer ' + event.title).slice(0, 150) : ''} placeholder='Ex. Organiser l’accueil de la prochaine soirée' />
+        <input className={field} name='title' required minLength={3} maxLength={150} defaultValue={event ? ('Préparer ' + event.title).slice(0, 150) : ''} placeholder={kind === 'bug' ? 'Ex. Photo qui ne se charge pas' : kind === 'suspicion' ? 'Ex. Membre-12345678 · profil à vérifier' : 'Ex. Organiser l’accueil de la prochaine soirée'} />
       </label>
       <label className='block text-sm'>Message à l’équipe
-        <textarea className={field} rows={4} name='body' required maxLength={5000} placeholder='Que souhaitez-vous proposer ou décider ensemble ?' />
+        <textarea className={field} rows={4} name='body' required maxLength={5000} placeholder={kind === 'bug' ? 'Page, appareil, étapes pour reproduire, résultat attendu et problème constaté…' : 'Que souhaitez-vous proposer ou décider ensemble ?'} />
       </label>
       <Assignment members={board.members} />
       {board.events.length > 0 && <label className='block text-sm'>Événement associé
@@ -108,8 +116,8 @@ function Thread({ board, topic }: { board: TeamBoard; topic: Topic }) {
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   const { run, busy, error } = useTeamAction()
-  const canAssign = board.isAdmin || board.viewerId === topic.authorId
-  const canSetStatus = canAssign || board.viewerId === topic.assigneeId
+  const canAssign = topic.category !== 'partner' && (board.isAdmin || board.viewerId === topic.authorId)
+  const canSetStatus = topic.category !== 'partner' && (canAssign || board.viewerId === topic.assigneeId)
   useEffect(() => {
     let active = true
     setFailed(false)
@@ -167,38 +175,86 @@ function Thread({ board, topic }: { board: TeamBoard; topic: Topic }) {
   )
 }
 
-export function TeamWorkspace({ board }: { board: TeamBoard }) {
+export function TeamWorkspace({ board, pulse, latest, proposals, view }: {
+  board: TeamBoard; pulse: Pulse; latest: Entry[]; proposals: Proposal[]; view: string
+}) {
+  const quick = ['idea', 'bug', 'improvement', 'suspicion'].includes(view)
+  const [tab, setTab] = useState(quick || view === 'demandes' ? 'sujets' : ['inviter','partenaires','sujets'].includes(view) ? view : 'discussion')
+  const [initial, setInitial] = useState(quick ? view : 'idea')
+  const [read, setRead] = useState(pulse.seen)
+  const unread = Number(read) >= Number(pulse.last) ? 0 : pulse.unread
+  const offline = useLiveTeam(pulse)
+  const top = useRef<HTMLDivElement>(null)
+  function changeTab(next: string) {
+    setTab(next)
+    top.current?.scrollIntoView({block:'start'})
+  }
+  function open(id: string) {
+    reset()
+    setCompose(null)
+    setSelected(id)
+    changeTab('sujets')
+    requestAnimationFrame(() => document.getElementById('topic-' + id)?.scrollIntoView({block:'nearest'}))
+  }
   const router = useRouter()
   const [pending, refresh] = useTransition()
-  const [category, setCategory] = useState('')
+  const [category, setCategory] = useState(view === 'demandes' ? 'request' : '')
   const [status, setStatus] = useState('')
   const [mine, setMine] = useState(false)
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState('')
-  const [compose, setCompose] = useState<string | null>(null)
+  const [compose, setCompose] = useState<string | null>(quick ? '' : null)
   const items = board.topics.filter(t => (!category || category === t.category) && (!status || status === t.status)
     && (!mine || t.assigneeId === board.viewerId)
     && (t.title + ' ' + t.body).toLocaleLowerCase('fr').includes(search.trim().toLocaleLowerCase('fr')))
   const openCount = board.topics.filter(t => t.status !== 'done').length
   function reset() { setCategory(''); setStatus(''); setMine(false); setSearch('') }
-  function startTopic(id = '') { setCompose(id); setSelected('') }
+  function startTopic(id = '', type = 'idea') {
+    changeTab('sujets')
+    setInitial(type)
+    setCompose(id)
+    setSelected('')
+  }
   return (
     <section className='space-y-5' aria-labelledby='team-heading'>
       <header className='flex flex-wrap items-center justify-between gap-4'>
         <div>
           <p className={'mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest ' + gold}><LockKeyhole size={14} /> Espace privé</p>
-          <h2 id='team-heading' className='text-3xl font-bold'>Équipe</h2>
+          <h2 id='team-heading' className='text-3xl font-bold'>Équipe Joug</h2>
           <p className='mt-1 text-sm text-zinc-300'>{openCount} sujet{openCount === 1 ? '' : 's'} à suivre · {board.topics.length - openCount} terminé{board.topics.length - openCount === 1 ? '' : 's'}</p>
         </div>
         <div className='flex gap-2'>
           <Button variant='outline' size='icon' aria-label='Actualiser les échanges' disabled={pending} onClick={() => refresh(() => router.refresh())}><RefreshCw className={pending ? 'animate-spin' : ''} size={16} /></Button>
-          <Button disabled={compose !== null} onClick={() => startTopic()}><Plus size={17} className='mr-1' /> Nouveau sujet</Button>
+          <Button disabled={compose !== null && tab === 'sujets'} onClick={() => compose !== null ? changeTab('sujets') : startTopic('', category && category !== 'partner' && (category !== 'request' || board.isAdmin) ? category : 'idea')}><Plus size={17} className='mr-1' /> Nouveau sujet</Button>
         </div>
       </header>
+      <div ref={top} className='scroll-mt-4'>
+        <nav className='grid grid-cols-2 gap-2 sm:grid-cols-4' aria-label='Outils de l’équipe'>
+          {[
+            ['discussion', 'Discussion', unread], ['sujets', 'Sujets', openCount],
+            ['partenaires', 'Partenaires', pulse.pending], ['inviter', 'Inviter', pulse.referrals]
+          ].map(([key,label,count]) => <button key={key} type='button' aria-pressed={tab === key}
+            onClick={() => changeTab(String(key))} className='flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] text-sm font-bold aria-pressed:border-[#d6bc87] aria-pressed:bg-[#d6bc87]/10 aria-pressed:text-[#e2cd9e]'>
+            {label}{!!count && <span className='rounded-full bg-white/10 px-2 py-0.5 text-xs'>{count}</span>}
+          </button>)}
+        </nav>
+        {offline && <p role='alert' className='mt-2 text-sm text-rose-300'>Actualisation interrompue. Nouvelle tentative automatique.</p>}
+      </div>
       <div className='grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]'>
         <div className='min-w-0 space-y-4'>
-          {compose !== null && <NewTopic key={compose} board={board} eventId={compose} close={() => setCompose(null)}
+          <div hidden={tab !== 'discussion'}>
+            <TeamChat active={tab === 'discussion'} board={board} latest={latest} seen={pulse.seen} open={open} onRead={setRead} />
+          </div>
+          {tab === 'inviter' && <ReferralPanel pulse={pulse} />}
+          <div hidden={tab !== 'partenaires'}><TeamPartners board={board} rows={proposals} open={open}/></div>
+          <div hidden={tab !== 'sujets'} className='space-y-4'>
+          {compose !== null && <NewTopic key={compose + initial} initial={initial} board={board} eventId={compose} close={() => setCompose(null)}
             created={id => { reset(); setCompose(null); setSelected(id) }} />}
+          {(category === 'suspicion' || (compose !== null && initial === 'suspicion')) && <details className={panel} open>
+            <summary className='cursor-pointer font-semibold'>Signaler un profil à la modération</summary>
+            <p className='mt-2 text-sm text-zinc-300'>Recherchez le pseudo pour ouvrir un signalement officiel. Dans le fil partagé, utilisez uniquement une référence anonymisée et des faits, sans coordonnées ni messages privés.</p>
+            <MemberContact reportOnly />
+          </details>}
           <div className='flex flex-wrap gap-2' aria-label='Rubriques'>
             {[['', 'Tout'], ...Object.entries(categories)].map(([key, label]) =>
               <button key={key} className='rounded-full border border-white/15 px-3 py-2 text-sm aria-pressed:border-[#d6bc87] aria-pressed:bg-[#d6bc87]/10 aria-pressed:text-[#e2cd9e]' aria-pressed={category === key} onClick={() => setCategory(key)}>{label}</button>)}
@@ -217,7 +273,7 @@ export function TeamWorkspace({ board }: { board: TeamBoard }) {
             {board.topics.length ? <button className='mt-3 text-sm underline' onClick={reset}>Effacer les filtres</button>
               : <p className='mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-300'>Ouvrez un sujet pour partager une idée, répartir les tâches ou préparer une soirée avec les administrateurs et les modérateurs.</p>}
           </div>}
-          {items.map(t => <article key={t.id} className={panel}>
+          {items.map(t => <article id={'topic-' + t.id} key={t.id} className={panel}>
             <button type='button' className='block w-full text-left' aria-expanded={selected === t.id} onClick={() => setSelected(selected === t.id ? '' : t.id)}>
               <span className='flex flex-wrap items-center gap-2 text-xs'>
                 <span className={gold}>{categories[t.category]}</span>
@@ -229,10 +285,27 @@ export function TeamWorkspace({ board }: { board: TeamBoard }) {
               <span className='block break-words text-sm text-zinc-300'>Par {memberName(board, t.authorId)} · {stamp.format(t.createdAt)}</span>
               <span className='mt-2 block text-sm'>Responsable · {t.assigneeId ? memberName(board, t.assigneeId) : 'À attribuer'}{t.dueOn && ' · Échéance le ' + day(t.dueOn)}</span>
             </button>
+            {selected === t.id && t.category === 'partner' && <button className='mt-3 underline' onClick={() => changeTab('partenaires')}>Voir les propositions et décisions</button>}
             {selected === t.id && <Thread board={board} topic={t} />}
           </article>)}
+          </div>
         </div>
         <aside className='min-w-0 space-y-4'>
+          <section className={panel + ' space-y-3'}>
+            <h3 className='text-lg font-bold'>À suivre aujourd’hui</h3>
+            <button className='block text-left text-sm underline' onClick={() => {reset(); setMine(true); changeTab('sujets')}}>Mes sujets attribués ({pulse.assigned} en cours)</button>
+            <button className='block text-left text-sm underline' onClick={() => {reset(); setCategory('request'); changeTab('sujets')}}>Demandes de l’admin ({pulse.requests} ouvertes)</button>
+            {board.topics.filter(t => t.status !== 'done' && (t.assigneeId === board.viewerId || t.category === 'request')).slice(0,4).map(t =>
+              <button key={t.id} className='block w-full break-words rounded-xl bg-white/[0.04] p-3 text-left text-sm' onClick={() => open(t.id)}>
+                <span className='block text-xs text-[#e2cd9e]'>{categories[t.category]}{t.dueOn && ' · ' + day(t.dueOn)}</span>{t.title}
+              </button>)}
+            <div className='flex flex-wrap gap-2'>
+              {['idea','bug','improvement','suspicion', ...(board.isAdmin ? ['request'] : [])].map(type =>
+                <button key={type} className='rounded-lg border border-white/15 px-3 py-2 text-xs' onClick={() => startTopic('',type)}>
+                  + {type === 'request' ? 'Nouvelle demande' : categories[type as Category]}
+                </button>)}
+            </div>
+          </section>
           <section className={panel}>
             <h3 className='flex items-center gap-2 text-lg font-bold'><Users size={19} className={gold} /> L’équipe ({board.members.length})</h3>
             <ul className='mt-3 divide-y divide-white/10'>{board.members.map(m =>

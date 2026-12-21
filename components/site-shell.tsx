@@ -1,5 +1,6 @@
 'use client'
 
+import { TeamUnread } from '@/components/team-unread'
 import { ProfileUpdateReminder } from '@/components/profile-update-reminder'
 import { MobileTabBar } from '@/components/mobile-tab-bar'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -134,7 +135,7 @@ function NavigationLink({
       )}
     >
       <Icon className='h-4 w-4 shrink-0' />
-      <span>{item.label}</span>
+      <span>{item.label}{item.href === '/admin/equipe' && <TeamUnread />}</span>
     </Link>
   )
 }
@@ -222,6 +223,14 @@ export function SiteShell({ children }: { children: ReactNode }) {
           onNavigate={() => setMobileOpen(false)}
           discoverShell={isMemberShell}
         /> : null}
+        {(user?.role === 'admin' || user?.role === 'community_moderator') && (
+          <NavigationLink
+            item={{ href: '/admin/equipe', label: 'Équipe Joug', icon: UsersRound }}
+            pathname={pathname}
+            onNavigate={() => setMobileOpen(false)}
+            discoverShell={isMemberShell}
+          />
+        )}
         {user?.role === 'community_moderator' && (
           <NavigationLink
             item={{ href: '/admin/moderateur', label: 'Modération', icon: Settings }}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 
-export function MemberReferralLink() {
+export function MemberReferralLink({ team = false }: {team?: boolean}) {
   const input = useRef<HTMLInputElement>(null)
   const [link, setLink] = useState<string | null>(null)
   const [copyState, setCopyState] = useState<'ready' | 'copied' | 'manual'>('ready')
@@ -36,12 +36,22 @@ export function MemberReferralLink() {
     }
   }
 
-  if (link === null) return null
+  async function share() {
+    if (!link) return
+    if (!navigator.share) return copyLink()
+    try {
+      await navigator.share({ title: 'Rejoindre Joug', text: 'Je t’invite à rejoindre Joug ! Crée ton compte gratuitement et découvre les événements du cercle.', url: link })
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') await copyLink()
+    }
+  }
+
+  if (link === null) return team ? <p role='status'>Préparation de votre lien personnel…</p> : null
   if (!link) return <p className='text-sm text-[#c9c7c2]'>Le lien de parrainage est temporairement indisponible.</p>
   return (
     <section aria-label='Parrainage facultatif' className='rounded-2xl border border-[#41454b] bg-[#111821] p-5 text-[#ecebe7]'>
       <h2 className='text-lg font-bold'>Inviter une personne au cercle</h2>
-      <p className='mt-1 text-sm text-[#c9c7c2]'>Partagez votre lien personnel avec la personne de votre choix.</p>
+      <p className='mt-1 text-sm text-[#c9c7c2]'>{team ? 'Votre lien personnel ouvre une inscription gratuite pour les adultes. Il crée un compte membre, sans accès à la modération.' : 'Partagez votre lien personnel avec la personne de votre choix.'}</p>
       <div className='mt-3 flex gap-2'>
         <input ref={input} aria-label='Lien de parrainage' readOnly value={link} className='min-w-0 flex-1 rounded-lg border border-[#41454b] bg-[#0a0f15] px-3 text-sm' />
         <button type='button' onClick={copyLink} className='inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#c1121f] px-4 text-sm font-semibold text-white'>
@@ -49,6 +59,7 @@ export function MemberReferralLink() {
           {copyState === 'copied' ? 'Copié' : 'Copier'}
         </button>
       </div>
+      {team && <button className='mt-3 rounded-xl border border-white/20 px-4 py-2 text-sm' onClick={share}>Partager mon invitation</button>}
       {copyState === 'manual' && <p role='status' className='mt-2 text-sm'>Le lien est sélectionné. Utilisez la commande Copier de votre appareil.</p>}
     </section>
   )
