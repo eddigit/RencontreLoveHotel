@@ -54,7 +54,7 @@ function parseActiveEventCategories(rawCategories?: string | null) {
     .filter(
       (category): category is { value: string; label: string } =>
         category !== null && activeEventCategoryValues.has(category.value)
-    ).concat(circleEventCategory)
+    ).concat(circleEventCategory, { value: 'live_topic', label: 'Live thématique' })
 }
 
 function getEventType(event: any) {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Eye, ImageOff, ShieldAlert, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { testPhotoAlert } from '@/actions/test-photo-alert'
 import type { PhotoVerificationIdentityKind, PhotoVerificationStatus } from '@/components/photo-verification-request'
 
 export type AdminPhotoVerificationRequest = {
@@ -38,6 +39,8 @@ export function AdminPhotoVerificationQueue ({ requests, onReview }: Props) {
   const [loadingEvidence, setLoadingEvidence] = useState(false)
   const [reviewing, setReviewing] = useState(false)
   const [note, setNote] = useState('')
+  const [testing, setTesting] = useState(false)
+  const [testResult, setTestResult] = useState('')
   const [error, setError] = useState<string | null>(null)
   const evidenceLoadSequence = useRef(0)
 
@@ -114,6 +117,16 @@ export function AdminPhotoVerificationQueue ({ requests, onReview }: Props) {
       <div className='flex flex-wrap items-start justify-between gap-3'>
         <div><h1 id='verification-queue-title' className='text-2xl font-black'>Vérifications photo</h1><p className='mt-1 text-sm text-white/65'>File privée. Les photos ne sont jamais chargées avant l’ouverture explicite d’une demande.</p></div>
         <span className='rounded-full bg-graphite px-3 py-1 text-sm font-bold text-[#f3e4bd]'>{requests.filter(request => request.status === 'pending').length} à examiner</span>
+      </div>
+      <div className='mt-3 flex flex-wrap items-center gap-3 text-sm'>
+        <Button type='button' variant='outline' disabled={testing} onClick={async()=>{
+          setTesting(true)
+          setTestResult('')
+          try { setTestResult(await testPhotoAlert()) }
+          catch { setTestResult('Test indisponible. Réessayez dans un instant.') }
+          finally { setTesting(false) }
+        }}>{testing?'Envoi en cours…':'Tester l’alerte mail'}</Button>
+        <span role='status'>{testResult || 'Une alerte est envoyée à l’administration pour chaque nouvelle demande, sans photo ni pseudo.'}</span>
       </div>
       {requests.length === 0 ? <p className='mt-5 rounded-xl border border-dashed border-white/20 p-5 text-sm text-white/65'>Aucune demande à traiter.</p> : <ol className='mt-5 space-y-3'>{requests.map(request => <li key={request.id} className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#111821] p-4'><div><h2 className='font-bold'>{request.pseudonymSnapshot || 'Membre'}</h2><p className='mt-1 text-sm text-white/65'>{request.identityKind === 'couple' ? 'Couple' : 'Solo'} · reçue le {dateTime.format(new Date(request.submittedAt))}</p></div><div className='flex items-center gap-3'><span className='text-sm text-[#f3e4bd]'>{statusLabel[request.status]}</span>{request.status === 'pending' && <Button type='button' size='sm' onClick={() => inspect(request)} className='bg-graphite text-graphite-ink hover:bg-graphite-hover'><Eye className='mr-2 h-4 w-4' />Examiner la preuve</Button>}{request.status === 'approved' && <Button type='button' size='sm' variant='outline' disabled={reviewing} onClick={() => removeApprovedBadge(request)} className='border-rose-300/40 text-rose-100 hover:bg-rose-950/40'><Trash2 className='mr-2 h-4 w-4' />Retirer le badge</Button>}</div></li>)}</ol>}
 

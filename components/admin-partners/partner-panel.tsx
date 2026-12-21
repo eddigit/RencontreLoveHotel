@@ -58,6 +58,7 @@ import {
 } from '@/lib/partners'
 import { PartnerCard } from '@/components/partner-showcase/partner-cards'
 import { PhotoUploadButton } from './photo-upload-button'
+import { PartnerReportForm } from './partner-report'
 import { Feedback, Field, cardClass, controlClass, formValues, formatDate, formatDateTime, textareaClass, type FeedbackMessage } from './partner-fields'
 
 const FAILURE = 'L’opération n’a pas abouti. Réessayez dans un instant.'
@@ -128,6 +129,7 @@ export function PartnerPanel ({ partnerId, templates, mailStatus, onChanged, onD
       <PartnerInfoForm key={`info-${version}`} detail={detail} onSaved={refreshAll} onDeleted={onDeleted} />
       <VenueForm key={`venue-${version}`} detail={detail} onSaved={reload} />
       <ShowcaseForm key={`showcase-${version}`} detail={detail} onSaved={reload} />
+      <PartnerReportForm key={`report-${version}`} partnerId={detail.partner.id} detail={detail} />
       <InteractionsSection key={`interactions-${version}`} detail={detail} onSaved={refreshAll} />
       <OffersSection key={`offers-${version}`} detail={detail} onSaved={reload} />
       <EmailSection detail={detail} templates={templates} mailStatus={mailStatus} onSent={refreshAll} />

@@ -2,6 +2,7 @@ import { getServerSession } from 'next-auth/next'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { rateLimit } from '@/lib/rate-limit'
+import { channelCatalogue, scheduleTopic } from '@/lib/joug-channel'
 import { LiveError } from '@/lib/chatroulette-service'
 import {
   bindLive, excludeViewer, joinLive, leaveLive, likeLive, listLives, liveState,
@@ -11,6 +12,12 @@ import {
 const id=z.string().uuid()
 const seat={room:id,seat:id}
 const commands=z.discriminatedUnion('action',[
+  z.object({action:z.literal('channel')}).strict(),
+  z.object({action:z.literal('schedule'),title:z.string().trim().min(3).max(100),
+    description:z.string().trim().max(600),date:z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/).refine(value=>{
+      const date=new Date(value+'Z')
+      return Number.isFinite(date.getTime())&&date.toISOString().slice(0,16)===value
+    })}).strict(),
   z.object({action:z.literal('list')}).strict(),
   z.object({action:z.literal('start'),event:id,consent:z.literal(true)}).strict(),
   z.object({action:z.literal('join'),room:id,consent:z.literal(true)}).strict(),
@@ -44,6 +51,10 @@ export async function POST(request:Request){
       throw new LiveError(429,'Patientez quelques instants.')
     const voice=process.env.JOUG_LIVE_VOICE==='1'
     switch(x.action){
+      case 'channel':return json(await channelCatalogue(user))
+      case 'schedule':
+        if(!rateLimit('event-schedule-'+user,5,60_000).success)throw new LiveError(429,'Patientez avant de programmer un autre live.')
+        return json(await scheduleTopic(user,x))
       case 'list': {
         const relay=process.env.JOUG_LIVE_RELAY_URL
         if(!relay||!/^wss:\/\/[a-z0-9.-]+\/live$|^ws:\/\/127\.0\.0\.1:\d+\/live$/.test(relay))

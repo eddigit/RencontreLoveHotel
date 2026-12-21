@@ -278,7 +278,7 @@ function OnlinePresenceCard ({
         <Video aria-hidden className='size-4' /> Chatroulette <ArrowUpRight aria-hidden className='ml-auto size-4' />
       </Link>
       <Link href='/lives' className='mt-3 flex min-h-11 items-center gap-2 rounded-xl border border-[#d6bc87]/25 bg-[#d6bc87]/5 px-3 text-sm font-bold text-[#d6bc87] hover:bg-[#d6bc87]/10'>
-        <Radio aria-hidden className='size-4' /> Lives <ArrowUpRight aria-hidden className='ml-auto size-4' />
+        <Radio aria-hidden className='size-4' /> Chaîne Joug <ArrowUpRight aria-hidden className='ml-auto size-4' />
       </Link>
     </section>
   )

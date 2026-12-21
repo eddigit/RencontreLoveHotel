@@ -7,6 +7,7 @@ import { authOptions } from '@/lib/auth'
 import { getShowcasePartner } from '@/lib/partner-showcase'
 import { isValidPartnerSlug } from '@/lib/partners'
 import { CopyCodeButton } from '@/components/partner-showcase/copy-code-button'
+import { ReportPlayer } from '@/components/partner-showcase/report-player'
 import { PartnerPhoto, placeLabel } from '@/components/partner-showcase/partner-cards'
 
 export const dynamic = 'force-dynamic'
@@ -53,6 +54,12 @@ export default async function PartnerShowcasePage ({ params }: { params: Promise
             <h1 id='partner-name' className='text-3xl font-bold text-white sm:text-4xl'>{partner.name}</h1>
             {partner.headline && <p className='text-lg leading-7 text-white/80'>{partner.headline}</p>}
           </header>
+
+          {partner.report && <section id="reportage" className="space-y-3" aria-labelledby="partner-report">
+            <Link href="/lives?section=reportages" className="text-sm font-semibold text-[#d6bc87]">La chaîne Joug · Reportages</Link>
+            <h2 id="partner-report" className="text-2xl font-semibold">{partner.report.title}</h2>
+            <ReportPlayer report={partner.report} cover={cover} />
+          </section>}
 
           <dl className='grid gap-3 text-sm sm:grid-cols-3'>
             {(place || partner.address) && <div className='flex gap-2'>

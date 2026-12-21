@@ -249,11 +249,11 @@ export default function EventDetailPage({ event }: EventDetailPageProps) {
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button asChild variant="outline" size="sm">
+                {event.category !== 'live_topic' && <Button asChild variant="outline" size="sm">
                   <a href={itineraryUrl} target="_blank" rel="noreferrer">
                     Itinéraire
                   </a>
-                </Button>
+                </Button>}
                 <Button asChild variant="outline" size="sm">
                   <a href={calendarHref} download={`${event.title}.ics`}>
                     Ajouter à mon calendrier
@@ -263,7 +263,7 @@ export default function EventDetailPage({ event }: EventDetailPageProps) {
                   <Button asChild variant="outline" size="sm">
                     <Link href={livesHref}>
                       <Radio className="mr-2 h-4 w-4" aria-hidden />
-                      {event.creator_id === user.id ? 'Lancer un live' : 'Voir les lives de l’événement'}
+                      {event.creator_id === user.id ? 'Lancer un live' : event.category === 'live_topic' ? 'Accéder au direct' : 'Voir les lives de l’événement'}
                     </Link>
                   </Button>
                 )}

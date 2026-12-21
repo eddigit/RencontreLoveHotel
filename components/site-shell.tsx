@@ -51,7 +51,7 @@ const memberNavItems: NavigationItem[] = [
   { href: '/members', label: 'Rechercher', icon: UsersRound },
   { href: '/messages', label: 'Messages', icon: MessageCircle },
   { href: '/chatroulette', label: 'Chatroulette', icon: Video },
-  { href: '/lives', label: 'Lives', icon: Radio },
+  { href: '/lives', label: 'Chaîne Joug', icon: Radio },
   { href: '/matches', label: 'Matchs', icon: Heart },
   { href: '/events', label: 'Événements', icon: CalendarDays },
   { href: '/lieux', label: 'Lieux', icon: MapPin },

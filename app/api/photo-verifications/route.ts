@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
+import { alertPhotoQueue } from '@/lib/photo-verification-alert'
 import { getServerSession } from 'next-auth/next'
 import { authOptions } from '@/lib/auth'
 import { submitPrivatePhotoVerification } from '@/lib/private-photo-verification'
@@ -21,6 +22,7 @@ export async function POST(request: NextRequest) {
     const file = formData.get('evidence')
     if (!(file instanceof File)) return NextResponse.json({ error: 'Image de vérification requise' }, { status: 400, headers: noStore })
     const id = await submitPrivatePhotoVerification(session.user.id, file)
+    after(alertPhotoQueue)
     return NextResponse.json({ verification: { id, status: 'pending', evidenceAvailable: true } }, { status: 201, headers: noStore })
   } catch (error) {
     return NextResponse.json({ error: 'Soumission impossible. Vérifiez votre image et votre profil.' }, { status: 400, headers: noStore })

@@ -1,4 +1,5 @@
 export const experienceLabels: Record<string, string> = {
+  live_topic: 'Live thématique',
   jacuzzi: 'Apéro jacuzzi',
   open_curtains: 'Rideaux ouverts',
   libertine: 'Sortie du cercle'
@@ -38,6 +39,7 @@ function getExperienceKey(event: EventPresentationInput) {
 
 export function getDefaultEventImage(event: EventPresentationInput) {
   const key = getExperienceKey(event)
+  if (key === 'live_topic') return '/soiree-brasserie-paris.webp'
   if (key === 'jacuzzi') return DEFAULT_EVENT_IMAGES.jacuzzi
   if (key === 'open_curtains') return DEFAULT_EVENT_IMAGES.open_curtains
   return DEFAULT_EVENT_IMAGES.default

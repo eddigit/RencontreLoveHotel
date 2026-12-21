@@ -67,7 +67,9 @@ export default function EditEventPage() {
         setForm({
           title: event.title || '',
           location: event.location || '',
-          date: event.event_date
+          date: event.category==='live_topic' && event.event_date
+            ? String(event.event_date instanceof Date ? event.event_date.toISOString() : event.event_date).slice(0,10)+'T'+String(event.event_time).slice(0,5)
+            : event.event_date
             ? typeof event.event_date === 'string'
               ? event.event_date.slice(0, 16)
               : new Date(event.event_date).toISOString().slice(0, 16)
@@ -102,7 +104,7 @@ export default function EditEventPage() {
     setError('')
     
     try {
-      await updateEvent(eventId, form)
+      await updateEvent(eventId, form.category==='live_topic' ? {...form,category:undefined} : form)
       router.push('/events')
     } catch (err) {
       setError("Erreur lors de la modification de l'événement.")
@@ -137,6 +139,7 @@ export default function EditEventPage() {
                   <div className='space-y-2'>
                     <Label htmlFor='location'>Lieu *</Label>                    <Input
                       id='location'
+                      readOnly={form.category==='live_topic'}
                       value={form.location}
                       onChange={(e) => handleChange('location', e.target.value)}
                       placeholder="Lieu de l'événement"
@@ -161,12 +164,14 @@ export default function EditEventPage() {
                     <Label htmlFor='category'>Catégorie</Label>
                     <Select
                       value={form.category}
+                      disabled={form.category==='live_topic'}
                       onValueChange={(value) => handleChange('category', value)}
                     >
                       <SelectTrigger>
                         <SelectValue placeholder='Sélectionner une catégorie' />
                       </SelectTrigger>
                       <SelectContent>
+                        {form.category==='live_topic'&&<SelectItem value="live_topic">Live thématique</SelectItem>}
                         {categories.map(cat => (
                           <SelectItem key={cat.value} value={cat.value}>
                             {cat.label}

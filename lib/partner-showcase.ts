@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { requireCurrentUser } from '@/lib/server-auth'
+import { parseReport, reportKeyPrefix, type PartnerReport } from '@/lib/partner-report'
 import {
   AMBIANCE_LABELS,
   PARTNER_AMBIANCES,
@@ -43,6 +44,7 @@ export type ShowcaseCard = {
 }
 
 export type ShowcaseDetail = {
+  report: PartnerReport | null
   slug: string
   name: string
   category: string
@@ -93,9 +95,11 @@ export const SHOWCASE_DETAIL_SQL = `
   SELECT p.id, p.public_slug, p.venue_name, p.venue_type, p.category, p.arrondissement, p.city,
          p.website, p.contact_form_url,
          COALESCE(NULLIF(v.address, ''), p.address) AS address,
-         v.headline, v.description, v.opening_hours, v.ambiance, v.photo_urls, v.cover_photo_url
+         v.headline, v.description, v.opening_hours, v.ambiance, v.photo_urls, v.cover_photo_url,
+         film.value AS channel_report
   FROM partners p
   JOIN partner_venues v ON v.partner_id = p.id
+  LEFT JOIN options film ON film.name = '${reportKeyPrefix}' || p.id::text
   WHERE p.public_slug = $1 AND ${SHOWCASE_VISIBLE}
 `
 
@@ -166,6 +170,7 @@ export async function getShowcasePartner (slug: string): Promise<ShowcaseDetail 
     category: categoryOf(row),
     headline: str(row.headline),
     description: str(row.description),
+    report: parseReport(row.channel_report),
     address: str(row.address),
     arrondissement: num(row.arrondissement),
     city: str(row.city),
