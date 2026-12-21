@@ -63,6 +63,7 @@ async function readUserProfile(userId: string, forMatching: boolean) {
       up.age,
       up.orientation,
       up.bio,
+      up.cover_theme, up.cover_accent, up.cover_phrase,
       up.location,
       up.gender,
       CASE WHEN ${privateAccess} THEN up.birthday ELSE NULL END AS birthday,

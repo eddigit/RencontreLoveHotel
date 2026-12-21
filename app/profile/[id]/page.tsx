@@ -5,7 +5,9 @@ import { getPublicProfileVerified } from '@/actions/photo-verification-actions'
 import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
 import { parseProfileTags } from '@/lib/profile-likes-dislikes'
 import { DesireIcon } from '@/components/desire-icon'
-import { MeetingCategories } from '@/components/meeting-categories'
+import { MemberProfileView, ProfileMessageDialog } from '@/components/member-profile-view'
+import styles from '@/components/member-profile-view.module.css'
+import { readCover } from '@/lib/profile-cover'
 import { meetingCategories, selectedMeetingCategories } from '@/lib/meeting-categories'
 import { publicDesires } from '@/lib/public-desires'
 import { directoryProfileTypeLabel, seekingProfileTypeOptions } from '@/lib/member-profile-types'
@@ -14,7 +16,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getServerSession } from 'next-auth/next'
-import { CalendarHeart, Heart, MapPin, Wine } from 'lucide-react'
+import { CalendarHeart, Heart, MapPin, Wine, ChevronRight, Images, LockKeyhole, MessagesSquare, UserRound, Sparkles, Pencil } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import MainLayout from '@/components/layout/main-layout'
@@ -106,197 +108,188 @@ export default async function ProfilePage ({
 
   const photoVerified = await getPublicProfileVerified(String(profile.user_id))
   const publicPostMeetingWords = await getPublicPostMeetingWords(String(profile.user_id)).catch(() => [])
-  const canShowActions = currentUser && currentUser.id !== profile.user_id
+  const owner = currentUser?.id === profile.user_id
+  const canShowActions = currentUser && !owner
+  const selected = meetingCategories.filter(category => categories.includes(category.value))
+  const galleryCount = photos.length
+  const wordCount = publicPostMeetingWords.length
+
+
+  const contact = canShowActions ? (
+    <>
+    {matchStatus === null && (
+      <MatchRequestButton
+        currentUserId={String(currentUser.id)}
+        profileUserId={String(profile.user_id)}
+      />
+    )}
+
+    {matchStatus && matchStatus.status === 'pending' && isRequester && (
+      <Button disabled className='min-h-11 flex-1 items-center rounded-2xl bg-[#111821] text-[#c9c7c2] sm:w-auto'>
+        Demande envoyée
+      </Button>
+    )}
+
+    {matchStatus && matchStatus.status === 'pending' && !isRequester && (
+      <div className='flex gap-2'>
+        <form
+          action={async () => {
+            'use server'
+            const accepted = await acceptMatchRequest(
+              matchStatus.user_id_1,
+              matchStatus.user_id_2
+            )
+            if (accepted?.conversationId) redirect(`/messages/${accepted.conversationId}`)
+          }}
+        >
+          <Button type='submit' className='w-full rounded-2xl bg-graphite text-graphite-ink hover:bg-graphite-hover'>
+            Accepter
+          </Button>
+        </form>
+        <form
+          action={async () => {
+            'use server'
+            await declineMatchRequest(
+              matchStatus.user_id_1,
+              matchStatus.user_id_2
+            )
+          }}
+        >
+          <Button type='submit' variant='outline' className='w-full rounded-2xl border-[#111821] bg-[#0a0f15] text-[#ecebe7] hover:bg-[#111821]'>
+            Refuser
+          </Button>
+        </form>
+      </div>
+    )}
+
+    {matchStatus && matchStatus.status === 'accepted' && (
+      existingThread ? (
+        <Button asChild><Link href={`/messages/${existingThread.id}`}>Ouvrir notre conversation</Link></Button>
+      ) : <ProfileMessageDialog><ProfileMessageForm recipientId={profile.user_id} /></ProfileMessageDialog>
+    )}
+
+    {matchStatus && matchStatus.status === 'rejected' && (
+      <div className='rounded-2xl border border-red-400/25 bg-red-500/10 p-3 text-sm text-red-100'>
+        Match refusé
+      </div>
+    )}
+
+    </>
+  ) : (
+    <Link href='/profile' className={styles.own}><Pencil size={16} /> Modifier mon profil</Link>
+  )
 
   return (
     <MainLayout session={session} user={currentUser}>
-      <main className='mx-auto w-full max-w-[1440px] px-3 pb-8 text-[#ecebe7] sm:px-6'>
+      <div className='mx-auto w-full max-w-[1216px] px-1 pb-8 text-[#ecebe7] sm:px-6'>
         <div className='flex flex-wrap items-center justify-between gap-2 py-3'>
           <MemberProfileBackButton />
+          {owner && <Link href='/profile' className='inline-flex items-center gap-2 text-sm sm:hidden'><Pencil size={16} /> Mon profil</Link>}
           {canShowActions && <ProfileVisitTracker profileUserId={String(profile.user_id)} />}
+          {currentUser?.role === 'admin' && profile.user_id && <StaffActivityDates key={profile.user_id} memberId={profile.user_id} />}
         </div>
-        <header className='-mx-3 overflow-hidden bg-[#141519] sm:mx-0 sm:rounded-2xl'>
-          <div aria-hidden='true' className='relative h-40 overflow-hidden bg-[#16181d] sm:hidden'>
-            <div className='absolute inset-0 scale-125 bg-cover bg-[center_30%] blur-2xl saturate-[.7]' style={{ backgroundImage: `url(${JSON.stringify(avatar)})` }} />
-            <div className='absolute inset-0 bg-gradient-to-t from-[#141519] to-transparent' />
-          </div>
-          <div aria-hidden='true' className='hidden sm:block bg-[#16181d] bg-cover bg-[center_48%] saturate-[.35] sm:h-36' style={{backgroundImage: "var(--joug-graphite-light), linear-gradient(0deg, #141519, #12131870 75%), url('/guide-love-rooms.webp')"}} />
-          <div className='relative grid sm:-mt-8 sm:flex sm:flex-wrap sm:items-end gap-x-5 gap-y-4 pb-5 sm:px-6'>
-            <div className='flex w-full min-w-0 flex-col gap-4 sm:w-auto sm:flex-1 sm:flex-row sm:items-end sm:gap-5'>
-              <div className='relative mx-auto -mt-16 size-32 shrink-0 rounded-full bg-[#111214] ring-4 ring-[#141519] sm:mx-0 sm:mt-0'>
-                {avatar.startsWith('http') ? (
-                  <img data-member-photo src={avatar} alt={displayMemberName(profile.name)} className='h-full w-full rounded-full object-cover object-[center_35%]' />
-                ) : (
-                  <Image
-                    data-member-photo
-                    src={avatar}
-                    alt={displayMemberName(profile.name)}
-                    fill
-                    className='rounded-full object-cover object-[center_35%]'
-                    sizes='128px'
-                    priority
-                  />
-                )}
-                {profileOnline && (
-                  <PresenceDot className='bottom-[8%] right-[8%]' />
-                )}
-              </div>
-              <div className='min-w-0 px-4 text-center sm:flex-1 sm:px-0 sm:text-left'>
-                <h1 className='flex min-w-0 justify-center whitespace-nowrap text-2xl font-bold tracking-tight items-center sm:justify-start sm:text-3xl'><VerifiedProfileBadge verified={photoVerified} /><span className='truncate' title={displayMemberName(profile.name)}>{displayMemberName(profile.name)}</span>{profile.age ? <span className='shrink-0'>{`, ${profile.age}`}</span> : null}</h1>
-                <div className='mt-2 flex flex-wrap justify-center gap-2 sm:justify-start'>
-                  <span className='self-center text-sm text-stone-300'>{directoryProfileTypeLabel(profile)}</span>
-                  {profile.location && <Badge className='rounded-full border border-[#d6bc87]/45 bg-graphite px-3 py-1.5 text-[#ecebe7]'>
-                    <MapPin className='mr-1 h-3.5 w-3.5' />
-                    {profile.location}
-                  </Badge>}
-                  {profileOnline && <Badge className='rounded-full border border-[#d6bc87]/45 bg-graphite px-3 py-1.5 text-[#ecebe7]'>En ligne</Badge>}
-                </div>
+        <MemberProfileView
+          key={profile.user_id}
+          initial={readCover(profile)}
+          owner={owner}
+          identity={<>
+            <div className='relative size-32 shrink-0 rounded-full bg-[#141519] ring-4 ring-[#141519]'>
+              {avatar.startsWith('http') ? (
+                <img data-member-photo src={avatar} alt={displayMemberName(profile.name)} className='h-full w-full rounded-full object-cover object-[center_35%]' />
+              ) : (
+                <Image data-member-photo src={avatar} alt={displayMemberName(profile.name)} fill
+                  className='rounded-full object-cover object-[center_35%]' sizes='128px' priority />
+              )}
+              {profileOnline && <PresenceDot className='bottom-[8%] right-[8%]' />}
+            </div>
+            <div className={styles.name}>
+              <h1 className='flex min-w-0 justify-center whitespace-nowrap text-2xl font-bold tracking-tight items-center'>
+                <VerifiedProfileBadge verified={photoVerified} />
+                <span className='truncate' title={displayMemberName(profile.name)}>{displayMemberName(profile.name)}</span>
+                {profile.age ? <span className='shrink-0'>{`, ${profile.age}`}</span> : null}
+              </h1>
+              <div className={styles.tags}>
+                <span>{directoryProfileTypeLabel(profile)}</span>
+                {profile.location && <span><MapPin size={14} />{profile.location}</span>}
+                {profileOnline && <span className={styles.online}>En ligne</span>}
               </div>
             </div>
-            {canShowActions && <a href='#contact' className='mx-4 inline-flex min-h-11 flex-1 items-center sm:mx-0 sm:flex-none justify-center rounded-lg bg-graphite px-4 text-sm font-bold text-graphite-ink sm:w-auto'>Entrer en contact</a>}
-          </div>
-          <div className='px-4 pb-5 sm:px-6'>
-            {currentUser?.role === 'admin' && profile.user_id && <StaffActivityDates key={profile.user_id} memberId={profile.user_id} />}
-            <h2 className='mb-2 text-sm font-semibold text-stone-200'>Catégories de rencontre</h2>
-            <MeetingCategories selected={categories} />
-          </div>
-          {desires.length > 0 && <ul aria-label='Envies de rencontre' className='flex flex-wrap gap-2 px-4 pb-5 sm:px-6'>
-            {desires.map(({ value, label }) => <li key={value} className='inline-flex items-center gap-2 rounded-full bg-[#1c1e23] px-3 py-1.5 text-sm text-[#ead6aa]'>
-              <DesireIcon value={value} className='size-7 shrink-0' />{label}
-            </li>)}
-          </ul>}
-        </header>
-        <nav aria-label='Sections du profil' className='my-4 flex flex-nowrap gap-1 overflow-x-auto rounded-xl bg-[#19191c] p-1.5 text-sm font-semibold text-[#d6bc87] [scrollbar-width:none] [&_a]:shrink-0 [&_a]:rounded-lg [&_a]:px-3 [&_a]:py-2 [&_a:hover]:bg-white/10'>
-          <a href='#descriptif'>Présentation</a><a href='#gouts'>Goûts et limites</a><a href='#galerie'>Galerie</a><a href='#album-prive'>Album protégé</a><a href='#mots'>Commentaires</a>
-        </nav>
-        <div className='grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]'>
-          <div className='grid min-w-0 gap-5'>
-            <section id='descriptif' className='scroll-mt-20 rounded-2xl bg-[#141519] p-5'>
-              <h2 className='text-xl font-bold'>Présentation</h2>
-              <p className='mt-3 whitespace-pre-line break-words leading-7 text-stone-300'>{profile.bio?.trim() || 'Ce membre n’a pas encore rédigé sa présentation.'}</p>
-            </section>
-            <section id='galerie' className='rounded-2xl border border-[#111821] bg-[#111821] p-5 text-[#ecebe7]'>
-              <h3 className='flex items-center gap-2 font-black'>
-                <Heart className='h-4 w-4 text-[#d6bc87]' />
-                Galerie
-              </h3>
-              <div className='mt-4'>
-                <UserGallery photos={photos} />
-              </div>
-            </section>
-            {canShowActions && <MemberPrivateAlbum ownerId={String(profile.user_id)} />}
-            <section id='mots' className='scroll-mt-20 rounded-2xl bg-[#141519] p-5'>
-              <h2 className='text-lg font-bold'>Commentaires après rencontre</h2>
-              {publicPostMeetingWords.length ? <PublicPostMeetingWordsClient words={publicPostMeetingWords} /> : <p className='mt-2 text-sm text-stone-400'>Aucun mot publié pour le moment.</p>}
-              {canShowActions && <details className='mt-3'><summary className='cursor-pointer py-2 text-sm font-semibold text-[#d6bc87]'>Laisser un mot après une rencontre</summary><PostMeetingWordForm recipientUserId={String(profile.user_id)} onSubmit={submitPostMeetingWord} /></details>}
-            </section>
-          </div>
-          <aside className='grid min-w-0 gap-5'>
-            <section id='gouts' className='rounded-2xl border border-[#111821] bg-[#111821] p-5 text-[#ecebe7]'>
-              <h3 className='font-black'>Goûts et limites déclarés</h3>
-              <p className='mt-4 text-sm font-semibold'>Ce que je recherche</p>
-              <p className='mt-1 text-sm text-stone-300'>{lookingFor.join(' · ') || 'Non renseigné'}</p>
-              <p className='mt-4 text-sm font-semibold'>Centres d’intérêt</p>
-              <div className='mt-2 flex flex-wrap gap-2'>
-                {!interests.length && <span className='text-sm text-stone-400'>Non renseignés</span>}
-                {interests.map((interest: string) => (
-                  <Badge
-                    key={interest}
-                    className='rounded-full border border-[#d6bc87]/45 bg-graphite px-3 py-1.5 text-[#ecebe7]'
-                  >
-                    {interest}
-                  </Badge>
-                ))}
-              </div>
-              {fantasies.length > 0 && <div className='mt-4'><h4 className='font-bold'>Envies et fantasmes</h4><ul className='mt-2 flex flex-wrap gap-2'>{fantasies.map(option => <li key={option.value} className='inline-flex items-center gap-2 rounded-full bg-graphite px-3 py-1 text-sm'><ProfilePictogram value={option.value} />{option.label}</li>)}</ul></div>}
-              <div className='mt-4'><p className='text-xs font-bold uppercase tracking-wide text-[#d6bc87]'>J’aime</p><p className='mt-1 text-sm text-[#c9c7c2]'>{likes.length ? likes.join(' · ') : 'Non renseigné'}</p><p className='mt-3 text-xs font-bold uppercase tracking-wide text-[#d6bc87]'>Je préfère éviter</p><p className='mt-1 text-sm text-[#c9c7c2]'>{dislikes.length ? dislikes.join(' · ') : 'Non renseigné'}</p></div>
-            </section>
-
-
-            {canShowActions && (
-              <section id='contact' className=' scroll-mt-20 rounded-2xl border border-[#d6bc87]/45 bg-[#111821] p-5 text-[#ecebe7]'><div>
-                <h3 className='font-black'>Entrer en contact</h3>
-                <div className='mt-4 space-y-3'>
-                  {matchStatus === null && (
-                    <MatchRequestButton
-                      currentUserId={String(currentUser.id)}
-                      profileUserId={String(profile.user_id)}
-                    />
-                  )}
-
-                  {matchStatus && matchStatus.status === 'pending' && isRequester && (
-                    <Button disabled className='w-full rounded-2xl bg-[#111821] text-[#c9c7c2]'>
-                      Demande envoyée
-                    </Button>
-                  )}
-
-                  {matchStatus && matchStatus.status === 'pending' && !isRequester && (
-                    <div className='grid gap-2'>
-                      <form
-                        action={async () => {
-                          'use server'
-                          const accepted = await acceptMatchRequest(
-                            matchStatus.user_id_1,
-                            matchStatus.user_id_2
-                          )
-                          if (accepted?.conversationId) redirect(`/messages/${accepted.conversationId}`)
-                        }}
-                      >
-                        <Button type='submit' className='w-full rounded-2xl bg-graphite text-graphite-ink hover:bg-graphite-hover'>
-                          Accepter
-                        </Button>
-                      </form>
-                      <form
-                        action={async () => {
-                          'use server'
-                          await declineMatchRequest(
-                            matchStatus.user_id_1,
-                            matchStatus.user_id_2
-                          )
-                        }}
-                      >
-                        <Button type='submit' variant='outline' className='w-full rounded-2xl border-[#111821] bg-[#0a0f15] text-[#ecebe7] hover:bg-[#111821]'>
-                          Refuser
-                        </Button>
-                      </form>
-                    </div>
-                  )}
-
-                  {matchStatus && matchStatus.status === 'accepted' && (
-                    existingThread ? (
-                      <Button asChild><Link href={`/messages/${existingThread.id}`}>Ouvrir notre conversation</Link></Button>
-                    ) : <ProfileMessageForm recipientId={profile.user_id} />
-                  )}
-
-                  {matchStatus && matchStatus.status === 'rejected' && (
-                    <div className='rounded-2xl border border-red-400/25 bg-red-500/10 p-3 text-sm text-red-100'>
-                      Match refusé
-                    </div>
-                  )}
-
-                  <div className='grid gap-2'>
-                    <Button asChild variant='outline' className='w-full rounded-2xl border-[#111821] bg-[#0a0f15] text-[#ecebe7] hover:bg-[#111821]'>
-                      <Link href='/love-rooms'>
-                        <Wine className='mr-2 h-4 w-4' />
-                        Proposer une Love Room
-                      </Link>
-                    </Button>
-                    <Button asChild variant='outline' className='w-full rounded-2xl border-[#111821] bg-[#0a0f15] text-[#ecebe7] hover:bg-[#111821]'>
-                      <Link href='/events'>
-                        <CalendarHeart className='mr-2 h-4 w-4' />
-                        Inviter à un Événement
-                      </Link>
-                    </Button>
-                  </div>
-                  <details className='pt-3'><summary className='cursor-pointer py-2 text-sm font-semibold'>Signaler ou bloquer ce profil</summary><MemberSafetyMenu targetUserId={String(profile.user_id)} /></details>
-
-                </div></div>
+          </>}
+          contact={contact}
+          more={canShowActions && <div className='grid gap-3'>
+            <h3 className='font-semibold'>Entrer en contact</h3>
+            <Button asChild variant='outline'><Link href='/love-rooms'><Wine size={16} className='mr-2' />Proposer une Love Room</Link></Button>
+            <Button asChild variant='outline'><Link href='/events'><CalendarHeart size={16} className='mr-2' />Inviter à un Événement</Link></Button>
+            <details><summary className='cursor-pointer py-2 text-sm font-semibold'>Signaler ou bloquer ce profil</summary>
+              <MemberSafetyMenu targetUserId={String(profile.user_id)} />
+            </details>
+          </div>}
+          navigation={<nav aria-label='Sections du profil' className={`${styles.nav} flex-nowrap gap-1 overflow-x-auto [&_a]:shrink-0`}>
+            <a href='#descriptif'><UserRound size={17} />Présentation</a>
+            <a href='#gouts'><Heart size={17} />Goûts et limites</a>
+            <a href='#galerie'><Images size={17} />Photos <small>{galleryCount}</small></a>
+            <a href='#mots'><MessagesSquare size={17} />Avis <small>{wordCount}</small></a>
+          </nav>}
+          presentation={<section id='descriptif' className={styles.overview}>
+            <article className={styles.block}>
+              <h2>Quelques mots sur moi</h2>
+              <p className='whitespace-pre-line'>{profile.bio?.trim() || 'Ce membre n’a pas encore rédigé sa présentation.'}</p>
+              <hr />
+              <h3>Ce que je recherche</h3>
+              {!!lookingFor.length && <p>{lookingFor.join(' · ')}</p>}
+              {selected.length + desires.length > 0 ? <ul className={styles.chips} aria-label='Catégories et envies de rencontre'>
+                {selected.map(category => <li key={category.value}><Heart size={15} />{category.label}</li>)}
+                {desires.map(({value,label}) => <li key={value}><Sparkles size={15} />{label}</li>)}
+              </ul> : !lookingFor.length && <p>Non renseigné</p>}
+              <hr />
+              <div className={styles.heading}><h3>Mes centres d’intérêt</h3><a href='#gouts'>Mes goûts <ChevronRight size={15} /></a></div>
+              {interests.length ? <ul className={`${styles.chips} ${styles.interests}`}>{interests.map(interest => <li key={interest}>{interest}</li>)}</ul> : <p>Non renseignés</p>}
+            </article>
+            <div className={styles.stack}>
+              <section className={styles.block}>
+                <div className={styles.heading}><h2>Galerie</h2><a href='#galerie'>{galleryCount > 1 ? `Voir les ${galleryCount} photos` : galleryCount ? 'Voir la photo' : 'Voir la galerie'} <ChevronRight size={15} /></a></div>
+                <div className={styles.preview}><UserGallery photos={photos} preview /></div>
+                <hr />
+                <a className={styles.album} href={owner ? '/profile?tab=photos' : '#album-prive'}>
+                  <LockKeyhole size={20} /><span>Album protégé<small>{owner ? 'Gérer mes photos et mes accès' : 'Accès privé sur autorisation'}</small></span><ChevronRight size={17} />
+                </a>
               </section>
-            )}
-
-          </aside>
-        </div>
-      </main>
+              <section className={styles.block}>
+                <div className={styles.heading}><h3>Après la rencontre</h3><a href='#mots'>{wordCount} avis <ChevronRight size={15} /></a></div>
+                <p className='line-clamp-3'>{wordCount ? `« ${publicPostMeetingWords[0].message} »` : 'Aucun mot publié pour le moment.'}</p>
+              </section>
+            </div>
+          </section>}
+          tastes={<section id='gouts' className={styles.overview}>
+            <div className={styles.block}>
+              <h2>Goûts et envies</h2>
+              <hr /><h3>J’aime</h3><p>{likes.length ? likes.join(' · ') : 'Non renseigné'}</p>
+              {!!desires.length && <><hr /><h3>Envies de rencontre</h3><ul className={styles.chips}>
+                {desires.map(({value,label}) => <li key={value}><DesireIcon value={value} className='size-6' />{label}</li>)}
+              </ul></>}
+              {!!fantasies.length && <><hr /><h3>Envies et fantasmes</h3><ul className={styles.chips}>
+                {fantasies.map(option => <li key={option.value}><ProfilePictogram value={option.value} />{option.label}</li>)}
+              </ul></>}
+            </div>
+            <div className={styles.block}><h2>Mes limites</h2><hr /><h3>Je préfère éviter</h3>
+              <p>{dislikes.length ? dislikes.join(' · ') : 'Non renseigné'}</p>
+              <hr /><p>Les préférences exprimées ici ne valent pas consentement.</p>
+            </div>
+          </section>}
+          gallery={<section id='galerie' className={styles.gallery}>
+            <div className={styles.block}><h2>Galerie publique</h2><div className='mt-4'><UserGallery photos={photos} /></div></div>
+            {canShowActions ? <MemberPrivateAlbum ownerId={String(profile.user_id)} /> : <Link id='album-prive' href='/profile?tab=photos' className={styles.block}>Gérer mes photos et mon album protégé</Link>}
+          </section>}
+          reviews={<section id='mots' className={styles.overview}>
+            <div className={styles.block}>
+              <h2>Commentaires après rencontre</h2>
+              {wordCount ? <PublicPostMeetingWordsClient words={publicPostMeetingWords} /> : <p>Aucun mot publié pour le moment.</p>}
+              {canShowActions && <details className='mt-3'><summary className='cursor-pointer py-2 text-sm font-semibold'>Laisser un mot après une rencontre</summary><PostMeetingWordForm recipientUserId={String(profile.user_id)} onSubmit={submitPostMeetingWord} /></details>}
+            </div>
+            <div className={styles.block}><h3>Visibilité des avis</h3><p>Seuls les mots rendus publics avec l’accord des deux personnes apparaissent sur cette fiche.</p></div>
+          </section>}
+        />
+      </div>
     </MainLayout>
   )
 }

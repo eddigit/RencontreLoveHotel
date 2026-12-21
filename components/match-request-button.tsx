@@ -1,5 +1,6 @@
 "use client"
 import { useState, useTransition } from "react"
+import { Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { sendMatchRequest } from "@/actions/user-actions"
 
@@ -28,7 +29,7 @@ export function MatchRequestButton({ currentUserId, profileUserId }: { currentUs
   return (
     <div className="flex flex-col gap-2">
       <Button type="button" onClick={handleSend} disabled={pending} className="bg-graphite text-graphite-ink hover:bg-graphite-hover border-0">
-        {pending ? "Envoi..." : "Envoyer une demande de match"}
+        <Heart className="mr-1 h-4 w-4" />{pending ? "Envoi…" : "Demander un match"}
       </Button>
       {status === "error" && <span className="text-red-500 text-sm">{error}</span>}
     </div>

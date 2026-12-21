@@ -15,7 +15,7 @@ import { PrivateAlbumManager } from '@/components/private-album-manager'
 import { LhrV2Shell } from '@/components/lhr-v2-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Mail, Camera, CalendarHeart, HeartHandshake, Sparkles, UserRound, Wine } from 'lucide-react'
+import { Images, Eye, Mail, Camera, CalendarHeart, HeartHandshake, Sparkles, UserRound, Wine } from 'lucide-react'
 import { profileInterests } from '@/lib/profile-completion'
 import { getMemberProfileCompletion } from '@/lib/member-profile-completion'
 import { ProfileProgress, ProfileScore, ProfileTabs } from '@/components/profile-guide'
@@ -393,6 +393,14 @@ export default async function ProfilePage ({
           </>
         }
       >
+        <div className='mb-4 flex flex-wrap items-center gap-2'>
+          <Button asChild className='bg-graphite text-graphite-ink hover:bg-graphite-hover'>
+            <a href={`/profile/${dbUser.id}#couverture`}><Images size={17} className='mr-2' /> Modifier la couverture</a>
+          </Button>
+          <Button asChild variant='outline'>
+            <a href={`/profile/${dbUser.id}`}><Eye size={17} className='mr-2' /> Voir ma fiche</a>
+          </Button>
+        </div>
         <ProfileProgress initial={profileCompletion}>
         <div className='-m-3 min-w-0 bg-[#04070b] p-3 text-[#ecebe7] sm:-m-4 sm:p-4 lg:-m-5 lg:p-5'>
         <div className='grid min-w-0 gap-5 min-[1600px]:grid-cols-[260px_minmax(0,1fr)_260px]'>

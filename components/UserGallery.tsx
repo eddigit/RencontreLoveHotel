@@ -67,7 +67,7 @@ function PhotoViewer({ photos, startIndex }: { photos: GalleryPhoto[]; startInde
   )
 }
 
-export function UserGallery({ photos }: { photos: GalleryPhoto[] }) {
+export function UserGallery({ photos, preview = false }: { photos: GalleryPhoto[]; preview?: boolean }) {
   const [start, setStart] = useState<number | null>(null)
   const opener = useRef<HTMLButtonElement | null>(null)
   if (!photos.length) return <p className='text-sm text-stone-400'>Ce membre n’a pas encore ajouté de photo à sa galerie.</p>
@@ -79,7 +79,7 @@ export function UserGallery({ photos }: { photos: GalleryPhoto[] }) {
     }
   }}>
     <div className='grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]'>
-      {photos.map((photo, i) => <button type='button' key={photo.id} onClick={event => { opener.current = event.currentTarget; setStart(i) }}
+      {(preview ? photos.slice(0, 3) : photos).map((photo, i) => <button type='button' key={photo.id} onClick={event => { opener.current = event.currentTarget; setStart(i) }}
         className='aspect-square overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-amber-200'
         aria-haspopup='dialog' aria-label={`Agrandir la photo ${i + 1}`}>
         <img data-member-photo alt='' src={photo.url} loading='lazy' className='h-full w-full object-cover' />

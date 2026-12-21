@@ -74,6 +74,9 @@ CREATE TABLE user_profiles
     -- Explicitly NULL, Storing as JSON string
     likes TEXT NULL,
     dislikes TEXT NULL,
+    cover_theme text CHECK (cover_theme IN ('joug', 'classic', 'libertine', 'bdsm', 'discreet')),
+    cover_accent text CHECK (cover_accent IN ('champagne', 'rose', 'sage', 'lilac')),
+    cover_phrase text CHECK (char_length(btrim(cover_phrase)) BETWEEN 15 AND 80),
     featured BOOLEAN DEFAULT FALSE NULL,
     -- Added column
     display_profile BOOLEAN DEFAULT TRUE NULL,
