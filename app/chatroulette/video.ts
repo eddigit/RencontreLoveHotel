@@ -58,11 +58,18 @@ export function connectLive(input: {
   let closed = false, drawing = false, received = false
   let poll = 0, frameLimit = 0
   let stopPublishing: (() => void) | undefined
-  let startup = window.setTimeout(() => fail('Le relais tarde à répondre. Réessayez.'), 14000)
+  const startup = window.setTimeout(() => fail('Le relais tarde à répondre. Réessayez.'), 14000)
   const leave = (s: LiveSession) => { void liveRequest('leave', s, true).catch(() => {}) }
+  // Navigation can freeze the page before React runs effect cleanup. Send the
+  // leave request while the document is still alive, even on a full reload.
+  const hide = () => { if (document.hidden) stop() }
+  window.addEventListener('pagehide', stop)
+  document.addEventListener('visibilitychange', hide)
   function stop() {
     if (closed) return
     closed = true
+    window.removeEventListener('pagehide', stop)
+    document.removeEventListener('visibilitychange', hide)
     window.clearTimeout(startup)
     window.clearTimeout(poll)
     window.clearTimeout(frameLimit)

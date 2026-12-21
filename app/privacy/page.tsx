@@ -44,7 +44,7 @@ export default function PrivacyPage () {
       <main className='mx-auto min-h-screen w-full max-w-4xl px-4 py-12 text-white sm:px-6'>
         <h1 className='text-4xl font-black'>Politique de confidentialité — Joug</h1>
         <p className='mt-3 text-sm text-white/55'>
-          Version provisoire. Responsable de traitement en cours d’immatriculation. Dernière mise à jour : 21 décembre 2026
+          Version provisoire. Responsable de traitement en cours d’immatriculation. Dernière mise à jour : 28 novembre 2026
         </p>
         <div className='mt-8 space-y-8 rounded-3xl border border-white/10 bg-white/[0.04] p-6 leading-7 sm:p-9'>
           <Section title='1. Qui traite vos données'>
@@ -155,8 +155,6 @@ export default function PrivacyPage () {
           </Section>
           <Section title='12. Précisions par fonctionnalité'>
             <p><b className='text-white'>Détection anti-sollicitation.</b> Joug analyse localement des signaux contextuels au moment de l’envoi afin de prévenir les sollicitations sexuelles contre rémunération ou avantage. Aucun message n’est transmis à une intelligence artificielle externe. Un terme ambigu isolé ne suffit pas à une sanction et les décisions graves sont réexaminées humainement.</p>
-            <p id='directs'><b className='text-white'>Chatroulette.</b> Vous choisissez de regarder ou de diffuser. L’aperçu reste sur votre appareil. Après confirmation, un relais privé transmet la vidéo sans le micro, sans enregistrement par Joug et sans connexion directe entre les appareils. Le diffuseur voit les pseudos des spectateurs. Les personnes présentes voient les messages du salon et leur auteur, y compris les échanges des cinq dernières minutes. Une capture externe reste techniquement possible.</p>
-            <p>Joug utilise l’identifiant du compte, le statut de vérification, la présence et un identifiant technique temporaire pour contrôler l’accès au direct. Un départ normal efface la présence. La fermeture du salon efface les messages. Si la connexion s’interrompt, la présence expire après vingt secondes. Les données expirées sont supprimées lors de la prochaine actualisation de la liste des directs. Les signalements suivent le circuit de modération.</p>
             <p><b className='text-white'>Photos et vidéos de galerie.</b> Pour chaque nouvelle photo ou vidéo, vous choisissez qui peut la voir. Vous pouvez aussi publier sur le mur un média que vous rendez visible aux membres. Les membres autorisés à consulter votre profil peuvent ouvrir les médias de la galerie membres. Pour ouvrir votre album privé, chaque personne doit obtenir votre accord. Son accès dure une heure à compter de votre accord et vous pouvez le retirer plus tôt. Il est interdit de copier les photos ou d’en prendre une capture. Un appareil peut toutefois conserver une image affichée à l’écran.</p>
             <p><b className='text-white'>Vérification volontaire du profil.</b> Si vous demandez la vérification de votre profil, votre photo avec le pseudo manuscrit est transmise à l’administration pour examen. Elle est séparée de la galerie et supprimée du dossier à la décision. Les autres membres voient uniquement le badge lorsque votre demande est approuvée.</p>
             <p><b className='text-white'>Mots après rencontre.</b> Un mot envoyé à un autre membre reste en attente de son accord. Après confirmation, les membres qui consultent sa fiche peuvent y lire le texte et le pseudo de son auteur. Chacun des deux membres peut retirer le mot.</p>

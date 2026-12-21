@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { adjacentRoom, swipeStep } from '@/lib/chatroulette'
 import { isProtectedPagePath, isAuthenticatedApiPath, isPublicPath, requiresVerifiedEmail } from '@/lib/route-access'
 import { joinLive, leaveLive, liveChat, liveLobby, liveState, socketGrant, startLive } from '@/lib/chatroulette-service'
-import { POST as command } from '@/app/api/chatroulette/route'
+import { POST as command } from '@/app/api/chatroulette/commands'
 import { POST as grant } from '@/app/api/live-relay/route'
 
 const {query, session, moderation} = vi.hoisted(() => ({query:vi.fn(), session:vi.fn(), moderation:vi.fn()}))

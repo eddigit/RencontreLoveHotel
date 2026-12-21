@@ -9,7 +9,6 @@ import {
   ArrowUpRight,
   CalendarHeart,
   ChevronDown,
-  Video,
   Search
 } from 'lucide-react'
 import { AdvancedFilters, defaultFilters, FilterOptions } from '@/components/advanced-filters'
@@ -273,9 +272,6 @@ function OnlinePresenceCard ({
           {loading ? 'Chargement de la présence…' : error ? 'Présence temporairement indisponible.' : 'Aucun membre en ligne pour le moment.'}
         </p>
       )}
-      <Link href='/chatroulette' className='mt-3 flex min-h-11 items-center gap-2 rounded-xl border border-[#d6bc87]/25 bg-[#d6bc87]/5 px-3 text-sm font-bold text-[#d6bc87] hover:bg-[#d6bc87]/10'>
-        <Video aria-hidden className='size-4' /> Chatroulette <ArrowUpRight aria-hidden className='ml-auto size-4' />
-      </Link>
     </section>
   )
 }
