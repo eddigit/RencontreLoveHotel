@@ -10,7 +10,33 @@ describe('installed application', () => {
     expect(app.start_url).toBe('/discover?source=application')
     expect(app.scope).toBe('/')
     expect(app.shortcuts?.map(shortcut => shortcut.url)).toEqual(['/messages', '/discover', '/events'])
-    for (const icon of app.icons || []) expect(existsSync(`public${icon.src}`)).toBe(true)
+    const shortcuts = app.shortcuts?.flatMap(item => item.icons ?? []) ?? []
+    for (const icon of [...(app.icons ?? []), ...shortcuts]) {
+      const file = new URL(icon.src, 'https://joug.test').pathname
+      const png = readFileSync(`public${file}`)
+      expect(png.toString('ascii', 1, 4)).toBe('PNG')
+      expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(icon.sizes)
+    }
+  })
+
+  it('provides a scalable favicon and an ICO with real small and high-density frames', () => {
+    const layout = readFileSync('app/layout.tsx', 'utf8')
+    expect(layout).toContain('/icons/joug-monogram.svg')
+    expect(layout).toContain('/favicon.ico')
+    expect(readFileSync('public/icons/joug-monogram.svg', 'utf8')).toContain('viewBox=')
+    const ico = readFileSync('public/favicon.ico')
+    expect(ico.readUInt16LE(0)).toBe(0)
+    expect(ico.readUInt16LE(2)).toBe(1)
+    const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, index) => {
+      const entry = 6 + index * 16
+      const offset = ico.readUInt32LE(entry + 12)
+      expect(ico.readUInt32LE(entry + 8) + offset).toBeLessThanOrEqual(ico.length)
+      expect(ico.toString('ascii', offset + 1, offset + 4)).toBe('PNG')
+      expect(ico.readUInt32BE(offset + 16)).toBe(ico[entry])
+      expect(ico.readUInt32BE(offset + 20)).toBe(ico[entry])
+      return ico[entry]
+    })
+    expect(sizes).toEqual(expect.arrayContaining([16, 32, 48, 64]))
   })
 
   it('ships one launch screen per iPhone size, each file present', () => {

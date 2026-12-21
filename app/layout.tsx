@@ -22,7 +22,13 @@ export const metadata: Metadata = {
   referrer: 'origin',
   applicationName: 'Joug Rencontre',
   appleWebApp: { capable: true, title: 'Joug', statusBarStyle: 'default', startupImage: iphoneStartupImages },
-  icons: { icon: '/favicon.ico', apple: [{ url: '/icons/joug-180.png', sizes: '180x180', type: 'image/png' }] },
+  icons: {
+    icon: [
+      { url: '/favicon.ico?v=masque', sizes: '16x16 24x24 32x32 48x48 64x64 128x128', type: 'image/x-icon' },
+      { url: '/icons/joug-monogram.svg?v=masque', sizes: 'any', type: 'image/svg+xml' }
+    ],
+    apple: [{ url: '/icons/joug-180.png?v=masque', sizes: '180x180', type: 'image/png' }]
+  },
   title: 'Joug',
   description:
     'Rencontres libertines entre adultes à Paris. En solo ou en couple, découvrez la communauté, les Love Rooms et les idées de sorties pour un premier rendez-vous.'
