@@ -24,8 +24,11 @@
 .age { font-family:Georgia,serif; border:1px solid #e4c9927a; color:var(--gold); border-radius:50%; display:grid; place-items:center; width:44px; height:44px; font-size:20px; }
 .page :is(.panel,.dialog,.chat,.center) p,.notice,.dialog label { color:#c6c2bc; font-size:14px; line-height:1.5; }
 .page .primary,.page .reveal { background:var(--gold); color:#191713; padding:11px 16px; }
-.links,.verify { flex-wrap:wrap; color:var(--gold); font-size:13px; }
-.links a,.verify { text-decoration:underline; text-underline-offset:3px; }
+.links { flex-wrap:wrap; color:var(--gold); font-size:13px; }
+.links a { text-decoration:underline; text-underline-offset:3px; }
+.gate { max-width:540px; margin:clamp(20px,7vh,84px) auto; padding:clamp(20px,4vw,40px); border-radius:22px; background:#15161b; border:1px solid var(--line); display:grid; gap:18px; }
+.gate p { color:#d5d3c9; font-size:15px; line-height:1.55; }
+.gate .primary { display:flex; align-items:center; justify-content:center; gap:8px; border-radius:14px; min-height:46px; font-size:15px; font-weight:650; }
 .notice { padding:12px; margin-bottom:14px; border:1px solid var(--line); border-radius:12px; background:#282426; }
 .stage { position:relative; isolation:isolate; display:grid; place-items:center; min-height:var(--camera); background:radial-gradient(ellipse at 50% 30%,#27232a,#0e0e12 80%); touch-action:pan-y; user-select:none; }
 .stage:first-child { background:radial-gradient(ellipse at 50% 35%,#3a302a,#121216 78%); }

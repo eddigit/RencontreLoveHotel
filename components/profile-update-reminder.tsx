@@ -16,7 +16,7 @@ export function VerificationInvitation({ onOpen }: { onOpen?: (name: keyof typeo
 
   return <div className="space-y-3">
     <strong className="flex items-center gap-2 text-base"><BadgeCheck aria-hidden className="size-5 shrink-0 text-[#d6bc87]" />Votre profil est complet !</strong>
-    <p className="max-w-2xl leading-5 text-[#c9c7c2]">Faites vérifier votre photo en privé pour obtenir le badge « Profil vérifié ». Avec un profil visible et une adresse e-mail confirmée, vous pourrez utiliser la caméra et le micro en Chatroulette.</p>
+    <p className="max-w-2xl leading-5 text-[#c9c7c2]">Faites vérifier votre photo en privé pour obtenir le badge « Profil vérifié ». Avec un profil visible et une adresse e-mail confirmée, vous pourrez participer à la Chatroulette par écrit ou en vidéo.</p>
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
       {action('verification', <>Faire vérifier mon profil <ArrowRight aria-hidden className="size-4" /></>, 'inline-flex min-h-11 items-center gap-2 rounded-xl bg-graphite px-4 font-bold text-graphite-ink hover:bg-graphite-hover')}
       {action('invitations', <><CalendarHeart aria-hidden className="size-4 shrink-0" />Gérer mes invitations aux soirées par e-mail</>, 'inline-flex min-h-11 items-center gap-2 text-left font-semibold text-[#ecd9b0] hover:underline')}

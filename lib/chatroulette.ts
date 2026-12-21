@@ -1,7 +1,7 @@
 export type LiveMember = { id: string, name: string }
 export type LiveMessage = { id: string, author: string, name: string, body: string }
 export type Partner = LiveMember & {camera: boolean, accepted: boolean, typing: boolean}
-export type Lobby = {canBroadcast: boolean, available: number, cameras: number, relay: string, voice: boolean}
+export type Lobby = {canParticipate: boolean, available: number, cameras: number, relay: string, voice: boolean}
 export type Encounter = {
   seat: string, camera: boolean, pair: string | null, partner: Partner | null,
   accepted: boolean, messages: LiveMessage[]

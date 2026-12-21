@@ -6,8 +6,12 @@ import { bindSocket, liveChat, liveLobby, socketGrant, typing } from '@/lib/chat
 import { POST as command } from '@/app/api/chatroulette/route'
 import { POST as grant } from '@/app/api/live-relay/route'
 
-const {query, session, moderation} = vi.hoisted(() => ({query:vi.fn(), session:vi.fn(), moderation:vi.fn()}))
-vi.mock('@/lib/db', () => ({ sql:{ query } }))
+const {query, session, moderation, transactionQuery} = vi.hoisted(() => ({
+  query:vi.fn(), session:vi.fn(), moderation:vi.fn(), transactionQuery:vi.fn()
+}))
+vi.mock('@/lib/db', () => ({
+  sql:{ query }, withTransaction: (run: (db: {query:typeof transactionQuery})=>unknown) => run({query:transactionQuery})
+}))
 vi.mock('@/lib/auth', () => ({authOptions:{}}))
 vi.mock('next-auth/next', () => ({getServerSession: session}))
 vi.mock('@/lib/moderation-case-service', () => ({evaluateMessageModeration:moderation}))
@@ -23,6 +27,7 @@ const post = (body: object, from = origin) => new Request(origin + '/api/chatrou
 describe('Chatroulette Joug', () => {
   beforeEach(() => {
     query.mockReset()
+    transactionQuery.mockReset().mockResolvedValue({rows:[]})
     session.mockReset().mockResolvedValue({user:{id,email_verified:true}})
     moderation.mockReset().mockResolvedValue({outcome:'allow'})
   })
@@ -51,7 +56,7 @@ describe('Chatroulette Joug', () => {
     expect(query).not.toHaveBeenCalled()
   })
   it('désactive le micro tant que le relais vocal est indisponible', async () => {
-    query.mockResolvedValue([{canBroadcast:true,available:1,cameras:1}])
+    query.mockResolvedValue([{canParticipate:true,available:1,cameras:1}])
     vi.stubEnv('JOUG_LIVE_RELAY_URL','wss://test.invalid/live')
     try {
       for (const value of [undefined, '0', '1']) {
@@ -62,20 +67,30 @@ describe('Chatroulette Joug', () => {
       }
     } finally { vi.unstubAllEnvs() }
   })
-  it('réserve la dispense photo à l’équipe active et la contrôle aussi sur le relais', async () => {
+  it('réserve le rôle aux statistiques et contrôle la photo sans dispense sur le relais', async () => {
     query.mockResolvedValue([])
     await expect(liveLobby(id)).rejects.toMatchObject({status:403})
     await expect(bindSocket(id,id,room,true,challenge)).rejects.toMatchObject({status:410})
     await socketGrant(challenge)
     for (const [q] of query.mock.calls) {
-      expect(q).toContain("u.role IN ('admin', 'community_moderator')")
+      expect(q).toContain("COALESCE(u.role IN ('admin', 'community_moderator'), false) AS is_team")
       expect(q).toContain("COALESCE(u.status, 'active') = 'active'")
-      expect(q).toContain('OR ' + verifiedPhotoPredicateSql())
-      expect(q).toContain('NOT q.camera OR e.can_broadcast')
+      expect(q).toContain('AS is_team,\n    ' + verifiedPhotoPredicateSql() + ' AS can_participate')
+      expect(q).toContain("interval '20 seconds' AND e.can_participate")
+      expect(q).not.toContain('NOT q.camera OR')
       expect(q).toContain('u.email_verified IS TRUE')
       expect(q).toContain('up.age BETWEEN 18 AND 110')
     }
     expect(verifiedPhotoPredicateSql()).not.toContain('u.role')
+  })
+  it.each([true,false])('exige la photo avant toute recherche, caméra activée ou non (%s)', async camera => {
+    const response = await command(post({action:'start', camera, rules:true}))
+    expect(response.status).toBe(403)
+    const [sql,args] = transactionQuery.mock.calls.find(([q])=>q.includes('INSERT INTO roulette_queue'))!
+    expect(args).toEqual([id,camera])
+    expect(sql).toContain(verifiedPhotoPredicateSql() + ' AS can_participate')
+    expect(sql).toContain('FROM eligible WHERE id=$1 AND can_participate')
+    expect(sql).toContain('FROM eligible e JOIN joined j ON j.user_id=e.id')
   })
   it('contrôle le profil et les blocages à chaque renouvellement de la vidéo', async () => {
     query.mockResolvedValue([])

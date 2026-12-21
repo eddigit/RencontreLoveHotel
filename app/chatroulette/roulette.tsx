@@ -179,17 +179,25 @@ export function Chatroulette() {
         if (seat) {
           const value = await liveRequest<Encounter|null>('pulse',{seat})
           if (dead || current!==generation.current) return
-          if (!value) return stop('Session terminée. Vous pouvez relancer la recherche.')
+          if (!value) {
+            setLobby(undefined)
+            return stop('Session terminée. Caméra et micro coupés.')
+          }
           setEncounter(value)
         } else if (!document.hidden) {
           const info = await liveRequest<Lobby>('list')
           if (dead || current!==generation.current) return
           setLobby(info)
+          if (!info.canParticipate) {
+            setAcceptedRules(false)
+            if (camera.current || busy) stop()
+          }
         }
       } catch {
         if (dead || current!==generation.current) return
         if (seat) return stop('Connexion interrompue. Caméra et micro coupés.')
         setLobby(undefined)
+        if (camera.current || busy) stop()
         setNotice('Vérifiez votre connexion, votre adresse e-mail et votre majorité déclarée.')
       }
       if (!dead) timer = window.setTimeout(refresh,seat ? 1500 : 8000)
@@ -215,7 +223,7 @@ export function Chatroulette() {
   },[pair,seat,live,lobby,stream,peer?.camera,clearMedia])
 
   async function preview() {
-    if (busy || seat || !lobby?.canBroadcast) return
+    if (busy || seat || !lobby?.canParticipate) return
     if (camera.current) {stopCamera(camera.current);camera.current=null;setStream(null);return}
     const request = ++generation.current
     setBusy(true)
@@ -230,7 +238,7 @@ export function Chatroulette() {
     finally {if (request===generation.current) setBusy(false)}
   }
   async function move(action:'start'|'accept'|'next') {
-    if (busy || !lobby || !acceptedRules || (action!=='start' && !pair)) return
+    if (busy || !lobby?.canParticipate || !acceptedRules || (action!=='start' && !pair)) return
     if (action==='accept' && lobby.voice && (peer?.camera || stream) && !audio.current) audio.current=openVoice()
     if (action==='next') {
       clearMedia()
@@ -270,11 +278,23 @@ export function Chatroulette() {
     window.addEventListener('keydown',key)
     return () => window.removeEventListener('keydown',key)
   })
+  const heading = <header className={s.heading}>
+    <div><p><Radio size={15}/> Le cercle · en tête-à-tête</p><h1>Chatroulette</h1></div>
+    <Link href='/discover' onClick={() => stop()} className={s.back}><X size={16}/> Fermer</Link>
+  </header>
+  if (!safety && lobby && !lobby.canParticipate) return <div className={s.page}>
+    {heading}
+    <section className={s.gate} aria-labelledby="roulette-gate">
+      <div className={s.age}><LockKeyhole size={21} aria-hidden /></div>
+      <h2 id="roulette-gate">Vérification photo requise</h2>
+      <p>Pour chercher un partenaire, même par écrit, votre profil doit être visible et votre photo vérifiée. Cette règle s’applique aussi aux administrateurs et aux modérateurs.</p>
+      <p>La photo de vérification reste privée. Une fois votre profil vérifié, vous pourrez choisir de participer avec ou sans caméra.</p>
+      <Link className={s.primary} href='/profile#photo-verification'>Faire vérifier ma photo <ChevronRight size={17}/></Link>
+      <div className={s.links}><Link href='/terms#directs'>Règles</Link><Link href='/privacy#directs'>Confidentialité</Link></div>
+    </section>
+  </div>
   return <div className={s.page}>
-    <header className={s.heading}>
-      <div><p><Radio size={15}/> Le cercle · en tête-à-tête</p><h1>Chatroulette</h1></div>
-      <Link href='/discover' onClick={() => stop()} className={s.back}><X size={16}/> Fermer</Link>
-    </header>
+    {heading}
     <div className={s.controls}>
       <button className={s.primary} disabled={!pair || busy} onClick={()=>move('next')}><SkipForward size={17}/> Suivant <kbd>F9</kbd></button>
       <button className={s.danger} disabled={!seat && !stream && !busy} onClick={()=>stop('Échange arrêté. Caméra et micro coupés.')}><Square size={14}/> Arrêter <kbd>F8</kbd></button>
@@ -316,7 +336,7 @@ export function Chatroulette() {
           {stream ? <Camera stream={stream} preview={!live}/> : <div className={s.center}><VideoOff size={28}/><strong>Caméra éteinte</strong></div>}
           <div className={s.top}><span className={s.badge}>Vous · {live && stream && !unavailable ? 'En vidéo' : stream ? 'Aperçu privé' : 'Par écrit'}</span></div>
           <div className={s.bottom}>
-            {!seat && lobby?.canBroadcast && <button disabled={busy} onClick={preview}><Video size={16}/>{stream?'Éteindre':'Préparer ma caméra'}</button>}
+            {!seat && lobby?.canParticipate && <button disabled={busy} onClick={preview}><Video size={16}/>{stream?'Éteindre':'Préparer ma caméra'}</button>}
             {live && stream && !unavailable && lobby?.voice && <button disabled={asking} onClick={toggleMic}>{micro?<Mic size={16}/>:<MicOff size={16}/>}{micro?'Couper le micro':'Activer le micro'}</button>}
           </div>
         </div>
@@ -327,9 +347,8 @@ export function Chatroulette() {
         <p>Discutez par écrit ou en vidéo après accord mutuel. La rencontre reste à deux. Glissez à gauche ou à droite pour passer à quelqu’un d’autre.</p>
         <p>{rules}</p>
         <p>La caméra est facultative. {lobby?.voice ? 'Le micro démarre coupé. Joug n’enregistre ni l’image ni le son.' : 'La vidéo est sans son pour le moment. Joug ne l’enregistre pas.'}</p>
-        {lobby && !lobby.canBroadcast && <Link className={s.verify} href='/profile#photo-verification'>Faire vérifier ma photo pour activer la caméra</Link>}
         <label className={s.consent}><input type='checkbox' checked={acceptedRules} onChange={e=>setAcceptedRules(e.target.checked)}/> J’ai au moins 18 ans et j’accepte les règles de la Chatroulette.</label>
-        <button className={s.primary} disabled={busy || !lobby || !acceptedRules} onClick={()=>move('start')}>
+        <button className={s.primary} disabled={busy || !lobby?.canParticipate || !acceptedRules} onClick={()=>move('start')}>
           {stream ? 'Chercher avec ma caméra' : 'Chercher sans caméra'} <ChevronRight size={17}/>
         </button>
         <div className={s.links}><Link href='/terms#directs'>Règles</Link><Link href='/privacy#directs'>Confidentialité</Link></div>
