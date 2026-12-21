@@ -68,12 +68,16 @@ export function createRelay({ authority, origins, renewMs = 3000 }) {
         if (checking || binary || data.toString() !== 'ready') return close()
         return void check()
       }
-      if (!grant.host || !binary || data.length < 4 || data.readUInt16BE() !== 0xffd8 ||
-          data.readUInt16BE(data.length - 2) !== 0xffd9) return close()
+      if (!grant.host || !binary || data.length < 4) return close()
+      // The private channels carry motion JPEG and optional 16 kHz mono
+      // speech in 64 ms packets. Neither format is persisted by the relay.
+      const audio = data.length === 2052 && data.readUInt32BE(0) === 0x4a50434d
+      const jpeg = data.readUInt16BE() === 0xffd8 && data.readUInt16BE(data.length - 2) === 0xffd9
+      if (!audio && !jpeg) return close()
       const now = Date.now()
       if (now - windowStart >= 1000) { windowStart = now; bytes = 0; frames = 0 }
       bytes += data.length
-      if (++frames > 20 || bytes > 640000) return close()
+      if (++frames > 42 || bytes > 640000) return close()
       // Drop stale frames on slow connections. Nothing is written or replayed.
       for (const viewer of room.viewers) {
         if (viewer.readyState === WebSocket.OPEN && viewer.bufferedAmount < 65536) viewer.send(data)
