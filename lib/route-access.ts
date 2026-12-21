@@ -1,9 +1,11 @@
 const exactPublicPaths = new Set([
   '/',
+  '/api/account/activate-moderator',
   '/about',
   '/concept',
   '/community-safety',
   '/events',
+  '/activation',
   '/forgot-password',
   '/goodbye',
   '/login',

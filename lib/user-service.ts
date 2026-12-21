@@ -132,7 +132,7 @@ export async function updateUserVerificationToken(
   const result = await executeQuery<Array<{ id: string }>>(
     `UPDATE users
      SET email_verification_token = $1, updated_at = CURRENT_TIMESTAMP
-     WHERE id = $2 AND email_verified = false
+     WHERE id = $2 AND email_verified = false AND status IS DISTINCT FROM 'pending_activation'
      RETURNING id`,
     [digestEmailVerificationToken(token), userId]
   )
@@ -199,6 +199,7 @@ export async function verifyUserCredentials(email: string, password: string): Pr
     }
 
     const user = users[0]
+    if (!user.password_hash) return null
     const passwordMatch = await compare(password, user.password_hash)
 
     if (!passwordMatch) {
@@ -301,7 +302,7 @@ export async function getOrCreateOAuthUser({
     [normalizedEmail]
   )
   if (existing.length > 0) {
-    if (!emailVerifiedByProvider) {
+    if (existing[0].status === 'pending_activation' || !emailVerifiedByProvider) {
       return null
     }
     if (emailVerifiedByProvider && existing[0].email_verified !== true) {
@@ -335,6 +336,7 @@ export async function getOrCreateOAuthUser({
        SET email_verified = true,
            email_verification_token = NULL,
            updated_at = CURRENT_TIMESTAMP
+       WHERE users.status IS DISTINCT FROM 'pending_activation'
        RETURNING id, email, name, role, avatar, onboarding_completed,
                  email_verified, status, is_banned, created_at, updated_at
      ), recorded_acceptances AS (
@@ -378,7 +380,7 @@ export async function updateUserResetToken(userId: string, email: string, resetT
     const query = `
       UPDATE users
       SET password_reset_token = $1, password_reset_token_expires_at = $2, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $3 AND email = $4
+      WHERE id = $3 AND email = $4 AND status IS DISTINCT FROM 'pending_activation'
       RETURNING id
     `;
     const rows = await executeQuery(query, [resetToken, resetTokenExpires, userId, email]);
@@ -426,7 +428,7 @@ export async function updateUserPassword(userId: string, newPasswordHash: string
           password_reset_token_expires_at = NULL,
           updated_at = CURRENT_TIMESTAMP
       WHERE id = $2 AND password_reset_token = $3
-        AND password_reset_token_expires_at > CURRENT_TIMESTAMP
+        AND status IS DISTINCT FROM 'pending_activation' AND password_reset_token_expires_at > CURRENT_TIMESTAMP
       RETURNING id
     `;
     const rows = await executeQuery(query, [newPasswordHash, userId, resetToken]);

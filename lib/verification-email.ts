@@ -1,3 +1,4 @@
+import { FORMER_HOSTS, JOUG_HOST } from '@/lib/canonical-host'
 import nodemailer from 'nodemailer'
 import { memberMailFrom } from '@/lib/email-sender'
 import { canSendEmailForPurpose } from '@/lib/email-policy'
@@ -77,4 +78,35 @@ export async function sendEmailChangeCode(email: string, code: string): Promise<
       'Si vous n’avez pas demandé ce changement, ignorez ce message. Aucune adresse ne sera modifiée.'
     ].join('\n\n')
   })
+}
+
+export async function sendModeratorActivation(email: string, token: string) {
+  const origin = new URL(process.env.NEXTAUTH_URL || getBaseUrl())
+  if (origin.protocol !== 'https:' || !new Set([...FORMER_HOSTS, JOUG_HOST, 'www.' + JOUG_HOST]).has(origin.host)) {
+    throw new Error('Domaine Joug non confirmé.')
+  }
+  const link = new URL('/activation', 'https://' + JOUG_HOST)
+  link.hash = new URLSearchParams({ invitation: token }).toString()
+  const message = await verificationTransport().sendMail({
+    from: memberMailFrom(), to: email, subject: 'Votre accès à Joug',
+    text: [
+      'Bonjour,', 'Bienvenue dans l’équipe Joug !',
+      'Merci d’avoir accepté de rejoindre l’équipe de modération. Pour finaliser la création de votre compte, cliquez sur le lien ci-dessous. Choisissez votre pseudo et votre mot de passe, puis confirmez votre majorité et acceptez les règles de Joug.',
+      link.href,
+      'Une fois connecté, ouvrez « Modération » dans le menu. Vous pourrez aussi utiliser ce même compte comme membre.',
+      'Ce lien personnel est valable 24 heures et utilisable une seule fois. Ne le transférez pas.',
+      'Si vous n’attendiez pas cette invitation, ignorez ce message.',
+      'L’équipe Joug'
+    ].join('\n\n'),
+    html: `<div style="font:16px/1.6 Arial,sans-serif;max-width:520px;margin:auto;color:#241927">
+      <h2>Bienvenue dans l’équipe Joug !</h2>
+      <p>Merci d’avoir accepté de rejoindre l’équipe de modération.</p>
+      <p>Pour finaliser la création de votre compte, cliquez sur le bouton ci-dessous. Choisissez votre pseudo et votre mot de passe, puis confirmez votre majorité et acceptez les règles de Joug.</p>
+      <p><a style="display:inline-block;background:#291b2e;color:white;padding:12px 22px;border-radius:12px;text-decoration:none" href="${link.href}">Activer mon compte</a></p>
+      <p>Une fois connecté, ouvrez « Modération » dans le menu. Vous pourrez aussi utiliser ce même compte comme membre.</p>
+      <p>Ce lien personnel est valable <strong>24 heures</strong> et utilisable une seule fois. Ne le transférez pas.</p>
+      <p>Si vous n’attendiez pas cette invitation, ignorez ce message.</p>
+      <p>L’équipe Joug</p></div>`
+  })
+  if (message.accepted.length !== 1 || message.rejected.length) throw new Error('Invitation refusée.')
 }

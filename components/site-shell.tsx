@@ -69,6 +69,7 @@ const visitorNavItems: NavigationItem[] = [
 const publicStandaloneRoutes = new Set([
   '/login',
   '/register',
+  '/activation',
   '/forgot-password',
   '/reset-password',
   '/verify-email',

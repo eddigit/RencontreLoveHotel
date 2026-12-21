@@ -1,5 +1,6 @@
 /** Addresses members still type or have bookmarked. */
 export const FORMER_HOSTS = new Set(['rencontrelovehotel.com', 'www.rencontrelovehotel.com'])
+export const JOUG_HOST = 'jougrencontre.com'
 export const FORMER_ADDRESS_MARKER = 'rencontrelovehotel'
 
 /**
@@ -29,7 +30,7 @@ export function formerAddressRedirect (input: {
 /** OAuth state belongs to the host that will receive Google's callback. */
 export function authenticationPageRedirect(host: string | null, method: string, pathname: string, search: string, authUrl?: string): string | null {
   if (!authUrl || !['GET', 'HEAD'].includes(method) || !['/login', '/register'].includes(pathname)) return null
-  const domains = new Set([...FORMER_HOSTS, 'jougrencontre.com', 'www.jougrencontre.com'])
+  const domains = new Set([...FORMER_HOSTS, JOUG_HOST, 'www.' + JOUG_HOST])
   if (!domains.has((host || '').toLowerCase())) return null
   let origin: URL
   try {

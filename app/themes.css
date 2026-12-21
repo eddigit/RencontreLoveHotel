@@ -113,6 +113,7 @@ html:is(.ivoire, .blanc) .bg-\[\#121318\] { background-color: rgb(var(--jt-groun
 html:is(.ivoire, .blanc) .bg-\[\#121318\]\/95 { background-color: rgb(var(--jt-ground) / 0.95) }
 html:is(.ivoire, .blanc) .bg-\[\#130d18\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#130d18\]\/92 { background-color: rgb(var(--jt-surface) / 0.92) }
+html:is(.ivoire, .blanc) .bg-\[\#130d18\]\/95 { background-color: rgb(var(--jt-surface) / 0.95) }
 html:is(.ivoire, .blanc) .bg-\[\#131416\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#141519\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#15161a\] { background-color: rgb(var(--jt-surface)) }
@@ -493,6 +494,7 @@ html:is(.ivoire, .blanc) .text-red-500 { color: rgb(var(--jt-red)) }
 html:is(.ivoire, .blanc) .text-red-600 { color: rgb(var(--jt-red)) }
 html:is(.ivoire, .blanc) .text-rose-100 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-rose-200 { color: rgb(var(--jt-red)) }
+html:is(.ivoire, .blanc) .text-rose-300 { color: rgb(var(--jt-red)) }
 html:is(.ivoire, .blanc) .text-rose-50 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-sky-100 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-sky-200 { color: rgb(var(--jt-blue)) }
@@ -527,6 +529,7 @@ html:is(.ivoire, .blanc) .text-white\/82 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-white\/85 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-white\/90 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-yellow-500 { color: rgb(var(--jt-gold)) }
+html:is(.ivoire, .blanc) .text-zinc-200 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-zinc-300 { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .text-zinc-400 { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .to-\[\#141416\]\/15 { --tw-gradient-to: rgb(var(--jt-surface) / 0.15) var(--tw-gradient-to-position) }
