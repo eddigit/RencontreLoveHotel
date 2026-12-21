@@ -11,6 +11,7 @@ import {
   Users,
   Video
 } from 'lucide-react'
+import { ProfileField, useRefreshProfile } from '@/components/profile-guide'
 import { prepareImageForUpload } from '@/lib/image-preparation'
 
 type Audience = 'members' | 'private'
@@ -74,6 +75,7 @@ function displayName(
 }
 
 export function PrivateAlbumManager() {
+  const refreshProfile = useRefreshProfile()
   const inputRef = useRef<HTMLInputElement>(null)
   const [photos, setPhotos] = useState<AlbumPhoto[]>([])
   const [requests, setRequests] = useState<{
@@ -174,6 +176,7 @@ export function PrivateAlbumManager() {
           ? (publishToFeed ? 'Média ajouté à la galerie membres et publié sur le mur.' : 'Média ajouté à la galerie membres.')
           : 'Média ajouté à votre album privé.'
       )
+      refreshProfile()
       setSelectedFile(null)
       setAudience('private')
       setPublishToFeed(false)
@@ -206,6 +209,7 @@ export function PrivateAlbumManager() {
       }
       setPhotos((current) => current.filter((photo) => photo.id !== photoId))
       setNotice('Photo supprimée.')
+      refreshProfile()
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -351,8 +355,8 @@ export function PrivateAlbumManager() {
           {error}
         </p>
       )}
-      <div className="mt-4 rounded-xl border border-white/10 bg-[#0a0f15] p-3">
-        <p className="text-sm font-bold">Ajouter un média</p>
+      <ProfileField step="gallery" className="mt-4 rounded-xl border border-white/10 bg-[#0a0f15] p-3">
+        <p className="text-sm font-bold">Ajouter une photo ou une vidéo</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {(['members', 'private'] as Audience[]).map((value) => {
             const Icon = audienceCopy[value].icon
@@ -390,6 +394,7 @@ export function PrivateAlbumManager() {
         )}
         <button
           type="button"
+          data-guide-focus
           onClick={() => inputRef.current?.click()}
           disabled={uploading || photos.length >= 12}
           className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#d6bc87]/50 px-4 text-sm font-bold text-[#ead6aa] hover:bg-graphite disabled:opacity-60"
@@ -448,7 +453,7 @@ export function PrivateAlbumManager() {
         <p className="mt-2 text-xs text-[#aaa69e]">
           {photos.length}/12 médias · Photos de tout format et de tout poids (optimisées automatiquement) · Vidéos MP4 ou WebM jusqu’à 3 Mo.
         </p>
-      </div>
+      </ProfileField>
       {loading ? (
         <p className="mt-5 flex items-center gap-2 text-sm text-[#c9c7c2]">
           <Loader2 className="h-4 w-4 animate-spin" />

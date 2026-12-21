@@ -343,3 +343,9 @@ html:is(.ivoire, .blanc) .btn-gradient { background: rgb(var(--jt-soft)); border
 @container (min-width: 840px) {
   .member-profile-layout { grid-template-columns: 230px minmax(0, 1fr); }
 }
+
+.profile-missing {
+  padding: 0.75rem;
+  outline: 2px solid hsl(var(--ring) / 0.8);
+  background: hsl(var(--ring) / 0.06);
+}

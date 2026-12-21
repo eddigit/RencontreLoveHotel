@@ -1,12 +1,12 @@
 'use client'
 
 import { feelingStatement } from '@/lib/profile-completion'
+import { ProfileField, ProfileSaveState, useRefreshProfile } from '@/components/profile-guide'
 import { ProfileCoach } from '@/components/profile-coach'
 import { ProfilePictogram } from '@/components/profile-pictogram'
-import { latestAdultBirthday } from '@/lib/member-age'
+import { latestAdultBirthday, MAXIMUM_MEMBER_AGE, MINIMUM_MEMBER_AGE, MINOR_AGE_MESSAGE, PROFILE_AGE_MESSAGE, profileAge } from '@/lib/member-age'
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Camera, Images, Plus, Save, X } from 'lucide-react'
 import { DesireIcon } from '@/components/desire-icon'
@@ -44,7 +44,7 @@ export function UserProfileEditor ({
   user: any
   onSave: (data: any) => void
 }) {
-  const router = useRouter()
+  const refreshProfile = useRefreshProfile()
   const { update } = useSession()
   const [form, setForm] = useState(() => {
     let interests = user.interests
@@ -84,6 +84,8 @@ export function UserProfileEditor ({
         typeof user.display_profile === 'boolean' ? user.display_profile : true // default true
     }
   })
+  const age = profileAge(form.birthday, form.age)
+  const ageError = age === null ? PROFILE_AGE_MESSAGE : age < MINIMUM_MEMBER_AGE ? MINOR_AGE_MESSAGE : ''
   const [saving, setSaving] = useState(false)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle')
   const [likesDraft, setLikesDraft] = useState(() => {
@@ -165,7 +167,7 @@ export function UserProfileEditor ({
       setForm(current => ({ ...current, avatar: result.url }))
       try { await update() } catch {}
       setUploadMessage('Photo enregistrée')
-      router.refresh()
+      refreshProfile()
     } catch (error) {
       setUploadError(
         error instanceof Error
@@ -192,7 +194,7 @@ export function UserProfileEditor ({
       setForm(current => ({ ...current, avatar: '' }))
       await update()
       setUploadMessage('Photo supprimée. Avatar proposé rétabli.')
-      router.refresh()
+      refreshProfile()
     } catch (error) {
       setUploadError(
         error instanceof Error
@@ -206,14 +208,18 @@ export function UserProfileEditor ({
 
   async function handleSubmit (e: React.FormEvent) {
     e.preventDefault()
+    if (ageError) {
+      document.getElementById(form.birthday ? 'profile-birthday' : 'profile-age')?.focus()
+      return
+    }
     setSaving(true)
     setSaveStatus('idle')
     const toTags = (draft: string) => draft.split(',').map(item => item.trim()).filter(Boolean)
     try {
-      await onSave({ ...form, likes: toTags(likesDraft), dislikes: toTags(dislikesDraft) })
-      await update()
+      await onSave({ ...form, age, likes: toTags(likesDraft), dislikes: toTags(dislikesDraft) })
+      try { await update() } catch { /* The profile itself was saved. */ }
       setSaveStatus('saved')
-      router.refresh()
+      refreshProfile()
     } catch {
       // The button must never stay stuck: say it failed, keep what the member typed.
       setSaveStatus('error')
@@ -224,6 +230,7 @@ export function UserProfileEditor ({
 
   return (
     <div className='member-profile-editor rounded-2xl border border-[#111821] bg-[#0a0f15] p-4 text-[#ecebe7] sm:p-6'>
+      <ProfileSaveState.Provider value={{ saving, failed: saveStatus === 'error' }}>
       <form onSubmit={handleSubmit} className='space-y-6'>
         <div className='grid gap-6 member-profile-layout'>
           <div className='space-y-4'>
@@ -258,13 +265,17 @@ export function UserProfileEditor ({
               />
             </div>
           </div>
-          <Input
-            type='file'
-            accept='image/*'
-            onChange={handleImageChange}
-            disabled={uploading}
-            className='border-white/10 bg-white/[0.06] text-white file:text-white'
-          />
+          <ProfileField step='avatar'>
+            <label htmlFor='profile-avatar' className='mb-2 block text-sm font-semibold'>Photo principale</label>
+            <Input
+              id='profile-avatar'
+              type='file'
+              accept='image/*'
+              onChange={handleImageChange}
+              disabled={uploading}
+              className='border-white/10 bg-white/[0.06] text-white file:text-white'
+            />
+          </ProfileField>
           <p className='text-xs font-medium leading-5 text-white/65'>
             Toutes les photos sont acceptées (JPG, PNG, WebP, HEIC iPhone), sans limite de poids : elles sont optimisées automatiquement avant l’envoi.
           </p>
@@ -310,13 +321,17 @@ export function UserProfileEditor ({
               />
             </div>
           )}
-          <Input
-            name='name'
-            value={form.name}
-            onChange={handleChange}
-            className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40'
-            placeholder='Nom public'
-          />
+          <ProfileField step='name'>
+            <label htmlFor='profile-name' className='mb-2 block text-sm font-semibold'>Nom public</label>
+            <Input
+              id='profile-name'
+              name='name'
+              value={form.name}
+              onChange={handleChange}
+              className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40'
+              placeholder='Nom public'
+            />
+          </ProfileField>
           <div className='member-profile-wide rounded-2xl border border-white/10 p-4'>
             <label className="flex items-center gap-3 font-semibold"><Checkbox checked={form.bio.split('\n').includes(feelingStatement)} onCheckedChange={checked => {
               setForm(current => {
@@ -378,91 +393,122 @@ export function UserProfileEditor ({
             </label>
           </div>
           <div className='member-profile-wide'><h4 className='font-black'>Mon identité</h4><p className='mt-1 text-sm text-white/65'>Ces informations vous décrivent. Vos critères de rencontre se règlent plus haut.</p></div>
-          <div>
-            <label htmlFor='status' className='mb-2 block text-sm font-semibold'>Mon type de profil</label>
-            <Select
-              value={form.status}
-              onValueChange={handleStatusChange}
-            >
-              <SelectTrigger id='status' className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white'>
-                <SelectValue placeholder='Statut relationnel' />
-              </SelectTrigger>
-              <SelectContent>
-                {profileTypeOptions.map(option => (
-                  <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className='w-full max-w-sm'>
-            <label htmlFor='gender' className='mb-2 block text-sm font-semibold'>Mon genre</label>
-            <Select
-              value={form.gender}
-              onValueChange={value => handleSelectChange('gender', value)}
-            >
-              <SelectTrigger id='gender' className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white'>
-                <SelectValue placeholder='Sélectionner le genre' />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='male'>Homme</SelectItem>
-                <SelectItem value='female'>Femme</SelectItem>
-                <SelectItem value='trans'>Personne trans</SelectItem>
-                <SelectItem value='couple'>Couple</SelectItem>
-                <SelectItem value='other'>Autre</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <Input
-            name='birthday'
-            type='date'
-            max={latestAdultBirthday()}
-            value={form.birthday}
-            onChange={handleChange}
-            className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white'
-            placeholder='Date de naissance'
-          />
-          <Input
-            name='location'
-            value={form.location}
-            onChange={handleChange}
-            className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40'
-            placeholder='Ville ou quartier'
-          />
-          <Input
-            name='age'
-            type='number'
-            value={form.age}
-            onChange={handleChange}
-            className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40'
-            placeholder='Âge'
-            min={18}
-          />
-          <div className='w-full max-w-sm'>
-            <label htmlFor='orientation' className='mb-2 block text-sm font-semibold'>Mon orientation</label>
-            <Select
-              value={form.orientation}
-              onValueChange={value => handleSelectChange('orientation', value)}
-            >
-              <SelectTrigger id='orientation' className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white'>
-                <SelectValue placeholder="Sélectionner l'orientation" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='hetero'>Hétérosexuel(le)</SelectItem>
-                <SelectItem value='homo'>Homosexuel(le)</SelectItem>
-                <SelectItem value='bi'>Bisexuel(le)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <Textarea
-            name='bio'
-            value={form.bio}
-            onChange={handleChange}
-            className='min-h-32 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40 member-profile-wide'
-            placeholder='À propos de moi, mes envies, mon style de rencontre...'
-            rows={4}
-          />
-          <div className='member-profile-wide'>
-            <h4 className='mb-2 font-black'>Centres d’intérêt matching</h4>
+          <ProfileField step='status'>
+            <div>
+              <label htmlFor='status' className='mb-2 block text-sm font-semibold'>Mon type de profil</label>
+              <Select
+                value={form.status}
+                onValueChange={handleStatusChange}
+              >
+                <SelectTrigger id='status' className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white'>
+                  <SelectValue placeholder='Statut relationnel' />
+                </SelectTrigger>
+                <SelectContent>
+                  {profileTypeOptions.map(option => (
+                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </ProfileField>
+          <ProfileField step='gender'>
+            <div className='w-full max-w-sm'>
+              <label htmlFor='gender' className='mb-2 block text-sm font-semibold'>Mon genre</label>
+              <Select
+                value={form.gender}
+                onValueChange={value => handleSelectChange('gender', value)}
+              >
+                <SelectTrigger id='gender' className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white'>
+                  <SelectValue placeholder='Sélectionner le genre' />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='male'>Homme</SelectItem>
+                  <SelectItem value='female'>Femme</SelectItem>
+                  <SelectItem value='trans'>Personne trans</SelectItem>
+                  <SelectItem value='couple'>Couple</SelectItem>
+                  <SelectItem value='other'>Autre</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </ProfileField>
+          <ProfileField step='location'>
+            <label htmlFor='profile-location' className='mb-2 block text-sm font-semibold'>Ville ou quartier</label>
+            <Input
+              id='profile-location'
+              name='location'
+              value={form.location}
+              onChange={handleChange}
+              className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40'
+              placeholder='Ville ou quartier'
+            />
+          </ProfileField>
+          <ProfileField step='age' className='member-profile-wide'>
+            <div className='grid gap-3 member-profile-columns'>
+              <div>
+                <label htmlFor='profile-age' className='mb-2 block text-sm font-semibold'>Âge</label>
+                <Input
+                  id='profile-age' name='age' type='number' inputMode='numeric'
+                  min={MINIMUM_MEMBER_AGE} max={MAXIMUM_MEMBER_AGE} step={1} required
+                  value={form.birthday ? age ?? '' : form.age}
+                  readOnly={Boolean(form.birthday)}
+                  aria-describedby='profile-age-help' aria-invalid={Boolean(ageError)}
+                  onChange={handleChange}
+                  className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white read-only:opacity-80'
+                  placeholder='18 ans minimum'
+                />
+              </div>
+              <div>
+                <label htmlFor='profile-birthday' className='mb-2 block text-sm font-semibold'>Date de naissance (facultative)</label>
+                <Input
+                  id='profile-birthday' name='birthday' type='date' max={latestAdultBirthday()}
+                  value={form.birthday}
+                  aria-describedby='profile-age-help' aria-invalid={Boolean(form.birthday && ageError)}
+                  onChange={event => {
+                    const birthday = event.target.value
+                    setForm(current => ({ ...current, birthday, age: birthday ? profileAge(birthday, null) ?? '' : '' }))
+                  }}
+                  className='h-12 min-w-0 rounded-2xl border-white/10 bg-white/[0.06] text-white'
+                />
+              </div>
+            </div>
+            <p id='profile-age-help' aria-live='polite' className='mt-2 text-sm'>
+              {ageError ? <span className='text-[#ffb3b2]'>{ageError}</span>
+                : form.birthday ? 'Âge calculé à partir de votre date de naissance. Effacez la date pour saisir votre âge.'
+                : 'Joug est réservé aux personnes de 18 ans et plus. Si vous indiquez votre date de naissance, votre âge sera calculé automatiquement.'}
+            </p>
+          </ProfileField>
+          <ProfileField step='orientation'>
+            <div className='w-full max-w-sm'>
+              <label htmlFor='orientation' className='mb-2 block text-sm font-semibold'>Mon orientation</label>
+              <Select
+                value={form.orientation}
+                onValueChange={value => handleSelectChange('orientation', value)}
+              >
+                <SelectTrigger id='orientation' className='h-12 rounded-2xl border-white/10 bg-white/[0.06] text-white'>
+                  <SelectValue placeholder="Sélectionner l'orientation" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='hetero'>Hétérosexuel(le)</SelectItem>
+                  <SelectItem value='homo'>Homosexuel(le)</SelectItem>
+                  <SelectItem value='bi'>Bisexuel(le)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </ProfileField>
+          <ProfileField step='bio' className='member-profile-wide'>
+            <label htmlFor='profile-bio' className='mb-2 block text-sm font-semibold'>Ma bio</label>
+            <Textarea
+              id='profile-bio'
+              name='bio'
+              value={form.bio}
+              onChange={handleChange}
+              className='min-h-32 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40 member-profile-wide'
+              placeholder='À propos de moi, mes envies, mon style de rencontre...'
+              rows={4}
+            />
+          </ProfileField>
+          <ProfileField step='interests' className='member-profile-wide'>
+            <label htmlFor='profile-interests' className='mb-2 block font-black'>Centres d’intérêt</label>
             <div className='flex flex-wrap gap-2 mb-2'>
               {form.interests.map((interest: string) => (
                 <span
@@ -482,6 +528,8 @@ export function UserProfileEditor ({
             </div>
             <div className='flex flex-col gap-2 sm:flex-row'>
               <Input
+                id='profile-interests'
+                onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); handleAddInterest() } }}
                 value={newInterest}
                 onChange={e => setNewInterest(e.target.value)}
                 placeholder='Jacuzzi, cocktails, champagne...'
@@ -497,7 +545,7 @@ export function UserProfileEditor ({
                 Ajouter
               </Button>
             </div>
-          </div>
+          </ProfileField>
           <div className='member-profile-wide grid gap-4 member-profile-columns'>
             <label className='grid gap-2 text-sm font-bold'>Ce que vous aimez
               <Textarea value={likesDraft} onChange={e => setLikesDraft(e.target.value)} maxLength={720} placeholder='Danser, cocktails, discussions…' className='min-h-24 rounded-2xl border-white/10 bg-white/[0.06] text-white placeholder:text-white/40' />
@@ -510,7 +558,7 @@ export function UserProfileEditor ({
           </div>
           </div>
         </div>
-        <div className='flex flex-col items-end gap-2'>
+        <div className='flex flex-wrap items-center justify-end gap-2'>
           <p role='status' className='min-h-5 text-sm'>
             {saveStatus === 'saved' ? <span className='text-[#94ffc9]'>Profil enregistré.</span> : null}
             {saveStatus === 'error' ? <span className='text-[#ffb3b2]'>L’enregistrement a échoué. Vos modifications sont conservées sur cette page : réessayez dans un instant.</span> : null}
@@ -521,6 +569,7 @@ export function UserProfileEditor ({
           </Button>
         </div>
       </form>
+      </ProfileSaveState.Provider>
     </div>
   )
 }

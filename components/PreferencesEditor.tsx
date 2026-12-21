@@ -1,5 +1,6 @@
 "use client"
 
+import { ProfileField, ProfileSaveState, useRefreshProfile } from "@/components/profile-guide"
 import React, { useState } from "react"
 import { CalendarHeart, HeartHandshake, Save, Sparkles } from "lucide-react"
 import { DesireIcon } from "./desire-icon"
@@ -17,6 +18,8 @@ const matchingOptions = [
 ] as const
 
 export function PreferencesEditor({ preferences, meetingTypes, additionalOptions, onSave }: any) {
+  const refreshProfile = useRefreshProfile()
+  const [failed, setFailed] = useState(false)
   const [form, setForm] = useState({
     interested_in_restaurant: preferences.interested_in_restaurant || false,
     interested_in_events: preferences.interested_in_events || false,
@@ -46,70 +49,82 @@ export function PreferencesEditor({ preferences, meetingTypes, additionalOptions
     e.preventDefault()
     setSaving(true)
     setSuccess(false)
-    await onSave({
-      preferences: {
-        interested_in_restaurant: form.interested_in_restaurant,
-        interested_in_events: form.interested_in_events,
-        interested_in_dating: form.interested_in_dating,
-        prefer_curtain_open: form.prefer_curtain_open,
-        interested_in_lolib: form.interested_in_lolib,
-        suggestions: form.suggestions,
-      },
-      meetingTypes: {
-        friendly: form.friendly,
-        romantic: form.romantic,
-        playful: form.playful,
-        open_curtains: form.open_curtains,
-        libertine: form.libertine,
-        open_to_other_couples: form.open_to_other_couples,
-        specific_preferences: form.specific_preferences,
-      },
-      additionalOptions: {
-        join_exclusive_events: form.join_exclusive_events,
-        premium_access: form.premium_access,
-      },
-    })
-    setSaving(false)
-    setSuccess(true)
+    setFailed(false)
+    try {
+      await onSave({
+        preferences: {
+          interested_in_restaurant: form.interested_in_restaurant,
+          interested_in_events: form.interested_in_events,
+          interested_in_dating: form.interested_in_dating,
+          prefer_curtain_open: form.prefer_curtain_open,
+          interested_in_lolib: form.interested_in_lolib,
+          suggestions: form.suggestions,
+        },
+        meetingTypes: {
+          friendly: form.friendly,
+          romantic: form.romantic,
+          playful: form.playful,
+          open_curtains: form.open_curtains,
+          libertine: form.libertine,
+          open_to_other_couples: form.open_to_other_couples,
+          specific_preferences: form.specific_preferences,
+        },
+        additionalOptions: {
+          join_exclusive_events: form.join_exclusive_events,
+          premium_access: form.premium_access,
+        },
+      })
+      setSuccess(true)
+      refreshProfile()
+    } catch {
+      setFailed(true)
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
+    <ProfileSaveState.Provider value={{ saving, failed }}>
     <form onSubmit={handleSubmit} className="mt-5 space-y-6 text-[#ecebe7]">
-      <section className="grid gap-4 md:grid-cols-2">
-        <PreferenceTile
-          icon={<HeartHandshake className="h-5 w-5 text-[#c1121f]" />}
-          title="Rencontres"
-          checked={form.interested_in_dating}
-          onCheckedChange={value => setForm(f => ({ ...f, interested_in_dating: value }))}
-        />
-        <PreferenceTile
-          icon={<CalendarHeart className="h-5 w-5 text-[#c1121f]" />}
-          title="Événements"
-          checked={form.interested_in_events}
-          onCheckedChange={value => setForm(f => ({ ...f, interested_in_events: value }))}
-        />
-      </section>
+      <ProfileField step="preferences">
+        <section className="grid gap-4 md:grid-cols-2">
+          <PreferenceTile
+            icon={<HeartHandshake className="h-5 w-5 text-[#c1121f]" />}
+            title="Rencontres"
+            checked={form.interested_in_dating}
+            onCheckedChange={value => setForm(f => ({ ...f, interested_in_dating: value }))}
+          />
+          <PreferenceTile
+            icon={<CalendarHeart className="h-5 w-5 text-[#c1121f]" />}
+            title="Événements"
+            checked={form.interested_in_events}
+            onCheckedChange={value => setForm(f => ({ ...f, interested_in_events: value }))}
+          />
+        </section>
+      </ProfileField>
 
-      <section className="rounded-2xl border border-[#111821] bg-[#04070b] p-5">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[#c1121f]" />
-          <h4 className="font-black">Intentions de rencontre</h4>
-        </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {matchingOptions.map(option => (
-            <label key={option.key} className="flex gap-3 rounded-2xl border border-[#111821] bg-[#111821] p-4">
-              <Checkbox
-                checked={Boolean(form[option.key])}
-                onCheckedChange={value => setForm(f => ({ ...f, [option.key]: value as boolean }))}
-              />
-              <span>
-                <span className="flex items-center gap-2 font-bold"><DesireIcon value={option.key} className="size-5 shrink-0 text-[#fae092]" />{option.label}</span>
-                <span className="mt-1 block text-sm leading-5 text-[#c9c7c2]">{option.hint}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </section>
+      <ProfileField step="intentions">
+        <section className="rounded-2xl border border-[#111821] bg-[#04070b] p-5">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[#c1121f]" />
+            <h4 className="font-black">Intentions de rencontre</h4>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {matchingOptions.map(option => (
+              <label key={option.key} className="flex gap-3 rounded-2xl border border-[#111821] bg-[#111821] p-4">
+                <Checkbox
+                  checked={Boolean(form[option.key])}
+                  onCheckedChange={value => setForm(f => ({ ...f, [option.key]: value as boolean }))}
+                />
+                <span>
+                  <span className="flex items-center gap-2 font-bold"><DesireIcon value={option.key} className="size-5 shrink-0 text-[#fae092]" />{option.label}</span>
+                  <span className="mt-1 block text-sm leading-5 text-[#c9c7c2]">{option.hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </section>
+      </ProfileField>
 
       <section className="grid gap-4 md:grid-cols-2">
         <label className="flex gap-3 rounded-2xl border border-[#111821] bg-[#111821] p-4">
@@ -156,9 +171,11 @@ export function PreferencesEditor({ preferences, meetingTypes, additionalOptions
           <Save className="mr-2 h-4 w-4" />
           {saving ? "Enregistrement..." : "Enregistrer le matching"}
         </Button>
-        {success && <div className="text-sm text-[#c9c7c2]">Préférences enregistrées.</div>}
+        {failed && <p role="alert">Enregistrement impossible. Réessayez dans un instant.</p>}
+        {success && <div role="status" className="text-sm text-[#c9c7c2]">Préférences enregistrées.</div>}
       </div>
     </form>
+    </ProfileSaveState.Provider>
   )
 }
 

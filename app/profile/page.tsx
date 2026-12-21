@@ -1,7 +1,7 @@
 import { StaffActivityDates } from '@/components/staff-activity-dates'
 import type { Metadata } from 'next'
-import { requireAdultAge } from '@/lib/member-age'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { requireProfileAge } from '@/lib/member-age'
+import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import MainLayout from '@/components/layout/main-layout'
@@ -16,7 +16,9 @@ import { LhrV2Shell } from '@/components/lhr-v2-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Mail, Camera, CalendarHeart, HeartHandshake, Sparkles, UserRound, Wine } from 'lucide-react'
-import { calculateProfileCompletion } from '@/lib/profile-completion'
+import { profileInterests } from '@/lib/profile-completion'
+import { getMemberProfileCompletion } from '@/lib/member-profile-completion'
+import { ProfileProgress, ProfileScore, ProfileTabs } from '@/components/profile-guide'
 import { enforceMemberContent } from '@/lib/content-safety-service'
 import { getOwnEmailPreferences, updateOwnEmailPreferences } from '@/actions/email-preference-actions'
 import { AccountEmailEditor } from '@/components/account-email-editor'
@@ -45,8 +47,7 @@ async function updateUserProfile (userData: any) {
     redirect('/login')
   }
   // A minor or incoherent birthday is refused before anything is written.
-  const adultAge = requireAdultAge({ birthday: userData.birthday, declaredAge: undefined }) ??
-    requireAdultAge({ birthday: null, declaredAge: userData.age })
+  const adultAge = requireProfileAge(userData.birthday, userData.age)
   await ensureProfileLikesDislikesSchema()
   const likes = normalizeProfileTags(userData.likes)
   const dislikes = normalizeProfileTags(userData.dislikes)
@@ -253,33 +254,12 @@ export default async function ProfilePage ({
 
   // Get user profile data from user_profiles table
   const profiles = await sql`
-    SELECT up.*
+    SELECT up.*, up.birthday::text AS birthday_iso
     FROM user_profiles up
     WHERE up.user_id = ${dbUser.id} -- Use dbUser.id for consistency
   `
 
   const profile = profiles.length > 0 ? profiles[0] : {}
-
-  let formattedBirthday = ''
-  if (profile.birthday) {
-    try {
-      // Assuming profile.birthday might be a Date object or an ISO string like YYYY-MM-DDTHH:mm:ss.sssZ
-      const date = new Date(profile.birthday)
-      if (!isNaN(date.getTime())) {
-        // Check if date is valid
-        formattedBirthday = date.toISOString().split('T')[0]
-      } else if (
-        typeof profile.birthday === 'string' &&
-        profile.birthday.match(/^\d{4}-\d{2}-\d{2}$/)
-      ) {
-        // If it's already a YYYY-MM-DD string from the DB (less common for DATE type, but possible)
-        formattedBirthday = profile.birthday
-      }
-    } catch (error) {
-      console.error('Error formatting birthday for display:', error)
-      // Keep formattedBirthday as "" or handle error appropriately
-    }
-  }
 
   // Helper to ensure all fields are present
   function normalizePreferences (obj: any) {
@@ -322,11 +302,8 @@ export default async function ProfilePage ({
     location: profile.location,
     orientation: profile.orientation,
     gender: profile.gender,
-    birthday: formattedBirthday, // Use the formatted birthday string
-    interests:
-      typeof profile.interests === 'string'
-        ? JSON.parse(profile.interests)
-        : profile.interests || [],
+    birthday: profile.birthday_iso || '',
+    interests: profileInterests(profile.interests),
     likes: parseProfileTags(profile.likes),
     dislikes: parseProfileTags(profile.dislikes),
     seekingProfileTypes: Array.isArray(profile.seeking_profile_types) ? profile.seeking_profile_types : [],
@@ -387,21 +364,8 @@ export default async function ProfilePage ({
     is_primary: p.is_primary
   }))
 
-  const profileCompletion = calculateProfileCompletion({
-    name: userData.name,
-    avatar: userData.avatar,
-    age: userData.age,
-    location: userData.location,
-    status: userData.status,
-    orientation: userData.orientation,
-    gender: userData.gender,
-    bio: userData.bio,
-    interests: userData.interests,
-    photoCount: userPhotos.length,
-    hasDatingPreference: Boolean(preferences.interested_in_dating || preferences.interested_in_events),
-    hasMeetingIntent: Boolean(meetingTypes.romantic || meetingTypes.playful || meetingTypes.libertine || meetingTypes.open_curtains)
-  })
-  const profileScore = profileCompletion.score
+  const profileCompletion = await getMemberProfileCompletion(dbUser.id)
+  if (!profileCompletion) redirect('/login')
 
   return (
     <MainLayout user={dbUser}>
@@ -427,6 +391,7 @@ export default async function ProfilePage ({
           </>
         }
       >
+        <ProfileProgress initial={profileCompletion}>
         <div className='-m-3 min-w-0 bg-[#04070b] p-3 text-[#ecebe7] sm:-m-4 sm:p-4 lg:-m-5 lg:p-5'>
         <div className='grid min-w-0 gap-5 min-[1600px]:grid-cols-[260px_minmax(0,1fr)_260px]'>
           <aside className='space-y-4'>
@@ -445,21 +410,7 @@ export default async function ProfilePage ({
               </div>
               <div className='mt-5'>
             {sessionUser.role === 'admin' && sessionUser.id && <StaffActivityDates key={sessionUser.id} memberId={sessionUser.id} />}
-                <div className='flex items-end justify-between'>
-                  <span className='text-sm text-[#c9c7c2]'>Score profil</span>
-                  <span className='text-4xl font-black'>{profileScore}%</span>
-                </div>
-                <div className='mt-3 h-2 rounded-full bg-[#111821]'>
-                  <div
-                    className='h-full rounded-full bg-[#d6bc87]'
-                    style={{ width: `${profileScore}%` }}
-                  />
-                </div>
-                {profileCompletion.nextActions.length > 0 && (
-                  <p className='mt-3 text-xs leading-5 text-[#c9c7c2]'>
-                    Prochaine étape : {profileCompletion.nextActions[0]}
-                  </p>
-                )}
+                <ProfileScore label='Score profil' />
               </div>
             </div>
 
@@ -475,11 +426,10 @@ export default async function ProfilePage ({
             </div>
           </aside>
 
-          <section className={activeTab === 'emails' ? 'order-first min-w-0 min-[1600px]:order-none' : 'min-w-0'}>
-            <Tabs
+          <section className='order-first min-w-0 min-[1600px]:order-none'>
+            <ProfileTabs
               key={activeTab}
               defaultValue={activeTab}
-              className='w-full'
             >
               <TabsList className='mb-5 grid h-auto w-full grid-cols-2 rounded-2xl border border-[#111821] bg-[#0a0f15] p-1 sm:grid-cols-4'>
                 <TabsTrigger value='profile' className='min-w-0 rounded-xl px-2 text-xs text-[#c9c7c2] data-[state=active]:bg-graphite data-[state=active]:text-graphite-ink sm:text-sm'>
@@ -495,14 +445,9 @@ export default async function ProfilePage ({
                   E-mail et notifications
                 </TabsTrigger>
               </TabsList>
-          <TabsContent value='profile'>
+          <TabsContent value='profile' forceMount className='data-[state=inactive]:hidden'>
             <div className='space-y-6'>
-              <section className='rounded-2xl border border-[#d6bc87]/25 bg-graphite p-4'>
-                <h3 className='font-black'>Un profil plus rassurant</h3>
-                <p className='mt-1 text-sm text-[#c9c7c2]'>Ajoutez une vérification privée, sans publication de votre preuve.</p>
-                <a href='#photo-verification' className='mt-3 inline-flex rounded-xl bg-graphite px-4 py-2 text-sm font-bold text-graphite-ink hover:bg-graphite-hover'>Faire vérifier mon profil</a>
-              </section>
-              <div id='photo-verification' className='scroll-mt-6'>
+              <div id='photo-verification' tabIndex={-1} aria-label='Faire vérifier mon profil' className='scroll-mt-24 rounded-2xl'>
                 <PhotoVerificationRequest
                   request={photoVerificationRequest}
                   identityKind={photoVerificationIdentityKind}
@@ -518,7 +463,7 @@ export default async function ProfilePage ({
               />
             </div>
           </TabsContent>
-          <TabsContent value='preferences'>
+          <TabsContent value='preferences' forceMount className='data-[state=inactive]:hidden'>
             <div className='rounded-2xl border border-[#3b3b38] bg-[#1a1c21] p-4 sm:p-6'>
               <h3 className='text-lg font-black'>Préférences de rencontre</h3>
               {/* PreferencesEditor will handle the form for preferences and meeting types */}
@@ -553,7 +498,7 @@ export default async function ProfilePage ({
               /> : <p role="alert">Impossible de charger vos préférences e-mail. Actualisez la page pour réessayer.</p>}
             </div>
           </TabsContent>
-        </Tabs>
+        </ProfileTabs>
           </section>
 
           <aside className='space-y-4'>
@@ -601,6 +546,7 @@ export default async function ProfilePage ({
           </aside>
         </div>
         </div>
+        </ProfileProgress>
       </LhrV2Shell>
     </MainLayout>
   )

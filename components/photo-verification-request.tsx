@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRefreshProfile } from '@/components/profile-guide'
 import { AlertTriangle, FileText, ShieldCheck, Trash2, Upload, UserRoundCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -32,13 +32,14 @@ type Props = {
 const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Paris' })
 
 export function PhotoVerificationRequest ({ request, identityKind, pseudonym, onWithdraw }: Props) {
-  const router = useRouter()
+  const refreshProfile = useRefreshProfile()
   const [consent, setConsent] = useState(false)
+  const [sent, setSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const canSubmit = Boolean(identityKind) && (!request || ['rejected', 'removed', 'expired'].includes(request.status))
+  const canSubmit = !sent && Boolean(identityKind) && (!request || ['rejected', 'removed', 'expired'].includes(request.status))
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -58,8 +59,9 @@ export function PhotoVerificationRequest ({ request, identityKind, pseudonym, on
         credentials: 'same-origin'
       })
       if (!response.ok) throw new Error('submission_failed')
+      setSent(true)
       setMessage('Votre demande a été envoyée. Elle reste privée pendant son examen.')
-      router.refresh()
+      refreshProfile()
     } catch {
       setError('La demande n’a pas pu être envoyée. Vérifiez la photo puis réessayez.')
     } finally {
@@ -72,8 +74,9 @@ export function PhotoVerificationRequest ({ request, identityKind, pseudonym, on
     setError(null)
     try {
       await onWithdraw()
+      setSent(false)
       setMessage('Votre demande a été retirée. La preuve associée n’est plus disponible à l’examen.')
-      router.refresh()
+      refreshProfile()
     } catch {
       setError('Le retrait n’a pas pu être enregistré. Réessayez.')
     } finally {
@@ -96,6 +99,7 @@ export function PhotoVerificationRequest ({ request, identityKind, pseudonym, on
       {request && <VerificationStatus request={request} onWithdraw={withdraw} busy={submitting} />}
 
       {!identityKind && <div role='alert' className='mt-5 rounded-xl border border-[#d6bc87]/30 bg-graphite p-4 text-sm leading-6 text-[#f3e4bd]'>Complétez d’abord votre type de profil (solo ou couple) pour demander une vérification. <Link href='/profile?tab=profile' className='font-bold underline'>Compléter mon profil</Link></div>}
+      {message && <p role='status' className='rounded-xl border border-emerald-300/30 bg-emerald-950/30 p-3 text-sm text-emerald-100'>{message}</p>}
       {canSubmit && (
         <form onSubmit={handleSubmit} className='mt-5 space-y-4'>
           <div className='rounded-xl border border-[#d6bc87]/25 bg-graphite p-4 text-sm leading-6 text-[#e6dfd0]'>
@@ -113,7 +117,7 @@ export function PhotoVerificationRequest ({ request, identityKind, pseudonym, on
             <span>J’accepte que cette photo soit consultée uniquement par les administrateurs autorisés afin de traiter cette demande. Elle n’est pas publique. La photo est supprimée après décision ou retrait. Une demande sans décision expire après 30 jours et sa photo devient inaccessible.</span>
           </label>
           {error && <p role='alert' className='rounded-xl border border-rose-300/30 bg-rose-950/40 p-3 text-sm text-rose-100'>{error}</p>}
-          {message && <p role='status' className='rounded-xl border border-emerald-300/30 bg-emerald-950/30 p-3 text-sm text-emerald-100'>{message}</p>}
+
           <Button type='submit' disabled={submitting || !consent} className='bg-graphite text-graphite-ink hover:bg-graphite-hover'>
             <ShieldCheck className='mr-2 h-4 w-4' />{submitting ? 'Envoi…' : 'Envoyer la demande privée'}
           </Button>

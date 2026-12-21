@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateProfileCompletion } from '@/lib/profile-completion'
+import { calculateProfileCompletion, feelingStatement, profileInterests, profileSteps, suggestVerification } from '@/lib/profile-completion'
 
 describe('profile completion', () => {
   it('scores useful matching information and returns the next actions', () => {
@@ -32,4 +32,35 @@ describe('profile completion', () => {
     expect(result.score).toBe(100)
     expect(result.nextActions).toEqual([])
   })
+})
+
+describe('guided profile completion', () => {
+  it('associates each missing item with its own destination, including the two matching groups', () => {
+    const { missing, nextActions } = calculateProfileCompletion({})
+    expect(missing).toHaveLength(12)
+    expect(nextActions).toEqual(missing.map(key => profileSteps[key].label))
+    expect(missing.filter(key => profileSteps[key].tab === 'photos')).toEqual(['gallery'])
+    expect(missing.filter(key => profileSteps[key].tab === 'preferences')).toEqual(['preferences', 'intentions'])
+    expect(calculateProfileCompletion({ gender: 'male' }).missing).not.toContain('gender')
+    expect(calculateProfileCompletion({ bio: feelingStatement }).missing).not.toContain('intentions')
+  })
+
+  it('does not count empty or unreadable historical interests', () => {
+    expect(profileInterests('broken')).toEqual([])
+    expect(profileInterests('["", " ", 4, "Danse"]')).toEqual(['Danse'])
+    expect(profileInterests(['Musique'])).toEqual(['Musique'])
+  })
+
+  it('suggests a private verification only when complete and eligible for a new request', () => {
+    expect(suggestVerification(['gallery'], null)).toBe(false)
+    for (const status of [null, 'removed', 'expired', 'rejected']) expect(suggestVerification([], status)).toBe(true)
+    for (const status of ['pending', 'approved', 'unknown']) expect(suggestVerification([], status)).toBe(false)
+  })
+})
+
+it('validates age using the birthday when present and the declared age otherwise', () => {
+  expect(calculateProfileCompletion({ birthday: '2000-01-01', age: 17 }).missing).not.toContain('age')
+  expect(calculateProfileCompletion({ birthday: 'not-a-date', age: 30 }).missing).toContain('age')
+  expect(calculateProfileCompletion({ age: 17 }).missing).toContain('age')
+  expect(calculateProfileCompletion({ age: 18 }).missing).not.toContain('age')
 })
