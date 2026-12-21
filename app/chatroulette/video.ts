@@ -1,5 +1,3 @@
-import type { LiveRoom, LiveState } from '@/lib/chatroulette'
-
 export async function liveRequest<T>(action: string, data: object = {}, keepalive = false): Promise<T> {
   const res = await fetch('/api/chatroulette', {
     method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
@@ -16,7 +14,7 @@ export function stopCamera(stream: MediaStream | null) {
 }
 
 // Send live motion JPEG over the private relay. A slow connection skips frames
-// instead of building a delay. There is no microphone, archive or playback URL.
+// instead of building a delay. Speech is handled separately, only on request.
 function publish(camera: HTMLVideoElement, socket: WebSocket) {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d', {alpha: false})!
@@ -45,98 +43,128 @@ function publish(camera: HTMLVideoElement, socket: WebSocket) {
   return () => window.clearInterval(timer)
 }
 
-export type LiveSession = { room: string, viewer: string | null }
+export function openVoice() {
+  try {
+    const audio = new AudioContext({sampleRate:16000})
+    void audio.resume().catch(() => {})
+    return audio
+  } catch { return null }
+}
 
-export function connectLive(input: {
-  relay: string, target: LiveRoom | null, camera: HTMLVideoElement | null, screen: HTMLCanvasElement | null,
-  onReady: (session: LiveSession) => void, onFrame: () => void, onState: (state: LiveState) => void,
-  onEnd: (message: string) => void
+export function linkPartner(input: {
+  relay: string, seat: string, pair: string, camera: HTMLVideoElement | null,
+  screen: HTMLCanvasElement | null, audio: AudioContext | null,
+  onFrame: () => void, onError: () => void
 }) {
-  const socket = new WebSocket(input.relay)
-  const {target, screen, camera} = input
-  let session: LiveSession | undefined
-  let closed = false, drawing = false, received = false
-  let poll = 0, frameLimit = 0
+  const {seat, pair, screen, camera, audio} = input
+  let closed = false, drawing = false, first = true, playAt = 0
   let stopPublishing: (() => void) | undefined
-  const startup = window.setTimeout(() => fail('Le relais tarde à répondre. Réessayez.'), 14000)
-  const leave = (s: LiveSession) => { void liveRequest('leave', s, true).catch(() => {}) }
-  // Navigation can freeze the page before React runs effect cleanup. Send the
-  // leave request while the document is still alive, even on a full reload.
-  const hide = () => { if (document.hidden) stop() }
-  window.addEventListener('pagehide', stop)
-  document.addEventListener('visibilitychange', hide)
+  let mic: MediaStream | null = null
+  let processor: AudioWorkletNode | undefined
+  let outgoing: WebSocket | undefined
+  const connections: WebSocket[] = []
+  const sources = new Set<AudioBufferSourceNode>()
+  function mute() {
+    processor?.disconnect()
+    if (processor) processor.port.onmessage = null
+    processor = undefined
+    stopCamera(mic)
+    mic = null
+  }
   function stop() {
     if (closed) return
     closed = true
-    window.removeEventListener('pagehide', stop)
-    document.removeEventListener('visibilitychange', hide)
-    window.clearTimeout(startup)
-    window.clearTimeout(poll)
-    window.clearTimeout(frameLimit)
+    mute()
     stopPublishing?.()
-    socket.close()
+    for (const ws of connections) ws.close()
+    for (const source of sources) source.stop()
+    sources.clear()
     if (screen) screen.width = screen.width
-    if (session) leave(session)
+    window.removeEventListener('pagehide',stop)
   }
-  function fail(message: string) {
+  function fail() {
     if (closed) return
     stop()
-    input.onEnd(message)
+    input.onError()
   }
-  async function pulse() {
-    if (!session || closed) return
-    try {
-      const state = await liveRequest<LiveState>('pulse', session)
-      if (closed) return
-      input.onState(state)
-      poll = window.setTimeout(pulse, 1800)
-    } catch { fail('Le direct est terminé ou votre connexion a été interrompue.') }
-  }
-  function waitForFrame() {
-    window.clearTimeout(frameLimit)
-    frameLimit = window.setTimeout(() => fail('La vidéo ne répond plus. Choisissez un autre direct.'), 11000)
-  }
-  socket.onmessage = async event => {
+  async function unmute() {
+    if (!audio || !outgoing || closed) throw Error()
+    await audio.resume()
+    await audio.audioWorklet.addModule('/joug-voice.js')
     if (closed) return
+    const media = await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true}})
+    if (closed || document.hidden) {stopCamera(media);return}
+    mic = media
     try {
-      if (typeof event.data === 'string') {
-        const data = JSON.parse(event.data)
-        if (data.challenge) {
-          const proof = {challenge: data.challenge, rules: true}
-          session = target
-            ? { room: target.id, viewer: (await liveRequest<{viewer: string}>('join', {...proof, room: target.id})).viewer }
-            : { room: (await liveRequest<LiveRoom>('start', proof)).id, viewer: null }
-          if (closed) return leave(session)
-          socket.send('ready')
-        } else if (data.ready && session) {
-          window.clearTimeout(startup)
-          input.onReady(session)
-          if (target) waitForFrame()
-          void pulse()
-        } else if (camera && typeof data.viewers === 'number') {
-          if (data.viewers > 0) stopPublishing ??= publish(camera, socket)
-          else { stopPublishing?.(); stopPublishing = undefined }
-        }
-      } else if (target && screen && !drawing) {
-        drawing = true
-        const bitmap = await createImageBitmap(new Blob([event.data], {type:'image/jpeg'}))
-        if (!closed) {
-          if (screen.width !== bitmap.width || screen.height !== bitmap.height) {
-            screen.width = bitmap.width
-            screen.height = bitmap.height
-          }
-          screen.getContext('2d')?.drawImage(bitmap, 0, 0)
-          if (!received) { received = true; input.onFrame() }
-          waitForFrame()
-        }
-        bitmap.close()
-        drawing = false
+      const sender = new AudioWorkletNode(audio, 'joug-voice', {numberOfOutputs:0})
+      processor = sender
+      sender.port.onmessage = ({data}) => {
+        if (closed || !mic || outgoing?.readyState !== WebSocket.OPEN || outgoing.bufferedAmount > 64000) return
+        const packet = new Uint8Array(2052)
+        packet.set([74,80,67,77])
+        packet.set(new Uint8Array(data),4)
+        outgoing.send(packet)
       }
-    } catch (error) {
-      fail(error instanceof Error && error.message.length < 140 ? error.message : 'Vidéo indisponible. Réessayez.')
-    }
+      audio.createMediaStreamSource(media).connect(sender)
+    } catch { mute(); throw Error() }
   }
-  socket.onclose = () => fail('Ce direct a pris fin. Vous pouvez en choisir un autre.')
-  socket.onerror = () => fail('Connexion au relais vidéo impossible. Réessayez.')
-  return stop
+  function play(packet: ArrayBuffer) {
+    if (!audio || audio.state !== 'running' || playAt > audio.currentTime + 0.3) return
+    const voice = audio.createBuffer(1,1024,16000)
+    const samples = new Int16Array(packet,4)
+    const data = voice.getChannelData(0)
+    for (let i=0;i<samples.length;i++) data[i] = samples[i] / 32768
+    const sound = audio.createBufferSource()
+    sound.buffer = voice
+    sound.connect(audio.destination)
+    sound.onended = () => sources.delete(sound)
+    sources.add(sound)
+    playAt = Math.max(audio.currentTime + 0.025,playAt)
+    sound.start(playAt)
+    playAt += voice.duration
+  }
+  function connect(publishing:boolean) {
+    const ws = new WebSocket(input.relay)
+    connections.push(ws)
+    ws.binaryType = 'arraybuffer'
+    ws.onmessage = async ({data}) => {
+      if (closed) return
+      try {
+        if (typeof data === 'string') {
+          const message = JSON.parse(data)
+          if (message.challenge) {
+            await liveRequest('bind',{seat,pair,publish:publishing,challenge:message.challenge})
+            if (!closed) ws.send('ready')
+          } else if (publishing && camera && typeof message.viewers === 'number') {
+            if (message.viewers > 0) stopPublishing ??= publish(camera,ws)
+            else { stopPublishing?.(); stopPublishing = undefined }
+          }
+        } else if (screen && !publishing) {
+          if (data.byteLength === 2052 && new DataView(data).getUint32(0) === 0x4a50434d) {
+            play(data)
+          } else if (!drawing) {
+            drawing = true
+            const bitmap = await createImageBitmap(new Blob([data],{type:'image/jpeg'}))
+            if (!closed) {
+              if (screen.width !== bitmap.width || screen.height !== bitmap.height) {
+                screen.width = bitmap.width
+                screen.height = bitmap.height
+              }
+              screen.getContext('2d')?.drawImage(bitmap,0,0)
+              if (first) {first=false;input.onFrame()}
+            }
+            bitmap.close()
+            drawing = false
+          }
+        }
+      } catch { fail() }
+    }
+    ws.onerror = fail
+    ws.onclose = fail
+    return ws
+  }
+  window.addEventListener('pagehide',stop)
+  if (camera) outgoing = connect(true)
+  if (screen) connect(false)
+  return {stop,mute,unmute}
 }

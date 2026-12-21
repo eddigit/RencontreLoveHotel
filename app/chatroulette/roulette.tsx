@@ -2,16 +2,14 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Eye, Flag, LockKeyhole, Radio, Send, ShieldBan, Video, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye, Flag, LockKeyhole, Radio, Send, ShieldBan, Video, VideoOff, Mic, MicOff, X, SkipForward, Square, MessageCircle, UserRound } from 'lucide-react'
 import { blockMember, reportMember, type MemberReportReason } from '@/actions/member-safety-actions'
 import { useAuth } from '@/contexts/auth-context'
 import { displayMemberName } from '@/lib/display-member-name'
-import { adjacentRoom, swipeStep, type LiveLobby, type LiveRoom, type LiveMember, type LiveState } from '@/lib/chatroulette'
-import { connectLive, liveRequest, stopCamera, type LiveSession } from './video'
+import { swipeStep, type Lobby, type Encounter, type LiveMember } from '@/lib/chatroulette'
+import { linkPartner, liveRequest, stopCamera, openVoice } from './video'
 import s from './roulette.module.css'
 
-type Lobby = LiveLobby & {relay: string}
-type Mode = 'gate' | 'browse' | 'preview' | 'broadcast' | 'paused'
 const rules = '18 ans révolus. Aucun mineur à l’écran, aucune prestation payante, demande de cadeau ou de contrepartie. Respectez le consentement de chacun. Captures et enregistrements interdits.'
 
 function Camera({stream, preview}: {stream: MediaStream | null, preview?: boolean}) {
@@ -22,7 +20,7 @@ function Camera({stream, preview}: {stream: MediaStream | null, preview?: boolea
     video.srcObject = stream
     return () => { video.srcObject = null }
   }, [stream])
-  return <video ref={ref} muted playsInline autoPlay aria-label={preview ? 'Aperçu privé' : 'Votre direct'} className={s.camera} />
+  return <video ref={ref} muted playsInline autoPlay aria-label={preview ? 'Aperçu privé' : 'Votre caméra'} className={s.camera} />
 }
 
 function Safety({member, done}: {member: LiveMember, done: (notice: string) => void}) {
@@ -61,213 +59,274 @@ function Safety({member, done}: {member: LiveMember, done: (notice: string) => v
   </div>
 }
 
-function Room({relay, target, stream, end, protect, move, total}: {
-  relay: string, target: LiveRoom | null, stream: MediaStream | null,
-  end: (notice: string) => void, protect: (m: LiveMember) => void, move: (step: 1 | -1) => void, total: number
-}) {
+function Chat({encounter,active}: {encounter:Encounter | null,active:boolean}) {
   const {user} = useAuth()
-  const [state, setState] = useState<LiveState>({messages: [], viewers: [], count: 0})
-  const [session, setSession] = useState<LiveSession>()
-  const [frame, setFrame] = useState(false)
-  const [revealed, setRevealed] = useState(false)
-  const [text, setText] = useState('')
-  const [error, setError] = useState('')
-  const [pending, setPending] = useState(false)
-  const start = useRef<{x:number,y:number} | null>(null)
-  const screen = useRef<HTMLCanvasElement>(null)
-  const stage = useRef<HTMLDivElement>(null)
+  const [text,setText] = useState('')
+  const [pending,setPending] = useState(false)
+  const [error,setError] = useState('')
   const list = useRef<HTMLDivElement>(null)
-  const host = !target
-  const last = state.messages.at(-1)?.id
+  const lastTyped = useRef(0)
+  const last = encounter?.messages.at(-1)?.id
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight
   }, [last])
-  useEffect(() => {
-    window.scrollTo(0, 0)
-    const disconnect = connectLive({
-      relay, target, camera: stage.current?.querySelector('video') || null, screen: screen.current,
-      onReady: setSession, onFrame: () => setFrame(true), onState: setState, onEnd: end
-    })
-    return disconnect
-  }, [relay, target, end])
+  const destination = {seat:encounter?.seat,pair:encounter?.pair}
   async function send() {
-    if (!session || pending || !text.trim()) return
+    if (!active || pending || !text.trim()) return
     setPending(true)
     setError('')
     try {
-      await liveRequest('send', {...session, body: text})
+      await liveRequest('send',{...destination,body:text})
       setText('')
-    } catch (e) { setError(e instanceof Error ? e.message : 'Envoi impossible.') } finally { setPending(false) }
+    } catch (e) {setError(e instanceof Error ? e.message : 'Envoi impossible.')} finally {setPending(false)}
   }
-  return <div className={s.room}>
-    <div>
-      <div className={s.stage} data-member-photo ref={stage}
-        onTouchStart={e => { start.current = e.touches.length === 1 ? { x:e.touches[0].clientX, y:e.touches[0].clientY } : null }}
-        onTouchCancel={() => { start.current = null }}
-        onTouchEnd={e => {
-          if (!start.current || host || total < 2) return
-          const touch = e.changedTouches[0]
-          const step = swipeStep(touch.clientX - start.current.x, touch.clientY - start.current.y)
-          start.current = null
-          if (step) move(step)
-        }}>
-        {host ? <Camera stream={stream} /> :
-          <canvas ref={screen} className={revealed ? '' : s.blur} aria-label={'Direct de ' + target.name} />}
-        <div className={s.top}>
-          <div className={s.badge}><i /> {session && (host || frame) ? 'Direct' : 'Connexion…'}</div>
-          <strong>{host ? 'Vous' : displayMemberName(target.name)}</strong>
-          <div className={s.badge}><Eye size={14} /> {state.count}</div>
-        </div>
-        {!host && frame && !revealed && <button className={s.reveal} onClick={() => setRevealed(true)}><Eye size={18} /> Afficher le direct</button>}
-        {!host && total > 1 && <>
-          <button className={s.prev} aria-label='Direct précédent' onClick={() => move(-1)}><ChevronLeft /></button>
-          <button className={s.next} aria-label='Direct suivant' onClick={() => move(1)}><ChevronRight /></button>
-        </>}
-        <div className={s.bottom}>
-          {!host && <button onClick={() => protect({id:target.host,name:target.name})}><Flag size={16}/> Signaler ou bloquer</button>}
-          <button className={s.danger} onClick={() => end('')}><X size={17}/>{host ? 'Arrêter le direct' : 'Quitter'}</button>
-        </div>
-      </div>
-      <p className={s.hint}>{host ? 'Vous diffusez sans micro. Votre vidéo est visible par les membres du salon.' :
-        total > 1 ? 'Glissez à gauche ou à droite pour changer de direct.' : 'Un seul direct pour le moment. Votre caméra reste éteinte.'}</p>
+  return <section className={s.chat}>
+    <div className={s.chatTitle}><MessageCircle size={20}/><h2>Chat privé</h2><LockKeyhole size={15}/></div>
+    <div className={s.messages} ref={list} role='log' aria-label='Messages privés'>
+      {!last && <div className={s.emptyChat}>
+        <MessageCircle strokeWidth={1.2} size={34} />
+        <strong>{active ? 'À vous de faire le premier pas' : 'Une rencontre, une conversation'}</strong>
+        <p>{active ? (encounter?.camera ? 'Écrivez un mot ou activez votre micro.' : 'Écrivez un premier message à votre partenaire.') : 'Le chat s’ouvre quand vous avez tous les deux accepté. Il s’efface au changement de partenaire.'}</p>
+      </div>}
+      {encounter?.messages.map(m => <div key={m.id} className={m.author===user?.id ? s.mine : s.theirs}>
+        <b>{m.author===user?.id ? 'Vous' : displayMemberName(m.name)}</b>
+        <span>{m.body}</span>
+      </div>)}
     </div>
-    <aside className={s.chat}>
-      <h2>Dans le salon</h2>
-      <p>Les messages sont visibles par tous les participants pendant cinq minutes au maximum.</p>
-      {host && state.viewers.length > 0 && <details>
-        <summary>Spectateurs · {state.count}</summary>
-        {state.viewers.map(m => <button key={m.id} onClick={() => protect(m)}>{displayMemberName(m.name)} <Flag size={14}/></button>)}
-      </details>}
-      <div className={s.messages} ref={list} role='log' aria-label='Messages du direct'>
-        {state.messages.length === 0 && <p>Un petit bonsoir pour commencer ?</p>}
-        {state.messages.map(m => <div key={m.id}>
-          {m.author === user?.id ? <b>Vous</b> :
-            <button title='Signaler ou bloquer' onClick={() => protect({id:m.author,name:m.name})}>{displayMemberName(m.name)} <Flag size={12}/></button>}
-          <span>{m.body}</span>
-        </div>)}
-      </div>
-      {error && <p role='alert'>{error}</p>}
-      <form onSubmit={e => { e.preventDefault(); void send() }}>
-        <input aria-label='Message au salon' placeholder='Votre message…' maxLength={400} value={text} disabled={!session || pending} onChange={e => setText(e.target.value)}/>
-        <button className={s.primary} aria-label='Envoyer' disabled={!session || pending || !text.trim()}><Send size={18}/></button>
-      </form>
-    </aside>
-  </div>
+    <div className={s.typing} role='status'>{error || (active && encounter?.partner?.typing ? 'En train d’écrire…' : '')}</div>
+    <form onSubmit={event => {event.preventDefault();void send()}}>
+      <input placeholder='Votre message…' aria-label='Message privé' maxLength={400} value={text} readOnly={pending}
+        disabled={!active} onChange={event => {
+          setText(event.target.value)
+          if (Date.now()-lastTyped.current > 2400) {
+            lastTyped.current=Date.now()
+            void liveRequest('typing',destination).catch(() => {})
+          }
+        }} />
+      <button className={s.primary} aria-label='Envoyer' disabled={!active || pending || !text.trim()}><Send size={18}/></button>
+    </form>
+  </section>
 }
 
 export function Chatroulette() {
-  const [mode, setMode] = useState<Mode>('gate')
-  const [lobby, setLobby] = useState<Lobby>()
-  const [target, setTarget] = useState<LiveRoom | null>(null)
-  const [notice, setNotice] = useState('')
-  const [problem, setProblem] = useState('')
-  const [safety, setSafety] = useState<LiveMember | null>(null)
-  const [stream, setStream] = useState<MediaStream | null>(null)
+  const [lobby,setLobby] = useState<Lobby>()
+  const [encounter,setEncounter] = useState<Encounter | null>(null)
+  const [stream,setStream] = useState<MediaStream | null>(null)
+  const [frame,setFrame] = useState(false)
+  const [clear,setClear] = useState(false)
+  const [micro,setMicro] = useState(false)
+  const [asking,setAsking] = useState(false)
+  const [busy,setBusy] = useState(false)
+  const [notice,setNotice] = useState('')
+  const [safety,setSafety] = useState<LiveMember | null>(null)
+  const [acceptedRules,setAcceptedRules] = useState(false)
   const camera = useRef<MediaStream | null>(null)
+  const self = useRef<HTMLDivElement>(null)
+  const screen = useRef<HTMLCanvasElement>(null)
+  const audio = useRef<AudioContext | null>(null)
+  const connection = useRef<ReturnType<typeof linkPartner> | null>(null)
+  const seatRef = useRef<string | null>(null)
   const generation = useRef(0)
-  const rooms = lobby?.rooms || []
-  const closeCamera = useCallback(() => {
+  const touch = useRef<{x:number,y:number} | null>(null)
+  const pair = encounter?.pair
+  const seat = encounter?.seat
+  const peer = encounter?.partner
+  const live = Boolean(pair && peer?.accepted && encounter?.accepted)
+  const partnerName = displayMemberName(peer?.name)
+  const clearMedia = useCallback(() => {
+    connection.current?.stop()
+    connection.current=null
+    setMicro(false)
+    setFrame(false)
+    setClear(false)
+  },[])
+  const stop = useCallback((message='') => {
     generation.current++
+    clearMedia()
+    const previous = seatRef.current
+    seatRef.current = null
+    if (previous) void liveRequest('leave',{seat:previous},true).catch(()=>{})
     stopCamera(camera.current)
-    camera.current = null
+    camera.current=null
     setStream(null)
-  }, [])
-  const end = useCallback((message: string) => {
-    closeCamera()
-    setMode('paused')
-    setTarget(null)
+    void audio.current?.close().catch(()=>{})
+    audio.current=null
+    setEncounter(null)
     setNotice(message)
-  }, [closeCamera])
+    setBusy(false)
+    setAsking(false)
+  },[clearMedia])
   useEffect(() => {
-    const hide = () => { if (document.hidden) end('Direct quitté. Votre caméra est éteinte.') }
-    const exit = () => end('')
-    window.addEventListener('pagehide', exit)
-    document.addEventListener('visibilitychange', hide)
+    function hide(){if (document.hidden && (seatRef.current || camera.current)) stop('Échange arrêté. Caméra et micro coupés.')}
+    const exit = () => stop()
+    document.addEventListener('visibilitychange',hide)
+    window.addEventListener('pagehide',exit)
     return () => {
-      window.removeEventListener('pagehide', exit)
-      document.removeEventListener('visibilitychange', hide)
-      generation.current++
-      stopCamera(camera.current)
+      document.removeEventListener('visibilitychange',hide)
+      window.removeEventListener('pagehide',exit)
+      stop()
     }
-  }, [end])
+  },[stop])
+
   useEffect(() => {
-    let dead = false, timer = 0
+    let dead=false, timer=0
     async function refresh() {
-      if (dead) return
+      const current = generation.current
       try {
-        if (!document.hidden) {
-          const next = await liveRequest<Lobby>('list')
-          if (dead) return
-          setLobby(next)
-          setProblem('')
-          if (mode === 'browse') setTarget(prev => next.rooms.find(room => room.id === prev?.id) ? prev : next.rooms[0] || null)
+        if (seat && busy) return
+        if (seat) {
+          const value = await liveRequest<Encounter|null>('pulse',{seat})
+          if (dead || current!==generation.current) return
+          if (!value) return stop('Session terminée. Vous pouvez relancer la recherche.')
+          setEncounter(value)
+        } else if (!document.hidden) {
+          const info = await liveRequest<Lobby>('list')
+          if (dead || current!==generation.current) return
+          setLobby(info)
         }
-      } catch (e) {
-        if (dead) return
+      } catch {
+        if (dead || current!==generation.current) return
+        if (seat) return stop('Connexion interrompue. Caméra et micro coupés.')
         setLobby(undefined)
-        setProblem(e instanceof Error && e.message.startsWith('Un compte actif') ? e.message : 'Les directs sont momentanément indisponibles. Nouvelle tentative automatique.')
-        if (mode !== 'gate') end('')
+        setNotice('Vérifiez votre connexion, votre adresse e-mail et votre majorité déclarée.')
       }
-      if (!dead) timer = window.setTimeout(refresh, 6000)
+      if (!dead) timer = window.setTimeout(refresh,seat ? 1500 : 8000)
     }
     void refresh()
-    return () => { dead = true; window.clearTimeout(timer) }
-  }, [mode, end])
-  function move(step: 1 | -1) {
-    if (rooms.length > 1) setTarget(prev => adjacentRoom(rooms, prev?.id, step))
-  }
+    return () => { dead=true;window.clearTimeout(timer) }
+  },[seat,stop,busy])
+
+  useEffect(() => {
+    clearMedia()
+    if (!live || !pair || !seat || !lobby) return
+    const media = linkPartner({pair,seat,relay:lobby.relay,
+      camera:stream ? self.current?.querySelector('video') || null : null,
+      screen:peer?.camera ? screen.current : null, audio:audio.current,
+      onFrame:()=>setFrame(true),
+      onError:()=>{setMicro(false);setFrame(false);setNotice('Vidéo interrompue. Vous pouvez continuer par écrit ou changer de partenaire.')}
+    })
+    connection.current=media
+    return () => media.stop()
+  },[pair,seat,live,lobby,stream,peer?.camera,clearMedia])
+
   async function preview() {
-    const attempt = ++generation.current
-    setMode('preview')
-    setTarget(null)
+    if (busy || seat || !lobby?.canBroadcast) return
+    if (camera.current) {stopCamera(camera.current);camera.current=null;setStream(null);return}
+    const request = ++generation.current
+    setBusy(true)
     setNotice('')
     try {
-      const media = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width:{ideal:640}, height:{ideal:480}}, audio:false})
-      if (attempt !== generation.current || document.hidden) { stopCamera(media); return }
-      camera.current = media
-      media.getVideoTracks()[0].onended = () => end('La caméra a été déconnectée.')
+      const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})
+      if (request!==generation.current || document.hidden) {stopCamera(media);return}
+      camera.current=media
+      media.getVideoTracks()[0].onended=()=>stop('La caméra a été déconnectée.')
       setStream(media)
-    } catch { if (attempt === generation.current) end('Caméra indisponible. Autorisez-la dans votre navigateur pour diffuser.') }
+    } catch {setNotice('Caméra indisponible. Vous pouvez participer par écrit.')}
+    finally {if (request===generation.current) setBusy(false)}
   }
-  const inRoom = mode === 'broadcast' || (mode === 'browse' && target)
+  async function move(action:'start'|'accept'|'next') {
+    if (busy || !lobby || !acceptedRules || (action!=='start' && !pair)) return
+    if (action==='accept' && !audio.current) audio.current=openVoice()
+    if (action==='next') {
+      clearMedia()
+      setEncounter(value=>value && {...value,pair:null,partner:null,accepted:false,messages:[]})
+    }
+    const current=++generation.current
+    setNotice('')
+    setBusy(true)
+    try {
+      const data = action==='start' ? {rules:true,camera:Boolean(stream)} : {seat,pair}
+      const value=await liveRequest<Encounter|null>(action,data)
+      if (current!==generation.current) {
+        if (action==='start' && value) void liveRequest('leave',{seat:value.seat},true).catch(()=>{})
+        return
+      }
+      if (!value) return stop('Votre session a expiré.')
+      seatRef.current=value.seat
+      setEncounter(value)
+    } catch(e) {if (current===generation.current) stop(e instanceof Error ? e.message : 'Connexion impossible.')}
+    finally {if (current===generation.current) setBusy(false)}
+  }
+  async function toggleMic() {
+    const link=connection.current
+    if (!link || asking) return
+    if (micro) {link.mute();setMicro(false);return}
+    setAsking(true)
+    try {await link.unmute(); if (link===connection.current) setMicro(true)}
+    catch {setNotice('Micro indisponible. Vérifiez l’autorisation du navigateur.')}
+    finally {setAsking(false)}
+  }
+  useEffect(() => {
+    function key(e:KeyboardEvent) {
+      if (e.key==='F8' && (seat || stream)) {e.preventDefault(); stop()}
+      if (e.key==='F9' && pair) {e.preventDefault();void move('next')}
+    }
+    window.addEventListener('keydown',key)
+    return () => window.removeEventListener('keydown',key)
+  })
   return <div className={s.page}>
     <header className={s.heading}>
-      <div><p><Radio size={15}/> Le cercle en direct</p><h1>Chatroulette</h1></div>
-      <Link href='/discover' onClick={() => end('')} className={s.back}><X size={17}/> Fermer</Link>
+      <div><p><Radio size={15}/> Le cercle · en tête-à-tête</p><h1>Chatroulette</h1></div>
+      <Link href='/discover' onClick={() => stop()} className={s.back}><X size={16}/> Fermer</Link>
     </header>
-    {notice && <p className={s.notice} role='status'>{notice}</p>}
-    {problem && <p className={s.notice} role='alert'>{problem} <Link href='/profile'>Mon profil</Link></p>}
-    {safety ? <Safety member={safety} done={message => {setSafety(null); end(message)}} /> :
-      !lobby ? !problem && <p role='status'>Recherche des directs…</p> :
-      inRoom ? <Room key={target?.id || 'broadcast'} target={target} relay={lobby.relay} stream={stream} end={end}
-        protect={m => {end(''); setSafety(m)}} move={move} total={rooms.length} /> :
-      mode === 'preview' ? <div className={s.room}>
-        <div className={s.stage}><Camera preview stream={stream}/><div className={s.top}><span className={s.badge}><LockKeyhole size={14}/> Aperçu privé</span></div></div>
-        <div className={s.panel}>
-          <h2>Prêt à vous montrer ?</h2>
-          <p>Seul vous voyez cet aperçu. En lançant le direct, vous ouvrez votre caméra aux membres du salon. Votre micro reste coupé.</p>
-          <p>{rules}</p>
-          <button className={s.primary} disabled={!stream || !lobby.canBroadcast} onClick={() => setMode('broadcast')}><Radio size={18}/> Lancer mon direct</button>
-          <button className={s.quiet} onClick={() => end('')}>Annuler et couper la caméra</button>
+    <div className={s.controls}>
+      <button className={s.primary} disabled={!pair || busy} onClick={()=>move('next')}><SkipForward size={17}/> Suivant <kbd>F9</kbd></button>
+      <button className={s.danger} disabled={!seat && !stream && !busy} onClick={()=>stop('Échange arrêté. Caméra et micro coupés.')}><Square size={14}/> Arrêter <kbd>F8</kbd></button>
+      <button className={s.quiet} disabled={!peer} onClick={()=>{if(peer){stop();setSafety(peer)}}}><Flag size={16}/> Signaler<span> ou bloquer</span></button>
+      <span className={s.status}><i/> {live ? 'À deux' : pair ? 'Partenaire trouvé' : seat ? 'Recherche en cours' : lobby ? lobby.available+' en attente' : 'Connexion…'}</span>
+    </div>
+    {notice && <p role='status' className={s.notice}>{notice}</p>}
+    {safety ? <Safety member={safety} done={msg=>{setSafety(null);setNotice(msg)}}/> :
+    <div className={s.duo}>
+      <div className={s.cameras}>
+        <div className={s.stage} data-member-photo
+          onTouchStart={e=>{touch.current=e.touches.length===1 ? {x:e.touches[0].clientX,y:e.touches[0].clientY}:null}}
+          onTouchCancel={()=>{touch.current=null}}
+          onTouchEnd={e=>{
+            if (!touch.current) return
+            const t=e.changedTouches[0]
+            if (pair && swipeStep(t.clientX-touch.current.x,t.clientY-touch.current.y)) void move('next')
+            touch.current=null
+          }}>
+          {live && peer?.camera && <canvas key={pair} ref={screen} className={clear?'':s.blur} aria-label={'Vidéo de '+partnerName}/>}
+          <div className={s.top}><span className={s.badge}><i/>{peer ? partnerName : 'Votre partenaire'}</span></div>
+          {(!frame || !live) && <div className={s.center}>
+            <UserRound size={32} strokeWidth={1.4}/>
+            <strong>{!seat ? 'Qui allez-vous rencontrer ?' : !pair ? 'Recherche d’un partenaire…' :
+              live ? peer?.camera ? 'Connexion vidéo…' : 'Votre partenaire participe par écrit' :
+              encounter?.accepted ? 'En attente de son accord…' : partnerName}</strong>
+            {pair && !live && <p>{peer?.camera ? 'Avec caméra' : 'Par écrit'} · {peer?.accepted ? 'A accepté' : 'Accord mutuel requis'}</p>}
+            {seat && !pair && <p>Gardez cet écran ouvert. Personne ne vous voit pendant l’attente.</p>}
+            {pair && !encounter?.accepted && <button className={s.primary} disabled={busy} onClick={()=>move('accept')}>Accepter l’échange</button>}
+          </div>}
+          {live && frame && !clear && <button className={s.reveal} onClick={()=>setClear(true)}><Eye size={16}/> Afficher la vidéo</button>}
+          {pair && <>
+            <button className={s.prev} aria-label='Changer à gauche' disabled={busy} onClick={()=>move('next')}><ChevronLeft/></button>
+            <button className={s.next} aria-label='Changer à droite' disabled={busy} onClick={()=>move('next')}><ChevronRight/></button>
+          </>}
         </div>
-      </div> : <div className={s.lobby}>
-        <div className={s.welcome}>
-          <div className={s.emblem}><Video size={38} strokeWidth={1.4}/></div>
-          <h2>{rooms.length === 0 ? 'Aucun direct pour le moment' : rooms.length === 1 ? 'Un membre en direct' : rooms.length + ' membres en direct'}</h2>
-          <p>{rooms.length === 0 ? 'La liste se met à jour ici dès qu’un membre lance sa caméra.' : 'Regardez, écrivez dans le salon, puis glissez à gauche ou à droite pour changer de direct.'}</p>
-          {rooms.length > 0 && <strong className={s.reminder}>18+ · Aucun mineur ni service payant · Pas de capture</strong>}
-          {rooms.length > 0 && <button className={s.primary} onClick={() => {setTarget(rooms[0]);setNotice('');setMode('browse')}}>Entrer dans les directs <ChevronRight size={19}/></button>}
-          {lobby.canBroadcast ? <button className={rooms.length ? s.quiet : s.primary} onClick={() => void preview()}><Video size={18}/> Préparer mon direct</button> :
-            <Link className={s.quiet} href='/profile#photo-verification'>Faire vérifier ma photo pour diffuser</Link>}
+        <div className={s.stage} ref={self} data-member-photo>
+          {stream ? <Camera stream={stream} preview={!live}/> : <div className={s.center}><VideoOff size={28}/><strong>Caméra éteinte</strong></div>}
+          <div className={s.top}><span className={s.badge}>Vous · {live && stream ? 'En vidéo' : stream ? 'Aperçu privé' : 'Par écrit'}</span></div>
+          <div className={s.bottom}>
+            {!seat && lobby?.canBroadcast && <button disabled={busy} onClick={preview}><Video size={16}/>{stream?'Éteindre':'Préparer ma caméra'}</button>}
+            {live && stream && <button disabled={asking} onClick={toggleMic}>{micro?<Mic size={16}/>:<MicOff size={16}/>}{micro?'Couper le micro':'Activer le micro'}</button>}
+          </div>
         </div>
-        <div className={s.panel}>
-          <div className={s.age}>18+</div>
-          <h2>Entre adultes uniquement</h2>
-          <p>{rules}</p>
-          <p>En entrant, vous confirmez votre majorité et acceptez ces règles. Vous pouvez regarder et écrire sans allumer votre caméra.</p>
-          <p>Joug ne conserve pas la vidéo. Un tiers peut toutefois filmer son écran. Utilisez le drapeau pour signaler ou bloquer.</p>
-          <div className={s.links}><Link href='/terms#directs'>Règles du direct</Link><Link href='/privacy#directs'>Confidentialité</Link></div>
-        </div>
-      </div>}
+      </div>
+      {!seat ? <div className={s.panel}>
+        <div className={s.age}>18+</div>
+        <h2>Une rencontre à deux</h2>
+        <p>Échangez par écrit ou en vidéo. Personne d’autre ne peut vous rejoindre. Glissez à gauche ou à droite pour passer à quelqu’un d’autre.</p>
+        <p>{rules}</p>
+        <p>La caméra est facultative. En vidéo, le micro démarre coupé. Joug n’enregistre ni l’image ni le son.</p>
+        {lobby && !lobby.canBroadcast && <Link className={s.verify} href='/profile#photo-verification'>Faire vérifier ma photo pour activer la caméra</Link>}
+        <label className={s.consent}><input type='checkbox' checked={acceptedRules} onChange={e=>setAcceptedRules(e.target.checked)}/> Je suis majeur et j’accepte les règles du direct.</label>
+        <button className={s.primary} disabled={busy || !lobby || !acceptedRules} onClick={()=>move('start')}>
+          {stream ? 'Chercher avec ma caméra' : 'Chercher sans caméra'} <ChevronRight size={17}/>
+        </button>
+        <div className={s.links}><Link href='/terms#directs'>Règles</Link><Link href='/privacy#directs'>Confidentialité</Link></div>
+      </div> : <Chat key={pair || 'waiting'} encounter={encounter} active={live}/>}
+    </div>}
   </div>
 }

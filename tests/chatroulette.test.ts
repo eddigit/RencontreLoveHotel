@@ -1,8 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { adjacentRoom, swipeStep } from '@/lib/chatroulette'
+import { swipeStep } from '@/lib/chatroulette'
 import { isProtectedPagePath, isAuthenticatedApiPath, isPublicPath, requiresVerifiedEmail } from '@/lib/route-access'
-import { joinLive, leaveLive, liveChat, liveLobby, liveState, socketGrant, startLive } from '@/lib/chatroulette-service'
-import { POST as command } from '@/app/api/chatroulette/commands'
+import { bindSocket, liveChat, liveLobby, socketGrant, typing } from '@/lib/chatroulette-service'
+import { POST as command } from '@/app/api/chatroulette/route'
 import { POST as grant } from '@/app/api/live-relay/route'
 
 const {query, session, moderation} = vi.hoisted(() => ({query:vi.fn(), session:vi.fn(), moderation:vi.fn()}))
@@ -36,17 +36,12 @@ describe('Chatroulette Joug', () => {
     expect(isPublicPath('/api/live-relay/other')).toBe(false)
   })
   it('défile dans les deux sens et ignore les gestes verticaux ou trop courts', () => {
-    const rooms = ['a','b','c'].map(id => ({id,host:id,name:id}))
-    expect(adjacentRoom(rooms,'c',1)?.id).toBe('a')
-    expect(adjacentRoom(rooms,'a',-1)?.id).toBe('c')
-    expect(adjacentRoom([], 'a', 1)).toBeUndefined()
-    expect(adjacentRoom(rooms,'parti',1)).toEqual(rooms[0])
     expect([swipeStep(-60,3),swipeStep(85,1),swipeStep(-33,4),swipeStep(-98,120)]).toEqual([1,-1,0,0])
   })
   it('refuse une autre origine, une autre identité ou un accord absent', async () => {
     expect((await command(post({action:'list'},'https://other.invalid'))).status).toBe(403)
-    expect((await command(post({action:'start',challenge}))).status).toBe(400)
-    expect((await command(post({action:'join',challenge,room,rules:true,host:id}))).status).toBe(400)
+    expect((await command(post({action:'start',camera:true}))).status).toBe(400)
+    expect((await command(post({action:'start',camera:false,rules:true,host:id}))).status).toBe(400)
     session.mockResolvedValueOnce(null)
     expect((await command(post({action:'list'}))).status).toBe(401)
     session.mockResolvedValueOnce({user:{id,email_verified:false}})
@@ -55,10 +50,10 @@ describe('Chatroulette Joug', () => {
   })
   it('contrôle le profil et les blocages à chaque renouvellement de la vidéo', async () => {
     query.mockResolvedValue([])
-    await expect(startLive(id,challenge)).rejects.toMatchObject({status:403})
+    await expect(bindSocket(id,id,room,true,challenge)).rejects.toMatchObject({status:410})
     await expect(liveLobby(id)).rejects.toMatchObject({status:403})
-    await expect(joinLive(id,room,challenge)).rejects.toMatchObject({status:410})
-    await expect(liveState(id,room,null)).rejects.toMatchObject({status:410})
+    await expect(bindSocket(id,id,room,false,challenge)).rejects.toMatchObject({status:410})
+    await typing(id,id,room)
     expect(await socketGrant(challenge)).toBeUndefined()
     for (const [q] of query.mock.calls) {
       expect(q).toContain('adult_confirmed')
@@ -81,19 +76,23 @@ describe('Chatroulette Joug', () => {
     expect(await (await verify(challenge)).json()).toEqual({room,host:false})
     expect(query.mock.calls[0][1][0]).not.toBe(challenge)
   })
-  it('ne ferme que sa participation, y compris si un ancien onglet se ferme en retard', async () => {
-    await leaveLive(id,room,id)
-    expect(query).toHaveBeenCalledWith(expect.stringContaining('user_id=$1 AND room_id=$2 AND id=$3'),[id,room,id])
-    await leaveLive(id,room,null)
-    expect(query).toHaveBeenCalledWith(expect.stringContaining('host_id=$1 AND id=$2'),[id,room])
+  it('lie les commandes au siège, au duo et au double accord', async () => {
+    for (const action of ['accept','next','typing','bind','send']) {
+      expect((await command(post({action,seat:id}))).status).toBe(400)
+    }
+    query.mockResolvedValue([])
+    expect((await command(post({action:'bind',seat:id,pair:room,publish:true,challenge}))).status).toBe(410)
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('seat=$2 AND pair_id=$3 AND accepted AND peer_accepted'),[id,id,room,challenge])
+    expect(query.mock.calls[0][0]).toContain('AND a.camera')
+    expect(query.mock.calls[0][0]).toContain('user_blocks')
   })
   it('filtre les coordonnées, les sollicitations et les messages hors salon', async () => {
-    await expect(liveChat(id,room,null,'Mon mail test@example.org')).rejects.toMatchObject({status:422})
+    await expect(liveChat(id,id,room,'Mon mail test@example.org')).rejects.toMatchObject({status:422})
     moderation.mockResolvedValueOnce({outcome:'hold'})
-    await expect(liveChat(id,room,null,'Contre un cadeau')).rejects.toMatchObject({status:422})
+    await expect(liveChat(id,id,room,'Contre un cadeau')).rejects.toMatchObject({status:422})
     expect(query).not.toHaveBeenCalled()
     query.mockResolvedValueOnce([])
-    await expect(liveChat(id,room,null,'Bonsoir')).rejects.toMatchObject({status:429})
+    await expect(liveChat(id,id,room,'Bonsoir')).rejects.toMatchObject({status:429})
     expect(query.mock.calls[0][0]).toContain('WHERE can_write')
   })
 })

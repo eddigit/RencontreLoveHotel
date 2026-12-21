@@ -1,13 +1,10 @@
-export type LiveRoom = { id: string, host: string, name: string }
 export type LiveMember = { id: string, name: string }
 export type LiveMessage = { id: string, author: string, name: string, body: string }
-export type LiveLobby = { rooms: LiveRoom[], canBroadcast: boolean }
-export type LiveState = { messages: LiveMessage[], viewers: LiveMember[], count: number }
-
-// Keep the room identity stable when someone else leaves or starts streaming.
-export function adjacentRoom(rooms: LiveRoom[], current: string | undefined, step: 1 | -1) {
-  const index = rooms.findIndex(room => room.id === current)
-  return index < 0 ? rooms[0] : rooms[(index + step + rooms.length) % rooms.length]
+export type Partner = LiveMember & {camera: boolean, accepted: boolean, typing: boolean}
+export type Lobby = {canBroadcast: boolean, available: number, relay: string}
+export type Encounter = {
+  seat: string, camera: boolean, pair: string | null, partner: Partner | null,
+  accepted: boolean, messages: LiveMessage[]
 }
 
 export function swipeStep(dx: number, dy: number) {

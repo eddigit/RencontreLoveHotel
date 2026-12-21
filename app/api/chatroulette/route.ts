@@ -1,22 +1,22 @@
 import { z } from 'zod'
 import { getServerSession } from 'next-auth/next'
 import { authOptions } from '@/lib/auth'
-import { joinLive, leaveLive, liveChat, liveLobby, liveState, LiveError, startLive } from '@/lib/chatroulette-service'
+import { advance, bindSocket, liveChat, liveLobby, LiveError, typing } from '@/lib/chatroulette-service'
 import { rateLimit } from '@/lib/rate-limit'
 
-const room = z.string().uuid()
-const viewer = room.nullable()
-const challenge = z.string().regex(/^[0-9a-f]{64}$/)
-const rules = z.literal(true)
+const uuid = z.string().uuid()
+const pair = {seat:uuid,pair:uuid}
 const command = z.discriminatedUnion('action', [
-  z.object({action: z.literal('list')}).strict(),
-  z.object({action: z.literal('start'), challenge, rules}).strict(),
-  z.object({action: z.literal('join'), room, challenge, rules}).strict(),
-  z.object({action: z.literal('pulse'), room, viewer}).strict(),
-  z.object({action: z.literal('leave'), room, viewer}).strict(),
-  z.object({action: z.literal('send'), room, viewer, body: z.string().trim().min(1).max(400)}).strict()
+  z.object({action:z.literal('list')}).strict(),
+  z.object({action:z.literal('start'),camera:z.boolean(),rules:z.literal(true)}).strict(),
+  z.object({action:z.literal('pulse'),seat:uuid}).strict(),
+  z.object({action:z.literal('leave'),seat:uuid}).strict(),
+  z.object({action:z.literal('accept'),...pair}).strict(),
+  z.object({action:z.literal('next'),...pair}).strict(),
+  z.object({action:z.literal('bind'),...pair,publish:z.boolean(),challenge:z.string().regex(/^[0-9a-f]{64}$/)}).strict(),
+  z.object({action:z.literal('send'),...pair,body:z.string().trim().min(1).max(400)}).strict(),
+  z.object({action:z.literal('typing'),...pair}).strict()
 ])
-
 function json(data: unknown, status = 200) {
   return Response.json(data, {status, headers: {'Cache-Control': 'private, no-store'}})
 }
@@ -48,15 +48,16 @@ export async function POST(req: Request) {
         }
         return json({...lobby, relay})
       }
-      case 'start': return json(await startLive(user, input.challenge))
-      case 'join': return json({viewer: await joinLive(user, input.room, input.challenge)})
-      case 'pulse': return json(await liveState(user, input.room, input.viewer))
-      case 'send': await liveChat(user, input.room, input.viewer, input.body); break
-      case 'leave': await leaveLive(user, input.room, input.viewer); break
+      case 'start': return json(await advance(user,'start',null,null,input.camera))
+      case 'pulse': case 'accept': case 'next': case 'leave':
+        return json(await advance(user,input.action,input.seat,'pair' in input ? input.pair : null))
+      case 'bind': await bindSocket(user,input.seat,input.pair,input.publish,input.challenge); break
+      case 'send': await liveChat(user,input.seat,input.pair,input.body); break
+      case 'typing': await typing(user,input.seat,input.pair); break
     }
-    return json({ok: true})
+    return json({ok:true})
   } catch (e) {
-    if (e instanceof LiveError) return json({error: e.message}, e.status)
-    return json({error: 'Direct momentanément indisponible. Réessayez.'}, 503)
+    if (e instanceof LiveError) return json({error:e.message},e.status)
+    return json({error:'Chatroulette momentanément indisponible. Réessayez.'},503)
   }
 }
