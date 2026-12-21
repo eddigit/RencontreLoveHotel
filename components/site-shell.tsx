@@ -20,6 +20,7 @@ import {
   Menu,
   MessageCircle,
   Search,
+  Radio,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -50,6 +51,7 @@ const memberNavItems: NavigationItem[] = [
   { href: '/members', label: 'Rechercher', icon: UsersRound },
   { href: '/messages', label: 'Messages', icon: MessageCircle },
   { href: '/chatroulette', label: 'Chatroulette', icon: Video },
+  { href: '/lives', label: 'Lives', icon: Radio },
   { href: '/matches', label: 'Matchs', icon: Heart },
   { href: '/events', label: 'Événements', icon: CalendarDays },
   { href: '/lieux', label: 'Lieux', icon: MapPin },
@@ -149,7 +151,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const navigationItems = user ? memberNavItems : visitorNavItems
   const isMemberShell = Boolean(user)
   // Phone tab bar for members, except inside a conversation (the composer sits there) and in administration.
-  const showMobileTabs = isMemberShell && pathname !== '/chatroulette' && !/^\/messages\/[^/]+\/?$/.test(pathname) && !pathname.startsWith('/admin') && !pathname.startsWith('/moderation')
+  const showMobileTabs = isMemberShell && pathname !== '/chatroulette' && !pathname.startsWith('/lives') && !/^\/messages\/[^/]+\/?$/.test(pathname) && !pathname.startsWith('/admin') && !pathname.startsWith('/moderation')
   const isCircleShell = Boolean(user && (pathname === '/discover' || pathname === '/events' || pathname === '/members' || pathname === '/conciergerie' || pathname === '/messages' || pathname.startsWith('/messages/')))
 
   useEffect(() => {

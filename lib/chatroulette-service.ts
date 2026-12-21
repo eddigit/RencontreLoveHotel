@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg'
+import { eventSocketGrant } from '@/lib/event-live-access'
 import { sql, withTransaction } from '@/lib/db'
 import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
 import { evaluateMemberContent } from '@/lib/contact-safety-policy'
@@ -192,14 +193,15 @@ export async function bindSocket(user: string, seat: string, pair: string, publi
 }
 
 export async function socketGrant(socketHash: string) {
-  const [grant] = await sql.query<{room:string,host:boolean}[]>(`${peers}
+  const grants = await sql.query<{room:string,host:boolean}[]>(`${peers}
     SELECT r.id AS room, true AS host FROM roulette_rooms r JOIN duo d ON d.user_id=r.host_id
       WHERE r.socket_hash=$1 AND d.accepted AND d.peer_accepted AND d.camera
     UNION ALL
     SELECT r.id AS room, false AS host FROM roulette_viewers v JOIN duo d ON d.user_id=v.user_id
       JOIN roulette_rooms r ON r.id=v.room_id AND r.host_id=d.peer_id
-      WHERE v.socket_hash=$1 AND d.accepted AND d.peer_accepted AND d.peer_camera`, [socketHash])
-  return grant
+      WHERE v.socket_hash=$1 AND d.accepted AND d.peer_accepted AND d.peer_camera
+    UNION ALL ${eventSocketGrant}`, [socketHash])
+  return grants.length === 1 ? grants[0] : undefined
 }
 
 export async function liveChat(user: string, seat: string, pair: string, body: string) {

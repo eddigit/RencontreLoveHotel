@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
 import { toast } from '@/hooks/use-toast'
-import { Calendar, MapPin, Users, Clock, ArrowLeft, Heart, Share2, Check } from 'lucide-react'
+import { Calendar, MapPin, Users, Clock, ArrowLeft, Heart, Share2, Check, Radio } from 'lucide-react'
 import Link from 'next/link'
 import MainLayout from '@/components/layout/main-layout'
 import { ParticipantProfilePopup } from '@/components/participant-profile-popup'
@@ -35,6 +35,8 @@ interface Event {
   experience_type?: string
   venue?: string
   creator_name: string
+  creator_id?: string
+  publication_status?: string
   participants: Array<{
     id: string
     name: string
@@ -168,6 +170,8 @@ export default function EventDetailPage({ event }: EventDetailPageProps) {
   const formattedEventDateTime = formatEventDateTime(event)
   const itineraryUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`
   const calendarHref = buildCalendarHref(event)
+  const isPublishedEvent = event.publication_status === 'published'
+  const livesHref = `/lives?event=${encodeURIComponent(event.id)}`
 
   return (
     <MainLayout user={user}>
@@ -255,6 +259,14 @@ export default function EventDetailPage({ event }: EventDetailPageProps) {
                     Ajouter à mon calendrier
                   </a>
                 </Button>
+                {user?.id && isPublishedEvent && (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={livesHref}>
+                      <Radio className="mr-2 h-4 w-4" aria-hidden />
+                      {event.creator_id === user.id ? 'Lancer un live' : 'Voir les lives de l’événement'}
+                    </Link>
+                  </Button>
+                )}
               </div>
             </div>
 

@@ -73,6 +73,11 @@ export default function TermsPage () {
             <p>La Chatroulette est réservée aux membres ayant déclaré leur majorité et confirmé leur adresse e-mail. Chaque rencontre se fait à deux, après accord mutuel. Pour activer la caméra et le micro, les membres doivent avoir un profil visible et une vérification photo valide. Les administrateurs et les modérateurs actifs peuvent tester ces fonctions grâce à leur statut. La vérification photo ne constitue pas un contrôle d’identité ou d’âge.</p>
             <p>Aucun mineur ne peut apparaître à l’écran. Toute prestation payante, sollicitation contre un avantage, capture, diffusion à des tiers ou apparition d’une personne sans son consentement est interdite. Respectez tout refus. Chacun peut passer à un autre partenaire, arrêter l’échange, bloquer un membre ou le signaler à la modération.</p>
           </Section>
+          <Section id='lives' title='5.2. Lives d’événement'>
+            <p>Les lives sont proposés uniquement pour des événements publiés. Seuls les membres majeurs, ayant confirmé leur adresse e-mail, peuvent y participer. Pour lancer un live, l’organisateur doit disposer d’un profil visible et d’une vérification photo valide.</p>
+            <p>Le son est désactivé au départ et chaque participant choisit expressément de l’activer. Les médias du live ne sont pas enregistrés par Joug. Les commentaires sont visibles par les participants pendant le live. L’organisateur peut retirer un commentaire, exclure un participant ou terminer le live.</p>
+            <p>Respectez le consentement des personnes présentes : aucune apparition, captation, diffusion à des tiers ou utilisation d’un média sans accord. Aucun mineur à l’écran, aucune sollicitation rémunérée ni contrepartie. Vous pouvez signaler les comportements contraires aux règles à la modération.</p>
+          </Section>
           <Section title='6. Modération et sanctions'>
             <p>
               Joug peut, sans préavis selon la gravité : masquer un contenu, adresser un avertissement,

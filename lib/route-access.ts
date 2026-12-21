@@ -52,6 +52,7 @@ const protectedPagePrefixes = [
   '/account',
   '/boite-a-idees',
   '/chatroulette',
+  '/lives',
   '/conciergerie',
   '/discover',
   '/en-direct',
@@ -70,6 +71,7 @@ const protectedPagePrefixes = [
 const authenticatedApiPrefixes = [
   '/api/accept-match',
   '/api/chatroulette',
+  '/api/lives',
   '/api/events',
   '/api/messages',
   '/api/photos',

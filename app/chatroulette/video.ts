@@ -56,7 +56,20 @@ export function linkPartner(input: {
   screen: HTMLCanvasElement | null, audio: AudioContext | null,
   onFrame: () => void, onError: () => void
 }) {
-  const {seat, pair, screen, camera, audio} = input
+  const {seat,pair}=input
+  return connectMedia({...input, listen:true,
+    bind:(challenge,publish)=>liveRequest<void>('bind',{seat,pair,publish,challenge})})
+}
+
+// Each product authorizes its own sockets. The media codec and transport
+// are shared, never the chat, member roles or room identifiers.
+export function connectMedia(input: {
+  relay: string, camera: HTMLVideoElement | null, screen: HTMLCanvasElement | null,
+  audio: AudioContext | null, listen:boolean, bind:(challenge:string,publish:boolean)=>Promise<void>,
+  onFrame:()=>void, onError:()=>void, onReady?:()=>void, onMicEnded?:()=>void
+}) {
+  const {screen, camera, audio} = input
+  let listening=input.listen
   let closed = false, drawing = false, first = true, playAt = 0
   let stopPublishing: (() => void) | undefined
   let mic: MediaStream | null = null
@@ -64,6 +77,14 @@ export function linkPartner(input: {
   let outgoing: WebSocket | undefined
   const connections: WebSocket[] = []
   const sources = new Set<AudioBufferSourceNode>()
+  function listen(enabled:boolean) {
+    listening=enabled
+    if (!enabled) {
+      for (const source of sources) source.stop()
+      sources.clear()
+      playAt=0
+    }
+  }
   function mute() {
     processor?.disconnect()
     if (processor) processor.port.onmessage = null
@@ -93,8 +114,11 @@ export function linkPartner(input: {
     await audio.audioWorklet.addModule('/joug-voice.js')
     if (closed) return
     const media = await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true}})
-    if (closed || document.hidden) {stopCamera(media);return}
+    if (closed || document.hidden) {stopCamera(media);throw Error()}
     mic = media
+    media.getAudioTracks()[0]?.addEventListener('ended',()=>{
+      if (mic===media) {mute();input.onMicEnded?.()}
+    },{once:true})
     try {
       const sender = new AudioWorkletNode(audio, 'joug-voice', {numberOfOutputs:0})
       processor = sender
@@ -109,7 +133,7 @@ export function linkPartner(input: {
     } catch { mute(); throw Error() }
   }
   function play(packet: ArrayBuffer) {
-    if (!audio || audio.state !== 'running' || playAt > audio.currentTime + 0.3) return
+    if (!listening || !audio || audio.state !== 'running' || playAt > audio.currentTime + 0.3) return
     const voice = audio.createBuffer(1,1024,16000)
     const samples = new Int16Array(packet,4)
     const data = voice.getChannelData(0)
@@ -133,8 +157,10 @@ export function linkPartner(input: {
         if (typeof data === 'string') {
           const message = JSON.parse(data)
           if (message.challenge) {
-            await liveRequest('bind',{seat,pair,publish:publishing,challenge:message.challenge})
+            await input.bind(message.challenge,publishing)
             if (!closed) ws.send('ready')
+          } else if (message.ready === true) {
+            input.onReady?.()
           } else if (publishing && camera && typeof message.viewers === 'number') {
             if (message.viewers > 0) stopPublishing ??= publish(camera,ws)
             else { stopPublishing?.(); stopPublishing = undefined }
@@ -166,5 +192,5 @@ export function linkPartner(input: {
   window.addEventListener('pagehide',stop)
   if (camera) outgoing = connect(true)
   if (screen) connect(false)
-  return {stop,mute,unmute}
+  return {stop,mute,unmute,listen}
 }
