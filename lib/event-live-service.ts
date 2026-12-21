@@ -45,7 +45,7 @@ export async function startLive(user:string,event:string) {
         AND e.publication_status='published' ON CONFLICT DO NOTHING RETURNING id,host_id)
       INSERT INTO event_live_members(room_id,user_id) SELECT id,host_id FROM created
       RETURNING room_id AS room,seat`,[user,event])
-    if(!result.rows[0])throw new LiveError(403,'Vous devez organiser un événement publié. Un seul live peut être ouvert à la fois.')
+    if(!result.rows[0])throw new LiveError(403,'Vérifiez votre photo et votre événement publié. Un seul live peut être ouvert à la fois.')
     return result.rows[0]
   })
 }

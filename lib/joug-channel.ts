@@ -34,7 +34,7 @@ export async function scheduleTopic(user:string, topic:{title:string,description
       AND NOT EXISTS (SELECT 1 FROM events e WHERE e.creator_id=m.id AND e.category='live_topic'
         AND e.event_date=$4::timestamp::date AND e.event_time=$4::timestamp::time)
     RETURNING id`,[user,topic.title,topic.description,topic.date,audienceLimit])
-  if(!event) throw new LiveError(403,'Programmation impossible. Vérifiez vos droits et choisissez un créneau à venir encore libre.')
+  if(!event) throw new LiveError(403,'Vérifiez votre photo et choisissez un créneau à venir encore libre.')
   return event
 }
 export type Channel = {

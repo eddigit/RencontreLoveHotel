@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from '@/app/api/lives/route'
 import { socketGrant } from '@/lib/chatroulette-service'
 import { isProtectedPagePath, isAuthenticatedApiPath, isPublicPath } from '@/lib/route-access'
+import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
 import { eventSocketGrant } from '@/lib/event-live-access'
 import { bindLive, excludeViewer, joinLive, leaveLive, liveState, removeComment, sendComment, startLive, updateSound } from '@/lib/event-live-service'
 
@@ -50,8 +51,7 @@ describe('Lives du cercle',()=>{
     expect(args).toEqual([user,event])
     expect(create).toContain('u.id=e.creator_id AND u.can_broadcast')
     expect(create).toContain("e.publication_status='published'")
-    expect(create).toContain("u.role IN ('user','community_moderator','admin') AS can_broadcast")
-    expect(create).not.toMatch(/photo_verification|display_profile/)
+    expect(create).toContain(`u.role IN ('user','community_moderator','admin') AND ${verifiedPhotoPredicateSql()} AS can_broadcast`)
     await expect(joinLive(user,at.room)).rejects.toMatchObject({status:403})
     expect(db.mock.calls[2][0]).toContain('FOR UPDATE')
     expect(db.mock.calls[3][0]).toContain('WHERE NOT existing.excluded')
@@ -78,7 +78,7 @@ describe('Lives du cercle',()=>{
     query.mockResolvedValueOnce([{room:at.room,host:true},{room:event,host:false}])
     expect(await socketGrant('a'.repeat(64))).toBeUndefined()
     expect(query.mock.calls[0][0]).toContain(eventSocketGrant)
-    expect(eventSocketGrant).not.toMatch(/photo_verification|display_profile/)
+    expect(eventSocketGrant).toContain(`u.role IN ('user','community_moderator','admin') AND ${verifiedPhotoPredicateSql()} AS can_broadcast`)
     for(const term of ["u.role IN ('user','community_moderator','admin')",'user_blocks','NOT p.excluded','u.can_broadcast','up.age BETWEEN 18 AND 110','adult_confirmed',
       'u.email_verified IS TRUE',"interval '20 seconds'",'WHERE socket_hash=$1']){
       expect(eventSocketGrant).toContain(term)

@@ -262,7 +262,7 @@ export function Studio({initial,directory,back}:Props){
               {directory.events.map(x=><option key={x.id} value={x.id}>{x.title} · {x.date.split('-').reverse().join('/')}</option>)}
             </select>
           </label>
-          <div className="jl-row"><UsersRound/><div><strong>Membres du cercle</strong><span className="jl-sub">Ils verront votre pseudo, même si votre profil est masqué, et pourront commenter.</span></div></div>
+          <div className="jl-row"><UsersRound/><div><strong>Membres du cercle</strong><span className="jl-sub">Ils verront votre pseudo et pourront commenter le direct.</span></div></div>
           {directory.voice?<button className="jl-switch" role="switch" aria-label="Diffuser le son" aria-checked={micro} disabled={connecting} onClick={()=>setMicro(!micro)}>
             <span className="jl-row">{micro?<Mic/>:<MicOff/>}<span><strong>Diffuser le son</strong><span className="jl-sub">{micro?'Le micro sera demandé au démarrage.':'Le micro restera coupé.'}</span></span></span><i className="jl-knob"/>
           </button>:<p>Le relais vidéo est disponible sans son pour le moment.</p>}

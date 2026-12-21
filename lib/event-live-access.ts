@@ -1,12 +1,14 @@
-// Event hosts qualify by account role, independently of photo badges and
-// Chatroulette. Re-evaluate the published event and owner on each renewal.
+import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
+
+// Every organizer needs a valid photo, including moderators and admins.
+// The directory, scheduling, start and relay renewals share this condition.
 export function unblocked(a:string, b:string) {
   return `NOT EXISTS (SELECT 1 FROM user_blocks bl WHERE
     (bl.blocker_id=${a} AND bl.blocked_id=${b}) OR (bl.blocked_id=${a} AND bl.blocker_id=${b}))`
 }
 
 export const liveAccess = `WITH members AS NOT MATERIALIZED (
-  SELECT u.id, u.name, u.role IN ('user','community_moderator','admin') AS can_broadcast,
+  SELECT u.id, u.name, u.role IN ('user','community_moderator','admin') AND ${verifiedPhotoPredicateSql()} AS can_broadcast,
     (u.messaging_restricted_until IS NULL OR u.messaging_restricted_until<=now()) AS can_write
   FROM users u LEFT JOIN user_profiles up ON up.user_id=u.id
   WHERE u.email_verified IS TRUE AND u.is_banned IS NOT TRUE AND COALESCE(u.status,'active')='active'

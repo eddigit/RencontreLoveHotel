@@ -37,7 +37,8 @@ function Schedule({canBroadcast,close}:{canBroadcast:boolean,close:()=>void}) {
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   return <Modal title="Programmer un live thématique" close={close}>
-    {!canBroadcast?<div className="jl-notice"><p>Ce compte ne peut pas programmer de live.</p></div>:
+    {!canBroadcast?<div className="jl-notice"><p>Pour organiser un live, votre profil doit être visible et votre photo vérifiée.</p>
+      <Link href="/profile#photo-verification">Faire vérifier ma photo</Link></div>:
       <form className="jc-schedule" onSubmit={async e=>{
         e.preventDefault()
         if(busy)return

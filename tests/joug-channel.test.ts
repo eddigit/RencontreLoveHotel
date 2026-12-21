@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
 import { asReport, youtubeVideoId, parseReport, reportKeyPrefix } from '@/lib/partner-report'
 import { readPartnerReport, savePartnerReport } from '@/actions/partner-report'
 import { getShowcasePartner } from '@/lib/partner-showcase'
@@ -52,12 +53,12 @@ describe('La chaîne Joug',()=>{
     expect(query.mock.calls[2][0]).toContain("e.publication_status='published'")
     await expect(channelCatalogue(id)).rejects.toMatchObject({status:403})
   })
-  it('programme un événement sans ouvrir de caméra ni exiger de photo',async()=>{
+  it('exige une photo vérifiée pour programmer un live sans ouvrir la caméra',async()=>{
     const topic={title:'Une première soirée',description:'Échangeons sur vos idées',date:'2030-01-01T21:30'}
     await expect(scheduleTopic(id,topic)).rejects.toMatchObject({status:403})
     const [sql,args]=query.mock.calls[0]
     expect(sql).toContain('m.can_broadcast AND m.can_write')
-    expect(sql).not.toMatch(/photo_verification|display_profile/)
+    expect(sql).toContain(`u.role IN ('user','community_moderator','admin') AND ${verifiedPhotoPredicateSql()} AS can_broadcast`)
     expect(sql).toContain('INSERT INTO events')
     expect(sql).not.toContain('INSERT INTO event_lives')
     expect(sql).toContain('Europe/Paris')
