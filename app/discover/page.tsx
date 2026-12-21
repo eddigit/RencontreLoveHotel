@@ -205,6 +205,77 @@ function formatCount (value: number) {
   return new Intl.NumberFormat('fr-FR').format(value)
 }
 
+function OnlinePresenceCard ({
+  members,
+  totalMembers,
+  loading,
+  error,
+  compact = false
+}: {
+  members: DiscoverProfile[]
+  totalMembers: number
+  loading: boolean
+  error: string | null
+  compact?: boolean
+}) {
+  const titleId = compact ? 'mobile-online-members-title' : 'online-members-title'
+
+  return (
+    <section
+      aria-labelledby={titleId}
+      data-presence-card={compact ? 'mobile' : 'desktop'}
+      className={compact
+        ? 'order-first mx-3 mt-3 min-w-0 rounded-xl border border-white/[0.07] bg-[#0d0e11] p-3 text-[#f1eee8] xl:hidden'
+        : 'hidden rounded-xl border border-white/[0.07] bg-[#0d0e11] p-4 xl:block'}
+    >
+      <div className='flex items-center justify-between gap-2'>
+        <h2 id={titleId} className='font-black'>
+          Présence en direct
+        </h2>
+        {compact ? (
+          <Link href='/members?onlineOnly=true' className='text-sm font-bold text-[#d6bc87]'>Voir tout</Link>
+        ) : (
+          <Link href='/members' className='text-sm font-bold text-[#f1eee8] hover:text-[#d6bc87]'>Voir</Link>
+        )}
+      </div>
+      {!compact && (
+        <dl className='my-3 flex items-baseline justify-between gap-2 rounded-lg bg-[#191b20] px-3 py-2'>
+          <dt className='text-sm text-[#c4beb3]'>Membres du cercle</dt>
+          <dd className='text-xl font-semibold text-[#d6bc87]'>{loading || error ? '…' : formatCount(totalMembers)}</dd>
+        </dl>
+      )}
+      {members.length > 0 ? (
+        <ul aria-label='Membres actuellement en ligne' className={compact ? 'mt-2 grid max-w-sm grid-cols-5 gap-1' : 'mt-3 space-y-2'}>
+          {members.slice(0, 5).map((member) => (
+            <li key={member.id} className='min-w-0'>
+              <Link
+                href={compact && member.is_current_user ? '/profile' : `/profile/${member.id}`}
+                className={compact
+                  ? 'flex min-w-0 flex-col items-center gap-1 rounded-lg py-1 hover:bg-[#191b20]'
+                  : 'flex items-center gap-2 rounded-xl bg-[#121318] p-2 hover:bg-[#0d0e11]'}
+              >
+                <div className={compact ? 'relative size-11 shrink-0' : 'relative size-9 shrink-0'}>
+                  <div className='relative h-full w-full overflow-hidden rounded-full'>
+                    {mediaImage(profileImage(member), '')}
+                  </div>
+                  <PresenceDot className='bottom-0 right-0' />
+                </div>
+                <span title={displayMemberName(member.name)} className={compact ? 'w-full truncate text-center text-xs font-bold' : 'truncate text-sm font-bold'}>
+                  {compact && member.is_current_user ? 'Vous' : displayMemberName(member.name)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className='mt-3 text-sm text-[#aaa69e]'>
+          {loading ? 'Chargement de la présence…' : error ? 'Présence temporairement indisponible.' : 'Aucun membre en ligne pour le moment.'}
+        </p>
+      )}
+    </section>
+  )
+}
+
 export default function DiscoverPage () {
   const { user, isLoading } = useAuth()
   const { counts } = useNotifications()
@@ -506,10 +577,11 @@ export default function DiscoverPage () {
 
   return (
     <MainLayout user={user}>
+      <OnlinePresenceCard members={onlineMembers} totalMembers={memberStats.totalMembers} loading={loading} error={error} compact />
       <div data-discover-feed className='mx-auto min-h-screen w-full max-w-[1540px] bg-[#121318] px-3 pb-8 pt-3 text-[#f1eee8] sm:px-5 lg:px-7'>
           <h1 className='sr-only'>Mon cercle</h1>
           <div className='mb-3 flex gap-4 text-sm text-[#d6bc87] xl:hidden'>
-            <Link href='#agenda-du-cercle'>Présence et agenda ↓</Link>
+            <Link href='#agenda-du-cercle'>Agenda ↓</Link>
             <Link href='/boite-a-idees'>Boîte à idées</Link>
           </div>
           <div className='grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(17rem,30%)]'>
@@ -650,44 +722,7 @@ export default function DiscoverPage () {
             </div>
 
             <aside id='agenda-du-cercle' aria-label='Agenda et présence' className='min-w-0 scroll-mt-20 space-y-5'>
-              <section
-                aria-labelledby='online-members-title'
-                className='rounded-xl border border-white/[0.07] bg-[#0d0e11] p-4'
-              >
-                <div className='flex items-center justify-between gap-2'>
-                  <h2 id='online-members-title' className='font-black'>
-                    Présence en direct
-                  </h2>
-                  <Link href='/members' className='text-sm font-bold text-[#f1eee8] hover:text-[#d6bc87]'>
-                    Voir
-                  </Link>
-                </div>
-                <dl className='my-3 flex items-baseline justify-between gap-2 rounded-lg bg-[#191b20] px-3 py-2'>
-                  <dt className='text-sm text-[#c4beb3]'>Membres du cercle</dt>
-                  <dd className='text-xl font-semibold text-[#d6bc87]'>{loading || error ? '…' : formatCount(memberStats.totalMembers)}</dd>
-                </dl>
-                {onlineMembers.length > 0 ? (
-                  <div className='mt-3 space-y-2'>
-                    {onlineMembers.slice(0, 5).map((member) => (
-                      <Link
-                        key={member.id}
-                        href={`/profile/${member.id}`}
-                        className='flex items-center gap-2 rounded-xl bg-[#121318] p-2 hover:bg-[#0d0e11]'
-                      >
-                        <div className='relative h-9 w-9 shrink-0'>
-                          <div className='relative h-full w-full overflow-hidden rounded-full'>
-                            {mediaImage(profileImage(member), member.name)}
-                          </div>
-                          <PresenceDot className='bottom-0 right-0' />
-                        </div>
-                        <span className='truncate text-sm font-bold'>{displayMemberName(member.name)}</span>
-                      </Link>
-                    ))}
-                  </div>
-                ) : (
-                  <p className='mt-3 text-sm text-[#aaa69e]'>{loading ? 'Chargement de la présence…' : error ? 'Présence temporairement indisponible.' : 'Aucun membre en ligne pour le moment.'}</p>
-                )}
-              </section>
+              <OnlinePresenceCard members={onlineMembers} totalMembers={memberStats.totalMembers} loading={loading} error={error} />
               <section aria-labelledby='next-event-title' className='rounded-xl border border-white/[0.07] bg-[#0d0e11] p-4'>
                 <div className='flex items-center justify-between gap-2'>
                   <h2 id='next-event-title' className='flex items-center gap-2 font-black'>

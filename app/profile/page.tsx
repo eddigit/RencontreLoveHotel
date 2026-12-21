@@ -15,10 +15,11 @@ import { PrivateAlbumManager } from '@/components/private-album-manager'
 import { LhrV2Shell } from '@/components/lhr-v2-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Camera, CalendarHeart, HeartHandshake, Sparkles, UserRound, Wine } from 'lucide-react'
+import { Mail, Camera, CalendarHeart, HeartHandshake, Sparkles, UserRound, Wine } from 'lucide-react'
 import { calculateProfileCompletion } from '@/lib/profile-completion'
 import { enforceMemberContent } from '@/lib/content-safety-service'
 import { getOwnEmailPreferences, updateOwnEmailPreferences } from '@/actions/email-preference-actions'
+import { AccountEmailEditor } from '@/components/account-email-editor'
 import { EmailPreferencesEditor } from '@/components/email-preferences-editor'
 import { bdsmRoleOptions, searchableIntentOptions, seekingProfileTypeOptions } from '@/lib/member-profile-types'
 import { PhotoVerificationRequest } from '@/components/photo-verification-request'
@@ -237,7 +238,7 @@ export default async function ProfilePage ({
 
   // Fetch the latest user data directly from the database
   const dbUserResult = await sql`
-    SELECT id, name, email, avatar, role
+    SELECT id, name, email, avatar, role, (password_hash IS NOT NULL) AS has_password
     FROM users
     WHERE id = ${sessionUser.id}
   `
@@ -362,6 +363,13 @@ export default async function ProfilePage ({
     additionalOptionsResult.length > 0 ? additionalOptionsResult[0] : {}
   )
 
+  const [pendingChange] = await sql`
+    SELECT email FROM email_send_logs
+    WHERE user_id = ${dbUser.id} AND purpose = 'verification' AND status = 'sent'
+      AND metadata->>'kind' = 'email_change' AND metadata->>'phase' = 'pending'
+      AND created_at > NOW() - INTERVAL '15 minutes'
+    ORDER BY created_at DESC LIMIT 1
+  `.catch(() => [])
   const emailPreferences = await getOwnEmailPreferences().catch(() => null)
   const photoVerificationRequest = await getOwnPhotoVerificationRequest().catch(() => null)
   const [ownPostMeetingWords, receivedPostMeetingWords] = await Promise.all([getOwnPostMeetingWords().catch(() => []), getReceivedPostMeetingWords().catch(() => [])])
@@ -401,14 +409,22 @@ export default async function ProfilePage ({
         user={dbUser}
         eyebrow='Espace membre'
         title='Profil matching'
-        subtitle='Renseignez les champs qui améliorent la compatibilité, les demandes de match et les invitations.'
+        subtitle='Gérez votre profil, vos préférences de rencontre et vos notifications.'
         action={
-          <Button asChild className='bg-graphite text-graphite-ink hover:bg-graphite-hover'>
-            <Link href='/discover'>
-              <Sparkles className='mr-2 h-4 w-4' />
-              Voir la communauté
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant='outline'>
+              <a href='/profile?tab=emails'>
+                <Mail aria-hidden='true' className='mr-2 h-4 w-4' />
+                Mon adresse e-mail
+              </a>
+            </Button>
+            <Button asChild className='bg-graphite text-graphite-ink hover:bg-graphite-hover'>
+              <Link href='/discover'>
+                <Sparkles className='mr-2 h-4 w-4' />
+                Voir la communauté
+              </Link>
+            </Button>
+          </>
         }
       >
         <div className='-m-3 min-w-0 bg-[#04070b] p-3 text-[#ecebe7] sm:-m-4 sm:p-4 lg:-m-5 lg:p-5'>
@@ -459,7 +475,7 @@ export default async function ProfilePage ({
             </div>
           </aside>
 
-          <section className='min-w-0'>
+          <section className={activeTab === 'emails' ? 'order-first min-w-0 min-[1600px]:order-none' : 'min-w-0'}>
             <Tabs
               key={activeTab}
               defaultValue={activeTab}
@@ -476,7 +492,7 @@ export default async function ProfilePage ({
                   Médias
                 </TabsTrigger>
                 <TabsTrigger value='emails' className='min-w-0 rounded-xl px-2 text-xs text-[#c9c7c2] data-[state=active]:bg-graphite data-[state=active]:text-graphite-ink sm:text-sm'>
-                  Notifications
+                  E-mail et notifications
                 </TabsTrigger>
               </TabsList>
           <TabsContent value='profile'>
@@ -527,9 +543,10 @@ export default async function ProfilePage ({
               )}
             </div>
           </TabsContent>
-          <TabsContent value='emails'>
+          <TabsContent value='emails' forceMount className='data-[state=inactive]:hidden'>
             <div className='min-w-0 rounded-2xl border border-[#3b3b38] bg-[#1a1c21] p-4 sm:p-6'>
               <h3 className='text-lg font-black'>Préférences e-mail</h3>
+              <AccountEmailEditor email={dbUser.email} hasPassword={dbUser.has_password} pendingEmail={pendingChange?.email ?? null} />
               {emailPreferences ? <EmailPreferencesEditor
                 preferences={emailPreferences}
                 onSave={updateOwnEmailPreferences}

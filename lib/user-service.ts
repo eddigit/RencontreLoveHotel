@@ -373,15 +373,16 @@ export async function getOrCreateOAuthUser({
 }
 
 // Mettre à jour le token de réinitialisation du mot de passe d'un utilisateur
-export async function updateUserResetToken(userId: string, resetToken: string | null, resetTokenExpires?: Date | null ): Promise<boolean> {
+export async function updateUserResetToken(userId: string, email: string, resetToken: string, resetTokenExpires: Date): Promise<boolean> {
   try {
     const query = `
       UPDATE users
       SET password_reset_token = $1, password_reset_token_expires_at = $2, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $3
+      WHERE id = $3 AND email = $4
+      RETURNING id
     `;
-    await executeQuery(query, [resetToken, resetTokenExpires, userId]);
-    return true;
+    const rows = await executeQuery(query, [resetToken, resetTokenExpires, userId, email]);
+    return rows.length === 1;
   } catch (error) {
     console.error("Erreur lors de la mise à jour du token de réinitialisation de mot de passe:", error);
     return false;
@@ -405,8 +406,6 @@ export async function getUserByResetToken(token: string): Promise<(User & { pass
     const user = users[0];
     // Check for token expiry
     if (user.password_reset_token_expires_at && new Date() > new Date(user.password_reset_token_expires_at)) {
-      // Optionally, clear the expired token here
-      // await updateUserResetToken(user.id, null, null);
       return null; // Token expired
     }
 
@@ -418,7 +417,7 @@ export async function getUserByResetToken(token: string): Promise<(User & { pass
 }
 
 // Mettre à jour le mot de passe d'un utilisateur et effacer le token de réinitialisation
-export async function updateUserPassword(userId: string, newPasswordHash: string): Promise<boolean> {
+export async function updateUserPassword(userId: string, newPasswordHash: string, resetToken: string): Promise<boolean> {
   try {
     const query = `
       UPDATE users
@@ -426,10 +425,12 @@ export async function updateUserPassword(userId: string, newPasswordHash: string
           password_reset_token = NULL,
           password_reset_token_expires_at = NULL,
           updated_at = CURRENT_TIMESTAMP
-      WHERE id = $2
+      WHERE id = $2 AND password_reset_token = $3
+        AND password_reset_token_expires_at > CURRENT_TIMESTAMP
+      RETURNING id
     `;
-    await executeQuery(query, [newPasswordHash, userId]);
-    return true;
+    const rows = await executeQuery(query, [newPasswordHash, userId, resetToken]);
+    return rows.length === 1;
   } catch (error) {
     console.error("Erreur lors de la mise à jour du mot de passe:", error);
     return false;

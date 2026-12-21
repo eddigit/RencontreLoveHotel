@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserByResetToken, updateUserPassword } from '@/lib/user-service'; // You'll need to create these
+import { getUserByResetToken, updateUserPassword } from '@/lib/user-service';
 import { hash } from 'bcryptjs';
 import { accountPasswordSchema } from '@/lib/validation';
 
@@ -27,21 +27,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'Token invalide ou expiré.' }, { status: 400 });
     }
 
-    // Optional: Check if token is expired if your getUserByResetToken doesn't handle it
-    // if (user.password_reset_token_expires_at && new Date() > new Date(user.password_reset_token_expires_at)) {
-    //   return NextResponse.json({ message: 'Token expiré.' }, { status: 400 });
-    // }
-
     // 2. Hash the new password
     const hashedPassword = await hash(passwordValidation.data, 10);
 
     // 3. Update the user's password and clear the reset token
-    const success = await updateUserPassword(user.id, hashedPassword);
+    const success = await updateUserPassword(user.id, hashedPassword, token);
 
     if (success) {
       return NextResponse.json({ message: 'Mot de passe réinitialisé avec succès.' }, { status: 200 });
     } else {
-      return NextResponse.json({ message: 'Impossible de réinitialiser le mot de passe.' }, { status: 500 });
+      return NextResponse.json({ message: 'Token invalide ou expiré.' }, { status: 400 });
     }
 
   } catch (error) {

@@ -10,7 +10,7 @@ vi.mock('@/actions/user-actions', () => ({
 }))
 
 import { executeQuery } from '@/lib/db'
-import { createUser, getOrCreateOAuthUser, verifyUserCredentials } from '@/lib/user-service'
+import { createUser, getOrCreateOAuthUser, updateUserPassword, updateUserResetToken, verifyUserCredentials } from '@/lib/user-service'
 
 const currentConsent = {
   adult: true,
@@ -26,6 +26,18 @@ const currentConsent = {
 describe('user-service auth', () => {
   beforeEach(() => {
     ;(executeQuery as any).mockReset()
+  })
+
+  it('checks the original address when reserving a reset and the live token at the final write', async () => {
+    const until = new Date(Date.now() + 60_000)
+    vi.mocked(executeQuery).mockResolvedValueOnce([]).mockResolvedValueOnce([])
+    expect(await updateUserResetToken('member', 'old@example.test', 'reset', until)).toBe(false)
+    expect(executeQuery).toHaveBeenNthCalledWith(1, expect.stringContaining('AND email = $4'),
+      ['reset', until, 'member', 'old@example.test'])
+    expect(await updateUserPassword('member', 'hash', 'reset')).toBe(false)
+    expect(executeQuery).toHaveBeenNthCalledWith(2, expect.stringContaining('AND password_reset_token = $3'),
+      ['hash', 'member', 'reset'])
+    expect(vi.mocked(executeQuery).mock.calls[1][0]).toContain('password_reset_token_expires_at > CURRENT_TIMESTAMP')
   })
 
   it('normalizes email case before verifying credentials', async () => {

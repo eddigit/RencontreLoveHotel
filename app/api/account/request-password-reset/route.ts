@@ -41,7 +41,9 @@ export async function POST(req: NextRequest) {
     const resetTokenExpires = new Date(Date.now() + 3600000); // Token expires in 1 hour
 
     // Update user with reset token and expiry
-    await updateUserResetToken(user.id, resetToken, resetTokenExpires);
+    if (!await updateUserResetToken(user.id, user.email, resetToken, resetTokenExpires)) {
+      return NextResponse.json({ message: "If your email is registered, you will receive a password reset link." })
+    }
 
     // Fetch email templates
     // You'll need to ensure these option names match what's in your admin setup and database

@@ -565,6 +565,14 @@
   }
 }
 
+/* La présence passe avant le rappel de profil et les portraits sur mobile. */
+@media (max-width: 1279.98px) {
+  .glamourHome {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
 @media (min-width: 1024px) {
   :global(html:not(.ivoire):not(.blanc)) .discoverShell {
     --joug-photo-veil: linear-gradient(90deg, #121318 5%, rgba(18, 19, 24, .77));

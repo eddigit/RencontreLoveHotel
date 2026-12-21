@@ -23,7 +23,9 @@ export async function POST(req: NextRequest) {
   const resetUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/reset-password?token=${token}`;
 
   // Save the token in the database
-  await updateUserResetToken(user.id, token);
+  if (!await updateUserResetToken(user.id, user.email, token, new Date(Date.now() + 3600000))) {
+    return NextResponse.json({ success: false, error: "Demande expirée." }, { status: 400 });
+  }
 
   // Fetch email template
   const subjectTemplate = (await readSiteOption("password_reset_email_subject")) || "Réinitialisez votre mot de passe sur Joug";

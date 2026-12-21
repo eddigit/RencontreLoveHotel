@@ -51,7 +51,7 @@ describe('authOptions', () => {
   })
 
   it('fails closed for email verification when JWT user lookup misses', async () => {
-    getUserByEmailMock.mockResolvedValue(null)
+    getUserByIdMock.mockResolvedValue(null)
 
     const token = await authOptions.callbacks!.jwt!({
       token: { sub: 'token-user', email_verified: false },
@@ -68,8 +68,8 @@ describe('authOptions', () => {
     expect(token.sub).toBeUndefined()
   })
 
-  it('reconciles a stale JWT subject from the active database on every session read', async () => {
-    getUserByEmailMock.mockResolvedValue({
+  it('keeps sessions on the same account when an old address is reused', async () => {
+    getUserByIdMock.mockResolvedValue({
       id: 'active-database-user',
       email: 'member@example.com',
       name: 'Membre',
@@ -82,7 +82,7 @@ describe('authOptions', () => {
     })
 
     const token = await authOptions.callbacks!.jwt!({
-      token: { sub: 'obsolete-database-user', email: 'member@example.com' },
+      token: { sub: 'active-database-user', email: 'old@example.com' },
       user: undefined,
       account: null,
       profile: undefined,
@@ -90,13 +90,15 @@ describe('authOptions', () => {
       session: undefined
     } as any)
 
-    expect(getUserByEmailMock).toHaveBeenCalledWith('member@example.com')
+    expect(getUserByIdMock).toHaveBeenCalledWith('active-database-user')
+    expect(getUserByEmailMock).not.toHaveBeenCalled()
+    expect(token.email).toBe('member@example.com')
     expect(token.sub).toBe('active-database-user')
     expect(token.authBlocked).toBe(false)
   })
 
   it('invalidates an existing JWT when the active database account is banned', async () => {
-    getUserByEmailMock.mockResolvedValue({
+    getUserByIdMock.mockResolvedValue({
       id: 'active-database-user',
       email: 'member@example.com',
       status: 'banned',
@@ -104,7 +106,7 @@ describe('authOptions', () => {
     })
 
     const token = await authOptions.callbacks!.jwt!({
-      token: { sub: 'obsolete-database-user', email: 'member@example.com' },
+      token: { sub: 'active-database-user', email: 'old@example.com' },
       user: undefined,
       account: null,
       profile: undefined,
@@ -114,6 +116,16 @@ describe('authOptions', () => {
 
     expect(token.authBlocked).toBe(true)
     expect(token.sub).toBeUndefined()
+  })
+
+  it('never restores an invalid session by its former email', async () => {
+    const token = await authOptions.callbacks!.jwt!({
+      token: { email: 'old@example.com', authBlocked: true }
+    } as any)
+    expect(token.authBlocked).toBe(true)
+    expect(token.sub).toBeUndefined()
+    expect(getUserByIdMock).not.toHaveBeenCalled()
+    expect(getUserByEmailMock).not.toHaveBeenCalled()
   })
 
   it('removes the user from blocked sessions', async () => {
@@ -211,8 +223,9 @@ describe('authOptions', () => {
       is_banned: false
     })
 
+    const user = { id: 'google-profile', email: 'new@example.com', name: 'Nouveau' }
     const result = await authOptions.callbacks!.signIn!({
-      user: { id: 'google-profile', email: 'new@example.com', name: 'Nouveau' },
+      user,
       account: { provider: 'google' },
       profile: { email_verified: true },
       email: undefined,
@@ -220,6 +233,7 @@ describe('authOptions', () => {
     } as any)
 
     expect(result).toBe(true)
+    expect(user.id).toBe('new-google-user')
     expect(getOrCreateOAuthUserMock).toHaveBeenCalledWith(expect.objectContaining({
       email: 'new@example.com',
       consent,

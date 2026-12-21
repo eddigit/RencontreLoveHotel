@@ -15,6 +15,20 @@ describe('member email preferences UI', () => {
     expect(profile).toContain("requestedTab === 'emails'")
   })
 
+  it('provides a private shortcut to the account address without submitting notification settings', () => {
+    const profile = read('app/profile/page.tsx')
+    const editor = read('components/account-email-editor.tsx')
+    expect(profile).toContain("href='/profile?tab=emails'")
+    expect(profile).toContain('<AccountEmailEditor email={dbUser.email}')
+    expect(profile).toContain("href='/unsubscribe'")
+    expect(editor).toContain("autoComplete='current-password'")
+    expect(editor).toContain("autoComplete='one-time-code'")
+    expect(editor).toContain('Modifier mon adresse')
+    expect(editor).toContain('await cancelEmailChange(destination)')
+    expect(editor).not.toContain('updateOwnEmailPreferences')
+    expect(read('app/profile/[id]/page.tsx')).not.toContain('AccountEmailEditor')
+  })
+
   it('uses accessible controls for campaign and scoped activity categories', () => {
     const editor = read('components/email-preferences-editor.tsx')
 

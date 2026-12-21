@@ -15,10 +15,7 @@ function getBaseUrl() {
   ).replace(/\/$/, '')
 }
 
-export async function sendVerificationEmail({
-  email,
-  token
-}: VerificationEmailInput): Promise<void> {
+function verificationTransport() {
   const decision = canSendEmailForPurpose({
     purpose: 'verification',
     requestedByUser: true
@@ -37,8 +34,7 @@ export async function sendVerificationEmail({
     throw new Error('Configuration SMTP incomplète.')
   }
 
-  const verificationLink = `${getBaseUrl()}/verify-email?token=${encodeURIComponent(token)}`
-  const transporter = nodemailer.createTransport({
+  return nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT),
     secure: process.env.SMTP_SECURE === 'true',
@@ -47,7 +43,14 @@ export async function sendVerificationEmail({
       pass: process.env.SMTP_PASS
     }
   })
+}
 
+export async function sendVerificationEmail({
+  email,
+  token
+}: VerificationEmailInput): Promise<void> {
+  const verificationLink = `${getBaseUrl()}/verify-email?token=${encodeURIComponent(token)}`
+  const transporter = verificationTransport()
   await transporter.sendMail({
     from: memberMailFrom(),
     to: email,
@@ -59,5 +62,19 @@ export async function sendVerificationEmail({
       <p>Ce lien personnel expire dans une heure et ne peut être utilisé qu’une fois.</p>
       <p>Si vous n’êtes pas à l’origine de cette inscription, ignorez ce message.</p>
     `
+  })
+}
+
+export async function sendEmailChangeCode(email: string, code: string): Promise<void> {
+  await verificationTransport().sendMail({
+    from: memberMailFrom(),
+    to: email,
+    subject: 'Confirmez votre nouvelle adresse e-mail — Joug',
+    text: [
+      'Saisissez ce code dans votre profil Joug pour confirmer le changement d’adresse.',
+      code,
+      'Ce code est valable 15 minutes. Ne le communiquez à personne.',
+      'Si vous n’avez pas demandé ce changement, ignorez ce message. Aucune adresse ne sera modifiée.'
+    ].join('\n\n')
   })
 }

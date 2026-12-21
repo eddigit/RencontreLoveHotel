@@ -5,7 +5,7 @@ import FacebookProvider from 'next-auth/providers/facebook'
 import GoogleProvider from 'next-auth/providers/google'
 import {
   getOrCreateOAuthUser,
-  getUserByEmail,
+  getUserById,
   isUserAllowedToAuthenticate,
   verifyUserCredentials
 } from '@/lib/user-service'
@@ -136,6 +136,8 @@ export const authOptions: NextAuthOptions = {
           })
           return false
         }
+        // NextAuth transmet cet utilisateur au callback JWT après la connexion OAuth.
+        user.id = dbUser.id
         auditUser = { ...user, ...dbUser }
       }
 
@@ -167,12 +169,14 @@ export const authOptions: NextAuthOptions = {
     },
     async jwt({ token, user }) {
       try {
-        const email = user?.email || token.email
-        if (!email) {
+        // Une ancienne adresse peut être réutilisée par un autre membre.
+        // Seul l’identifiant Joug établi à la connexion reste stable.
+        const memberId = user?.id || token.sub
+        if (!memberId || (!user && token.authBlocked)) {
           return invalidateAuthToken(token)
         }
 
-        const dbUser = await getUserByEmail(email)
+        const dbUser = await getUserById(memberId)
         if (!dbUser || !isUserAllowedToAuthenticate(dbUser)) {
           return invalidateAuthToken(token)
         }
