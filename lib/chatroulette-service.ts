@@ -11,7 +11,11 @@ export class LiveError extends Error {
 
 // An explicit underage birthday or age overrides any older declaration.
 // Legacy accounts can have a birthday without an acceptance journal or vice versa.
-const adults = `SELECT u.id, u.name, ${verifiedPhotoPredicateSql()} AS verified,
+// A current team role verifies the account for Chatroulette only. Read it
+// from users on each check, including renewals, without awarding a photo badge.
+const adults = `SELECT u.id, u.name,
+    (COALESCE(u.role IN ('admin', 'community_moderator'), false)
+      OR ${verifiedPhotoPredicateSql()}) AS can_broadcast,
     (u.messaging_restricted_until IS NULL OR u.messaging_restricted_until <= now()) AS can_write
   FROM users u LEFT JOIN user_profiles up ON up.user_id = u.id
   WHERE u.email_verified IS TRUE AND u.is_banned IS NOT TRUE AND COALESCE(u.status, 'active') = 'active'
@@ -29,7 +33,7 @@ function unblocked(a: string, b: string) {
 
 const people = `WITH eligible AS NOT MATERIALIZED (${adults}), present AS NOT MATERIALIZED (
   SELECT q.*, e.name, e.can_write FROM roulette_queue q JOIN eligible e ON e.id=q.user_id
-  WHERE q.seen_at > now() - interval '20 seconds' AND (NOT q.camera OR e.verified)
+  WHERE q.seen_at > now() - interval '20 seconds' AND (NOT q.camera OR e.can_broadcast)
 )`
 const peers = `${people}, duo AS (
   SELECT me.user_id, me.seat, me.camera, me.can_write, me.pair_id, peer.user_id AS peer_id,
@@ -43,7 +47,7 @@ const allowed = `${peers}, active AS (
 
 export async function liveLobby(user: string) {
   const [result] = await sql.query<Omit<Lobby, 'relay' | 'voice'>[]>(`${people}
-    SELECT me.verified AS "canBroadcast", waiting.* FROM eligible me CROSS JOIN LATERAL
+    SELECT me.can_broadcast AS "canBroadcast", waiting.* FROM eligible me CROSS JOIN LATERAL
       (SELECT count(*)::int AS available, (count(*) FILTER(WHERE p.camera))::int AS cameras FROM present p
       WHERE p.user_id<>$1 AND p.pair_id IS NULL AND ${unblocked('p.user_id','$1')}) waiting WHERE me.id=$1`, [user])
   if (!result) throw new LiveError(403, 'Un compte actif, une adresse confirmée et une majorité déclarée sont nécessaires.')
@@ -111,7 +115,7 @@ export async function advance(user: string, action: Move, seat: string | null, p
     await db.query("DELETE FROM roulette_queue WHERE seen_at <= now() - interval '20 seconds'")
     if (action === 'start') {
       const row = (await db.query(`${people}
-        INSERT INTO roulette_queue(user_id,camera) SELECT id,$2 FROM eligible WHERE id=$1 AND (NOT $2 OR verified)
+        INSERT INTO roulette_queue(user_id,camera) SELECT id,$2 FROM eligible WHERE id=$1 AND (NOT $2 OR can_broadcast)
         ON CONFLICT (user_id) DO NOTHING RETURNING seat`, [user,camera])).rows[0]
       if (!row) throw new LiveError(403, 'Vérifiez votre profil photo ou fermez la Chatroulette sur votre autre appareil.')
       seat = row.seat

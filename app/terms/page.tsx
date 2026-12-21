@@ -70,7 +70,7 @@ export default function TermsPage () {
             </ul>
           </Section>
           <Section id='directs' title='5.1. Chatroulette'>
-            <p>La Chatroulette est réservée aux membres ayant déclaré leur majorité et confirmé leur adresse e-mail. Chaque rencontre se fait à deux, après accord mutuel. Pour activer votre caméra et votre micro, vous devez aussi avoir un profil visible et une vérification photo valide. Cette vérification ne constitue pas un contrôle d’identité ou d’âge.</p>
+            <p>La Chatroulette est réservée aux membres ayant déclaré leur majorité et confirmé leur adresse e-mail. Chaque rencontre se fait à deux, après accord mutuel. Pour activer la caméra et le micro, les membres doivent avoir un profil visible et une vérification photo valide. Les administrateurs et les modérateurs actifs peuvent tester ces fonctions grâce à leur statut. La vérification photo ne constitue pas un contrôle d’identité ou d’âge.</p>
             <p>Aucun mineur ne peut apparaître à l’écran. Toute prestation payante, sollicitation contre un avantage, capture, diffusion à des tiers ou apparition d’une personne sans son consentement est interdite. Respectez tout refus. Chacun peut passer à un autre partenaire, arrêter l’échange, bloquer un membre ou le signaler à la modération.</p>
           </Section>
           <Section title='6. Modération et sanctions'>

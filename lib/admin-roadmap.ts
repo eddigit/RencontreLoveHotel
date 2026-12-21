@@ -209,7 +209,7 @@ export const roadmapItems: RoadmapItem[] = [
     priority: "Haute",
     phase: "Rencontres à deux",
     owner: "Gilles / équipe Joug",
-    note: "Les membres majeurs déclarés avec e-mail confirmé peuvent échanger par écrit et passer au partenaire suivant. La caméra et le micro exigent une photo vérifiée.",
+    note: "Les membres majeurs déclarés avec e-mail confirmé peuvent échanger par écrit et passer au partenaire suivant. La caméra et le micro nécessitent une photo vérifiée ou un statut actif d’administrateur ou de modérateur.",
     impact: "Échanger en tête-à-tête après accord mutuel, sans appel préalable.",
     nextAction: "Suivre la fréquentation et les signalements. Les directs d’événement restent un sujet distinct.",
     updatedAt: "2026-12-21",

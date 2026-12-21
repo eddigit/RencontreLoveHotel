@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
 import { swipeStep } from '@/lib/chatroulette'
 import { isProtectedPagePath, isAuthenticatedApiPath, isPublicPath, requiresVerifiedEmail } from '@/lib/route-access'
 import { bindSocket, liveChat, liveLobby, socketGrant, typing } from '@/lib/chatroulette-service'
@@ -42,6 +43,7 @@ describe('Chatroulette Joug', () => {
     expect((await command(post({action:'list'},'https://other.invalid'))).status).toBe(403)
     expect((await command(post({action:'start',camera:true}))).status).toBe(400)
     expect((await command(post({action:'start',camera:false,rules:true,host:id}))).status).toBe(400)
+    expect((await command(post({action:'start',camera:true,rules:true,role:'admin'}))).status).toBe(400)
     session.mockResolvedValueOnce(null)
     expect((await command(post({action:'list'}))).status).toBe(401)
     session.mockResolvedValueOnce({user:{id,email_verified:false}})
@@ -59,6 +61,21 @@ describe('Chatroulette Joug', () => {
         expect(await res.json()).toMatchObject({voice:value==='1', cameras:1})
       }
     } finally { vi.unstubAllEnvs() }
+  })
+  it('réserve la dispense photo à l’équipe active et la contrôle aussi sur le relais', async () => {
+    query.mockResolvedValue([])
+    await expect(liveLobby(id)).rejects.toMatchObject({status:403})
+    await expect(bindSocket(id,id,room,true,challenge)).rejects.toMatchObject({status:410})
+    await socketGrant(challenge)
+    for (const [q] of query.mock.calls) {
+      expect(q).toContain("u.role IN ('admin', 'community_moderator')")
+      expect(q).toContain("COALESCE(u.status, 'active') = 'active'")
+      expect(q).toContain('OR ' + verifiedPhotoPredicateSql())
+      expect(q).toContain('NOT q.camera OR e.can_broadcast')
+      expect(q).toContain('u.email_verified IS TRUE')
+      expect(q).toContain('up.age BETWEEN 18 AND 110')
+    }
+    expect(verifiedPhotoPredicateSql()).not.toContain('u.role')
   })
   it('contrôle le profil et les blocages à chaque renouvellement de la vidéo', async () => {
     query.mockResolvedValue([])
