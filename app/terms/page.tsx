@@ -24,7 +24,7 @@ export default function TermsPage () {
     <MainLayout user={user}>
       <main className='mx-auto min-h-screen w-full max-w-4xl px-4 py-12 text-white sm:px-6'>
         <h1 className='text-4xl font-black'>CGU et règlement du cercle — Joug</h1>
-        <p className='mt-3 text-sm text-white/55'>Version provisoire. Dernière mise à jour : 28 novembre 2026</p>
+        <p className='mt-3 text-sm text-white/55'>Version provisoire. Dernière mise à jour : 21 décembre 2026</p>
         <div className='mt-8 space-y-8 rounded-3xl border border-white/10 bg-white/[0.04] p-6 leading-7 sm:p-9'>
           <Section title='1. Objet'>
             <p>
@@ -68,6 +68,10 @@ export default function TermsPage () {
                 <a className='underline' href='/community-safety'>charte de sécurité communautaire</a>.
               </li>
             </ul>
+          </Section>
+          <Section id='directs' title='5.1. Chatroulette'>
+            <p>Les directs et leur salon de discussion sont réservés aux membres ayant déclaré leur majorité et confirmé leur adresse e-mail. Pour diffuser, vous devez aussi avoir un profil visible et une vérification photo valide. Cette vérification ne constitue pas un contrôle d’identité ou d’âge.</p>
+            <p>Aucun mineur ne peut apparaître à l’écran. Toute prestation payante, sollicitation contre un avantage, capture, diffusion à des tiers ou apparition d’une personne sans son consentement est interdite. Respectez tout refus. Chacun peut arrêter sa diffusion, quitter le salon, bloquer un membre ou le signaler à la modération.</p>
           </Section>
           <Section title='6. Modération et sanctions'>
             <p>

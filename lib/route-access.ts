@@ -1,6 +1,8 @@
 const exactPublicPaths = new Set([
   '/',
   '/api/account/activate-moderator',
+  // The relay proves socket ownership. No member data or media is returned.
+  '/api/live-relay',
   '/about',
   '/concept',
   '/community-safety',
@@ -49,6 +51,7 @@ const protectedPagePrefixes = [
   '/admin',
   '/account',
   '/boite-a-idees',
+  '/chatroulette',
   '/conciergerie',
   '/discover',
   '/en-direct',
@@ -66,6 +69,7 @@ const protectedPagePrefixes = [
 
 const authenticatedApiPrefixes = [
   '/api/accept-match',
+  '/api/chatroulette',
   '/api/events',
   '/api/messages',
   '/api/photos',

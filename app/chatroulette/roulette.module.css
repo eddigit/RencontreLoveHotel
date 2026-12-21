@@ -1,0 +1,84 @@
+.page { --gold:#e4c992; --line:rgba(232,212,177,.16); color:#f6f1e7; max-width:1100px; margin:auto; padding:clamp(14px,3vw,34px) clamp(12px,2.4vw,28px) 7rem; }
+.page :is(button,a) { -webkit-tap-highlight-color:transparent; }
+.page button,.back,.quiet { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:14px; min-height:44px; font-size:14px; font-weight:650; transition:background .16s,opacity .16s; }
+.page :is(button,a):focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+.page button:disabled { opacity:.5; cursor:default; }
+.page button:enabled:hover,.quiet:hover,.back:hover { filter:brightness(1.15); }
+.heading,.top,.bottom,.links { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.heading { margin:0 0 20px; }
+.heading p { display:flex; gap:8px; align-items:center; color:var(--gold); text-transform:uppercase; font-weight:700; font-size:10px; letter-spacing:.18em; }
+.heading h1,.page h2 { font-family:Georgia,serif; font-weight:400; line-height:1.12; text-wrap:balance; }
+.heading h1 { font-size:clamp(32px,4vw,46px); margin-top:5px; }
+.page h2 { font-size:clamp(25px,3vw,34px); }
+.back,.quiet,.bottom button,.danger { border:1px solid var(--line); background:#1b1c21; padding:9px 15px; }
+.back { padding:8px 12px; }
+.room,.lobby { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(290px,1fr); gap:18px; }
+.panel,.welcome,.dialog,.chat,.stage { border-radius:24px; border:1px solid var(--line); background:#15161b; min-width:0; overflow:hidden; }
+.panel,.welcome,.dialog,.chat { padding:clamp(18px,3vw,32px); display:flex; flex-direction:column; gap:16px; }
+.welcome,.panel { justify-content:center; }
+.welcome { align-items:center; text-align:center; min-height:440px; background:radial-gradient(ellipse at 50% 20%,#44362c 0,#211e21 35%,#121317 80%); }
+.emblem { width:82px; height:82px; border-radius:50%; display:grid; place-items:center; border:1px solid #dbbd854f; color:var(--gold); margin-bottom:12px; box-shadow:0 0 0 13px #d6bc8708, 0 0 0 27px #d6bc8705; }
+.age { font-family:Georgia,serif; border:1px solid #e4c9927a; color:var(--gold); border-radius:50%; display:grid; place-items:center; width:46px; height:46px; font-size:20px; }
+.page :is(.panel,.welcome,.dialog,.chat) p,.hint,.notice,.dialog label { color:#c6c2bc; font-size:14px; line-height:1.55; }
+.welcome p { max-width:36ch; margin-bottom:6px; }
+.page .primary,.page .reveal { background:var(--gold); color:#191713; padding:12px 18px; }
+.links { flex-wrap:wrap; color:var(--gold); font-size:13px; }
+.links a,.notice a { text-decoration:underline; text-underline-offset:3px; }
+.notice { padding:14px; margin-bottom:14px; border:1px solid var(--line); border-radius:12px; background:#282426; }
+.stage { position:relative; isolation:isolate; display:grid; place-items:center; height:clamp(360px,64dvh,670px); background:#07080a; touch-action:pan-y; user-select:none; }
+.stage :is(video,canvas) { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.camera { transform:scaleX(-1); }
+.blur { filter:blur(26px) brightness(.66); }
+.top,.bottom { position:absolute; z-index:2; left:0; right:0; padding:14px; color:#fff; }
+.top { top:0; background:linear-gradient(#000c,transparent); padding-bottom:34px; pointer-events:none; }
+.top strong { margin-right:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.badge { display:flex; align-items:center; gap:7px; background:#111318bd; padding:6px 10px; border-radius:24px; font-size:13px; white-space:nowrap; }
+.badge i { width:8px; height:8px; border-radius:50%; background:#ef6c77; }
+.bottom { bottom:0; background:linear-gradient(transparent,#000b); padding-top:34px; }
+.bottom button { background:#15161be0; }
+.page .danger { color:#fff2ee; background:#7c2d37; border-color:#efacb34a; margin-left:auto; }
+.page .prev,.page .next,.page .reveal { position:absolute; z-index:1; border-radius:30px; }
+.page .prev,.page .next { background:#121317cf; color:white; border:1px solid #ffffff3d; width:46px; height:46px; }
+.prev { left:10px; }
+.next { right:10px; }
+.hint { text-align:center; margin:10px auto 0; }
+.chat { padding:20px; gap:10px; max-height:clamp(360px,64dvh,670px); }
+.chat h2 { font-size:26px; }
+.chat summary { cursor:pointer; padding:6px 0; color:var(--gold); font-size:14px; }
+.chat details { max-height:97px; overflow:auto; flex:none; }
+.chat details button { padding:6px; }
+.messages { display:flex; flex-direction:column; gap:9px; flex:1; min-height:95px; overflow-y:auto; overscroll-behavior:contain; border-block:1px solid var(--line); padding-block:14px; font-size:14px; }
+.messages > div { overflow-wrap:anywhere; }
+.messages b,.messages button { color:var(--gold); margin-right:8px; min-height:28px; max-width:100%; }
+.chat form { display:flex; gap:8px; }
+.dialog { max-width:540px; margin:auto; }
+.dialog .danger { margin:0; }
+.page :is(input,textarea,select) { width:100%; min-width:0; background:#0f1013; color:white; border:1px solid var(--line); border-radius:12px; padding:11px; font-size:16px; }
+.dialog :is(select,textarea) { display:block; margin-top:6px; }
+.dialog textarea { min-height:92px; }
+@media(max-width:820px) {
+  .room,.lobby { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .welcome { min-height:290px; }
+  .panel,.welcome { gap:12px; }
+  .emblem { width:60px; height:60px; }
+  .stage { height:clamp(280px,47dvh,540px); }
+  .heading { margin-bottom:12px; }
+  .chat { padding:14px; max-height:none; }
+  .messages { min-height:90px; max-height:150px; flex:auto; }
+  .page .chat p,.hint { font-size:13px; }
+  .top,.bottom { padding-inline:9px; gap:6px; }
+  .bottom button { font-size:12px; padding:9px; }
+  .page .reveal { font-size:13px; padding:10px; }
+  .page .prev,.page .next { width:44px; height:44px; }
+  .prev { left:6px; }
+  .next { right:6px; }
+}
+
+.reminder { font-size:13px; font-weight:600; color:var(--gold); }
+@media(max-width:820px) {
+  .room .stage { height:clamp(245px,44dvh,520px); }
+  .chat { padding:12px; gap:7px; }
+  .chat h2 { font-size:22px; }
+  .chat .messages { min-height:72px; height:clamp(76px,calc(56dvh - 350px),175px); }
+  .page .hint { margin-top:5px; font-size:12px; }
+}
