@@ -17,6 +17,14 @@ describe('community home UI', () => {
     expect(page).toContain('showAnotherBatch')
   })
 
+  it('loads the initial visit without waiting for a second navigation', () => {
+    const page = readFileSync('app/discover/page.tsx', 'utf8')
+    expect(page).toContain("if (missingVisit) initialSearchParams.set('visit', newVisit)")
+    expect(page).toContain('window.history.replaceState(')
+    expect(page).not.toContain('if (!restoredVisitSeed)')
+    expect(page).toContain('void fetchCommunity(restoredFilters, 0, restoredSearch, restoredVisitSeed)')
+  })
+
   it('keeps live presence above the mobile wall and retains direct agenda access', () => {
     const page = readFileSync('app/discover/page.tsx', 'utf8')
 

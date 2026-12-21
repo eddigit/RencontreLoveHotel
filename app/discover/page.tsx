@@ -281,8 +281,17 @@ export default function DiscoverPage () {
   const { counts } = useNotifications()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const searchParamString = searchParams.toString()
-  const initialSearchParams = new URLSearchParams(searchParamString)
+  // Calculer la visite dès le premier rendu. Le chargement de la présence
+  // ne doit pas dépendre d’une seconde navigation vers la même page.
+  const [newVisit] = useState(() => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`)
+  const initialSearchParams = new URLSearchParams(searchParams.toString())
+  const missingVisit = !discoverVisitSeedFromSearchParams(initialSearchParams)
+  if (missingVisit) initialSearchParams.set('visit', newVisit)
+  const searchParamString = initialSearchParams.toString()
+
+  useEffect(() => {
+    if (missingVisit) window.history.replaceState(null, '', `/discover?${searchParamString}${window.location.hash}`)
+  }, [missingVisit, searchParamString])
   const [filters, setFilters] = useState<FilterOptions>(() => discoverFiltersFromSearchParams(initialSearchParams))
   const [profiles, setProfiles] = useState<DiscoverProfile[]>([])
   const [onlineMembers, setOnlineMembers] = useState<DiscoverProfile[]>([])
@@ -410,12 +419,6 @@ export default function DiscoverPage () {
     const restoredSearch = discoverSearchFromSearchParams(restoredSearchParams)
     const restoredBatch = discoverBatchFromSearchParams(restoredSearchParams)
     const restoredVisitSeed = discoverVisitSeedFromSearchParams(restoredSearchParams)
-    if (!restoredVisitSeed) {
-      const generatedVisitSeed = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`
-      setVisitSeed(generatedVisitSeed)
-      writeDiscoverUrlState(router, restoredFilters, restoredSearch, restoredBatch, generatedVisitSeed)
-      return
-    }
     if (localBatchNavigationRef.current === restoredBatch) {
       localBatchNavigationRef.current = null
       setProfileBatch(restoredBatch)
@@ -430,7 +433,7 @@ export default function DiscoverPage () {
     void fetchCommunity(restoredFilters, 0, restoredSearch, restoredVisitSeed)
     return () => { communityRequest.current += 1 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, isLoading, router, searchParamString])
+  }, [user?.id, isLoading, router, searchParamString])
 
   useEffect(() => {
     if (!user?.id) return
