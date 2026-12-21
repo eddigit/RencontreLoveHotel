@@ -59,6 +59,7 @@ export function createRelay({ authority, origins, renewMs = 3000 }) {
           ws.send(JSON.stringify({ ready: true }))
           demand()
         }
+        ws.ping()
         timer = setTimeout(check, renewMs)
       } catch { close() } finally { checking = false }
     }
