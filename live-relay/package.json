@@ -1,0 +1,8 @@
+{
+  "name": "joug-live-relay",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": { "start": "node relay.mjs", "test": "node --test relay.check.mjs" },
+  "dependencies": { "ws": "8.23.4" }
+}

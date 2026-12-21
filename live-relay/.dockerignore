@@ -1,0 +1,5 @@
+*
+!package.json
+!package-lock.json
+!relay.mjs
+!relay.check.mjs
