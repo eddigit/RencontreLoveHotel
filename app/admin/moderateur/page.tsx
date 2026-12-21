@@ -6,6 +6,7 @@ import { getModeratorDashboard } from '@/actions/moderator-dashboard'
 import { AlertForm } from '@/components/moderation/alert-form'
 import { MemberContact } from '@/components/moderation/member-contact'
 import { AdminHeader } from '@/components/admin-header'
+import { AdminChatrouletteStats } from '@/components/admin-chatroulette-stats'
 import { AdminTabs } from '@/components/admin-tabs'
 
 const reasons: Record<string, string> = {
@@ -44,6 +45,7 @@ export default async function ModeratorPage() {
             <MemberContact />
           </section>
         </div>
+        <AdminChatrouletteStats />
         <section id='signalements' className='space-y-3'>
           <h2 className='text-xl font-bold'>Signalements hors dossier</h2>
           {data.reports > data.items.length && <p className='text-sm text-zinc-300'>Les 100 signalements les plus récents sont affichés.</p>}

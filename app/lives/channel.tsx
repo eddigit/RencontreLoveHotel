@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { BadgeCheck, CalendarDays, CalendarPlus, ChevronRight, Eye, Film, MapPin, Mic, MicOff, Play, Radio, Video, X } from 'lucide-react'
+import { CalendarDays, CalendarPlus, ChevronRight, Eye, Film, MapPin, Mic, MicOff, Play, Radio, Video, X } from 'lucide-react'
 import { ReportPlayer } from '@/components/partner-showcase/report-player'
 import { displayMemberName } from '@/lib/display-member-name'
 import type { Broadcast, Directory } from '@/lib/event-live'
@@ -32,13 +32,12 @@ function Modal({title,close,children}:{title:string,close:()=>void,children:Reac
   </dialog>
 }
 
-function Schedule({verified,close}:{verified:boolean,close:()=>void}) {
+function Schedule({canBroadcast,close}:{canBroadcast:boolean,close:()=>void}) {
   const router=useRouter()
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   return <Modal title="Programmer un live thématique" close={close}>
-    {!verified?<div className="jl-notice"><p>Pour organiser un live, votre profil doit être visible et votre photo vérifiée.</p>
-      <Link href="/profile#photo-verification">Faire vérifier ma photo</Link></div>:
+    {!canBroadcast?<div className="jl-notice"><p>Ce compte ne peut pas programmer de live.</p></div>:
       <form className="jc-schedule" onSubmit={async e=>{
         e.preventDefault()
         if(busy)return
@@ -70,7 +69,7 @@ function LiveTile({live,watch,mine}:{live:Broadcast,watch:()=>void,mine:boolean}
       <span className="jc-play"><Play/></span>
     </span>
     <span className="jc-details"><Avatar name={name}/><span><strong>{live.event.title}</strong>
-      <small>{mine?'Votre live':name}<BadgeCheck/><i/>{live.mic?<Mic/>:<MicOff/>}{live.mic?'Avec son':'Sans son'}</small></span></span>
+      <small>{mine?'Votre live':name}<i/>{live.mic?<Mic/>:<MicOff/>}{live.mic?'Avec son':'Sans son'}</small></span></span>
   </button>
 }
 
@@ -162,7 +161,7 @@ export function ChannelHome({directory,reports,prepare,watch,children}:Props){
           <Link className="jc-guide" href="/lieux"><MapPin/>Découvrir le guide des lieux<ChevronRight/></Link>}
       </section>}
       <nav aria-label="Informations sur les lives" className="jl-more jc-footer"><Link href="/terms#lives">Règles des lives</Link><Link href="/privacy#lives">Confidentialité</Link></nav>
-      {modal==='schedule'?<Schedule verified={directory.canBroadcast} close={close}/>:modal?.report&&
+      {modal==='schedule'?<Schedule canBroadcast={directory.canBroadcast} close={close}/>:modal?.report&&
         <Modal title={modal.report.title} close={close}><ReportPlayer report={modal.report} cover={modal.image}/>
           <Link className="jl-gold" href={'/partenaires/'+modal.slug}>Découvrir {modal.name} <ChevronRight/></Link>
         </Modal>}

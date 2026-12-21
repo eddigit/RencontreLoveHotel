@@ -52,11 +52,12 @@ describe('La chaîne Joug',()=>{
     expect(query.mock.calls[2][0]).toContain("e.publication_status='published'")
     await expect(channelCatalogue(id)).rejects.toMatchObject({status:403})
   })
-  it('programme un événement sans ouvrir de caméra et sans dispense de photo',async()=>{
+  it('programme un événement sans ouvrir de caméra ni exiger de photo',async()=>{
     const topic={title:'Une première soirée',description:'Échangeons sur vos idées',date:'2030-01-01T21:30'}
     await expect(scheduleTopic(id,topic)).rejects.toMatchObject({status:403})
     const [sql,args]=query.mock.calls[0]
-    expect(sql).toContain('m.verified AND m.can_write')
+    expect(sql).toContain('m.can_broadcast AND m.can_write')
+    expect(sql).not.toMatch(/photo_verification|display_profile/)
     expect(sql).toContain('INSERT INTO events')
     expect(sql).not.toContain('INSERT INTO event_lives')
     expect(sql).toContain('Europe/Paris')

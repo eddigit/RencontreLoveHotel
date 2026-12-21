@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BadgeCheck, Check, Eye, EyeOff, Flag, LockKeyhole, Maximize2, Mic, MicOff, Minimize2, Radio, ShieldCheck, Square, SwitchCamera, UsersRound, Video, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, Eye, EyeOff, Flag, LockKeyhole, Maximize2, Mic, MicOff, Minimize2, Radio, ShieldCheck, Square, SwitchCamera, UsersRound, Video, Volume2, VolumeX, X } from 'lucide-react'
 import { connectMedia, openVoice, stopCamera } from '@/app/chatroulette/video'
 import { displayMemberName } from '@/lib/display-member-name'
 import type { Broadcast, Directory, LiveEvent, LiveState, Seat } from '@/lib/event-live'
@@ -235,7 +235,7 @@ export function Studio({initial,directory,back}:Props){
             !host&&!frame?<div className="jl-gate" role="status">Réception de la vidéo…</div>:null}
           <div className="jl-bottom">
             {!state?host?<>{camera&&<><span className="jl-tag">{camera==='user'?'Caméra avant':'Caméra arrière'}</span>{switching}</>}</>:
-              <div className="jl-ident"><Avatar name={live!.host.name}/>{displayMemberName(live!.host.name)}<BadgeCheck/></div>:<>
+              <div className="jl-ident"><Avatar name={live!.host.name}/>{displayMemberName(live!.host.name)}</div>:<>
               {host?<span className="jl-tag">{micro?<><Mic/>Son diffusé</>:<><MicOff/>Micro coupé</>}</span>:
                 directory.voice&&state.mic?<button className="jl-btn trans" onClick={listen}>
                   {listening?<><Volume2/>Couper le son</>:<><VolumeX/>Activer le son</>}</button>:
@@ -248,7 +248,7 @@ export function Studio({initial,directory,back}:Props){
             {micro?<><Mic/>Couper le micro</>:<><MicOff/>Activer le micro</>}</button>:<span className="jl-tag">Vidéo sans son</span>}
           {switching}<button className="jl-btn" onClick={()=>setPanel({kind:'audience'})}><UsersRound/>Public</button>
         </div>:<div className="jl-meta"><div className="jl-row"><Avatar name={live!.host.name}/><div>
-          <div className="jl-name">{displayMemberName(live!.host.name)}<BadgeCheck/></div><span className="jl-sub">Hôte du live · Membres du cercle</span>
+          <div className="jl-name">{displayMemberName(live!.host.name)}</div><span className="jl-sub">Hôte du live · Membres du cercle</span>
         </div></div><button className="jl-plain" onClick={()=>setPanel({kind:'report',member:live!.host})}><Flag/>Signaler</button></div>:
           host&&<div className="jl-foot"><EyeOff/>Vous seul voyez cet aperçu. Rien n’est encore diffusé.</div>}
         {state&&<div className="jl-foot minor"><ShieldCheck/>{host?'Filmez uniquement les adultes qui vous ont donné leur accord.':'Entre membres uniquement. Les captures sont interdites.'}</div>}
@@ -262,12 +262,12 @@ export function Studio({initial,directory,back}:Props){
               {directory.events.map(x=><option key={x.id} value={x.id}>{x.title} · {x.date.split('-').reverse().join('/')}</option>)}
             </select>
           </label>
-          <div className="jl-row"><UsersRound/><div><strong>Membres du cercle</strong><span className="jl-sub">Ils pourront regarder et commenter.</span></div></div>
+          <div className="jl-row"><UsersRound/><div><strong>Membres du cercle</strong><span className="jl-sub">Ils verront votre pseudo, même si votre profil est masqué, et pourront commenter.</span></div></div>
           {directory.voice?<button className="jl-switch" role="switch" aria-label="Diffuser le son" aria-checked={micro} disabled={connecting} onClick={()=>setMicro(!micro)}>
             <span className="jl-row">{micro?<Mic/>:<MicOff/>}<span><strong>Diffuser le son</strong><span className="jl-sub">{micro?'Le micro sera demandé au démarrage.':'Le micro restera coupé.'}</span></span></span><i className="jl-knob"/>
           </button>:<p>Le relais vidéo est disponible sans son pour le moment.</p>}
           <label className="jl-check"><input type="checkbox" checked={consent} disabled={connecting} onChange={e=>setConsent(e.target.checked)}/>
-            Je suis majeur et j’ai l’accord de chaque personne filmée. Aucun mineur n’apparaît à l’écran.</label>
+            Je suis majeur et j’ai l’accord de chaque personne filmée. Aucun mineur à l’écran, aucune prestation payante.</label>
           <button className="jl-btn full primary" disabled={connecting||!camera||!consent||previewing} onClick={start}><Radio/>Démarrer le live</button>
         </div>:<div className="jl-panel jl-setup"><h2>Entre membres</h2>
           <p>En rejoignant ce live, vous confirmez avoir au moins 18 ans et respecter les règles du cercle.</p>

@@ -71,8 +71,8 @@ export function LiveHub({eventId,reports}:{eventId?:string,reports:boolean}){
       {error?<p role="alert">{error}</p>:!directory?<p role="status">Recherche des lives…</p>:<>
         {explain&&<div className="jl-panel jl-notice" role="status">
           {eventId&&!directory.events.some(e=>e.id===eventId)&&<p>Aucun live disponible pour cet événement.</p>}
-          {!directory.canBroadcast&&<p>Pour diffuser votre événement, rendez votre profil visible et <Link href="/profile#photo-verification">faites vérifier votre photo</Link>.</p>}
-          {!directory.events.length&&<p>Vous pouvez lancer un live depuis un de vos événements publiés. <Link href="/events">Voir les événements</Link></p>}
+          {!directory.canBroadcast&&<p>Ce compte ne peut pas lancer de live.</p>}
+          {directory.canBroadcast&&!directory.events.length&&<p>Vous pouvez lancer un live depuis un de vos événements publiés. <Link href="/events">Voir les événements</Link></p>}
           {directory.lives.some(l=>l.host.id===directory.me)&&<p>Votre live est déjà ouvert sur un autre écran.</p>}
         </div>}
       </>}

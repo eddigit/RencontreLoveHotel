@@ -1,12 +1,12 @@
 'use server'
 
-import { requireAdmin } from '@/lib/server-auth'
+import { requireModerator } from '@/lib/moderation-auth'
 import { sql } from '@/lib/db'
 import { roulettePresence } from '@/lib/chatroulette-service'
 import { rouletteTotals, type RouletteDay } from '@/lib/chatroulette-stats'
 
 export async function getChatrouletteStats(days: number, audience: string) {
-  await requireAdmin()
+  await requireModerator()
   if (![1, 7, 30, 90].includes(days) || !['members','team','all'].includes(audience)) {
     throw new Error('Sélection invalide.')
   }

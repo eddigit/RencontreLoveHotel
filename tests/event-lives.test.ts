@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from '@/app/api/lives/route'
 import { socketGrant } from '@/lib/chatroulette-service'
 import { isProtectedPagePath, isAuthenticatedApiPath, isPublicPath } from '@/lib/route-access'
-import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
 import { eventSocketGrant } from '@/lib/event-live-access'
 import { bindLive, excludeViewer, joinLive, leaveLive, liveState, removeComment, sendComment, startLive, updateSound } from '@/lib/event-live-service'
 
@@ -37,6 +36,7 @@ describe('Lives du cercle',()=>{
   })
   it('refuse le rôle, la caméra ou une identité imposés par le navigateur et exige le consentement',async()=>{
     for(const input of [{action:'start',event},{action:'join',room:at.room},{action:'start',event,consent:true,host:user},
+      {action:'start',event,consent:true,role:'admin'},
       {action:'bind',...at,challenge:'a'.repeat(64),publish:true},{action:'join',room:at.room,consent:true,camera:true},
       {action:'send',...at,body:'  '},{action:'send',...at,body:'x'.repeat(401)},{action:'pulse',room:at.room}]){
       expect((await post(input)).status).toBe(400)
@@ -48,10 +48,10 @@ describe('Lives du cercle',()=>{
     await expect(startLive(user,event)).rejects.toMatchObject({status:403})
     const [create,args]=db.mock.calls[1]
     expect(args).toEqual([user,event])
-    expect(create).toContain('u.id=e.creator_id AND u.verified')
+    expect(create).toContain('u.id=e.creator_id AND u.can_broadcast')
     expect(create).toContain("e.publication_status='published'")
-    expect(create).toContain(verifiedPhotoPredicateSql())
-    expect(create).not.toContain('community_moderator')
+    expect(create).toContain("u.role IN ('user','community_moderator','admin') AS can_broadcast")
+    expect(create).not.toMatch(/photo_verification|display_profile/)
     await expect(joinLive(user,at.room)).rejects.toMatchObject({status:403})
     expect(db.mock.calls[2][0]).toContain('FOR UPDATE')
     expect(db.mock.calls[3][0]).toContain('WHERE NOT existing.excluded')
@@ -78,7 +78,8 @@ describe('Lives du cercle',()=>{
     query.mockResolvedValueOnce([{room:at.room,host:true},{room:event,host:false}])
     expect(await socketGrant('a'.repeat(64))).toBeUndefined()
     expect(query.mock.calls[0][0]).toContain(eventSocketGrant)
-    for(const term of ['user_blocks','NOT p.excluded','u.verified','up.age BETWEEN 18 AND 110','adult_confirmed',
+    expect(eventSocketGrant).not.toMatch(/photo_verification|display_profile/)
+    for(const term of ["u.role IN ('user','community_moderator','admin')",'user_blocks','NOT p.excluded','u.can_broadcast','up.age BETWEEN 18 AND 110','adult_confirmed',
       'u.email_verified IS TRUE',"interval '20 seconds'",'WHERE socket_hash=$1']){
       expect(eventSocketGrant).toContain(term)
     }

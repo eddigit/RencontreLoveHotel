@@ -19,7 +19,7 @@ export async function listLives(user:string) {
   // enforce the deadline even before the next directory sweep.
   await sql.query(purge)
   const [result]=await sql.query<Omit<Directory,'relay'|'voice'>[]>(`${liveAccess}
-    SELECT u.id AS me, u.verified AS "canBroadcast",
+    SELECT u.id AS me, u.can_broadcast AS "canBroadcast",
       COALESCE((SELECT json_agg(json_build_object('id',e.id,'title',e.title,'image',e.image,'date',e.event_date)
         ORDER BY abs(e.event_date::date-(now() AT TIME ZONE 'Europe/Paris')::date),e.event_date DESC)
         FROM events e WHERE e.creator_id=u.id AND e.publication_status='published'),'[]') AS events,
@@ -41,11 +41,11 @@ export async function startLive(user:string,event:string) {
     await db.query(purge)
     const result=await db.query<Seat>(`${liveAccess}, created AS (
       INSERT INTO event_lives(event_id,host_id) SELECT e.id,u.id FROM events e
-        JOIN members u ON u.id=e.creator_id AND u.verified WHERE e.id=$2 AND u.id=$1
+        JOIN members u ON u.id=e.creator_id AND u.can_broadcast WHERE e.id=$2 AND u.id=$1
         AND e.publication_status='published' ON CONFLICT DO NOTHING RETURNING id,host_id)
       INSERT INTO event_live_members(room_id,user_id) SELECT id,host_id FROM created
       RETURNING room_id AS room,seat`,[user,event])
-    if(!result.rows[0])throw new LiveError(403,'Vérifiez votre photo et votre événement. Un seul live peut être ouvert à la fois.')
+    if(!result.rows[0])throw new LiveError(403,'Vous devez organiser un événement publié. Un seul live peut être ouvert à la fois.')
     return result.rows[0]
   })
 }
