@@ -46,7 +46,8 @@ export async function POST(req: Request) {
         if (!relay || !/^wss:\/\/[a-z0-9.-]+\/live$|^ws:\/\/127\.0\.0\.1:\d+\/live$/.test(relay)) {
           throw new LiveError(503, 'Le relais vidéo est indisponible.')
         }
-        return json({...lobby, relay})
+        // The first relay version accepts images only and closes on audio.
+        return json({...lobby, relay, voice:process.env.JOUG_LIVE_VOICE === '1'})
       }
       case 'start': return json(await advance(user,'start',null,null,input.camera))
       case 'pulse': case 'accept': case 'next': case 'leave':

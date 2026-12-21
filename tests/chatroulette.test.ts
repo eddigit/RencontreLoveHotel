@@ -48,6 +48,18 @@ describe('Chatroulette Joug', () => {
     expect((await command(post({action:'list'}))).status).toBe(401)
     expect(query).not.toHaveBeenCalled()
   })
+  it('désactive le micro tant que le relais vocal est indisponible', async () => {
+    query.mockResolvedValue([{canBroadcast:true,available:1,cameras:1}])
+    vi.stubEnv('JOUG_LIVE_RELAY_URL','wss://test.invalid/live')
+    try {
+      for (const value of [undefined, '0', '1']) {
+        vi.stubEnv('JOUG_LIVE_VOICE',value)
+        const res = await command(post({action:'list'}))
+        expect(res.headers.get('Cache-Control')).toContain('no-store')
+        expect(await res.json()).toMatchObject({voice:value==='1', cameras:1})
+      }
+    } finally { vi.unstubAllEnvs() }
+  })
   it('contrôle le profil et les blocages à chaque renouvellement de la vidéo', async () => {
     query.mockResolvedValue([])
     await expect(bindSocket(id,id,room,true,challenge)).rejects.toMatchObject({status:410})

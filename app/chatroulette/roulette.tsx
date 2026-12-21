@@ -59,7 +59,7 @@ function Safety({member, done}: {member: LiveMember, done: (notice: string) => v
   </div>
 }
 
-function Chat({encounter,active}: {encounter:Encounter | null,active:boolean}) {
+function Chat({encounter,active,voice}: {encounter:Encounter | null,active:boolean,voice:boolean}) {
   const {user} = useAuth()
   const [text,setText] = useState('')
   const [pending,setPending] = useState(false)
@@ -86,7 +86,7 @@ function Chat({encounter,active}: {encounter:Encounter | null,active:boolean}) {
       {!last && <div className={s.emptyChat}>
         <MessageCircle strokeWidth={1.2} size={34} />
         <strong>{active ? 'À vous de faire le premier pas' : 'Une rencontre, une conversation'}</strong>
-        <p>{active ? (encounter?.camera ? 'Écrivez un mot ou activez votre micro.' : 'Écrivez un premier message à votre partenaire.') : 'Le chat s’ouvre quand vous avez tous les deux accepté. Il s’efface au changement de partenaire.'}</p>
+        <p>{active ? (voice && encounter?.camera ? 'Écrivez un mot ou activez votre micro.' : 'Écrivez un premier message à votre partenaire.') : 'Le chat s’ouvre quand vous avez tous les deux accepté. Il s’efface au changement de partenaire.'}</p>
       </div>}
       {encounter?.messages.map(m => <div key={m.id} className={m.author===user?.id ? s.mine : s.theirs}>
         <b>{m.author===user?.id ? 'Vous' : displayMemberName(m.name)}</b>
@@ -132,6 +132,8 @@ export function Chatroulette() {
   const seat = encounter?.seat
   const peer = encounter?.partner
   const live = Boolean(pair && peer?.accepted && encounter?.accepted)
+  const [unavailable,setUnavailable] = useState(false)
+  useEffect(()=>{setUnavailable(false)},[pair])
   const partnerName = displayMemberName(peer?.name)
   const clearMedia = useCallback(() => {
     connection.current?.stop()
@@ -203,7 +205,7 @@ export function Chatroulette() {
       camera:stream ? self.current?.querySelector('video') || null : null,
       screen:peer?.camera ? screen.current : null, audio:audio.current,
       onFrame:()=>setFrame(true),
-      onError:()=>{setMicro(false);setFrame(false);setNotice('Vidéo interrompue. Vous pouvez continuer par écrit ou changer de partenaire.')}
+      onError:()=>{connection.current=null;setMicro(false);setFrame(false);setUnavailable(true)}
     })
     connection.current=media
     return () => media.stop()
@@ -226,7 +228,7 @@ export function Chatroulette() {
   }
   async function move(action:'start'|'accept'|'next') {
     if (busy || !lobby || !acceptedRules || (action!=='start' && !pair)) return
-    if (action==='accept' && !audio.current) audio.current=openVoice()
+    if (action==='accept' && lobby.voice && (peer?.camera || stream) && !audio.current) audio.current=openVoice()
     if (action==='next') {
       clearMedia()
       setEncounter(value=>value && {...value,pair:null,partner:null,accepted:false,messages:[]})
@@ -242,6 +244,7 @@ export function Chatroulette() {
         return
       }
       if (!value) return stop('Votre session a expiré.')
+      if (action==='start' || action==='next') window.scrollTo({top:0,behavior:'instant'})
       seatRef.current=value.seat
       setEncounter(value)
     } catch(e) {if (current===generation.current) stop(e instanceof Error ? e.message : 'Connexion impossible.')}
@@ -273,8 +276,9 @@ export function Chatroulette() {
       <button className={s.primary} disabled={!pair || busy} onClick={()=>move('next')}><SkipForward size={17}/> Suivant <kbd>F9</kbd></button>
       <button className={s.danger} disabled={!seat && !stream && !busy} onClick={()=>stop('Échange arrêté. Caméra et micro coupés.')}><Square size={14}/> Arrêter <kbd>F8</kbd></button>
       <button className={s.quiet} disabled={!peer} onClick={()=>{if(peer){stop();setSafety(peer)}}}><Flag size={16}/> Signaler<span> ou bloquer</span></button>
-      <span className={s.status}><i/> {live ? 'À deux' : pair ? 'Partenaire trouvé' : seat ? 'Recherche en cours' : lobby ? lobby.available+' en attente' : 'Connexion…'}</span>
+      <span className={s.status}><i/> {live ? 'À deux' : pair ? 'Partenaire trouvé' : seat ? 'Recherche en cours' : lobby ? lobby.available+' en attente · '+lobby.cameras+' en vidéo' : 'Connexion…'}</span>
     </div>
+    {live && unavailable && <p role='status' className={s.notice}>Vidéo interrompue. Vous pouvez continuer par écrit ou changer de partenaire.</p>}
     {notice && <p role='status' className={s.notice}>{notice}</p>}
     {safety ? <Safety member={safety} done={msg=>{setSafety(null);setNotice(msg)}}/> :
     <div className={s.duo}>
@@ -293,7 +297,7 @@ export function Chatroulette() {
           {(!frame || !live) && <div className={s.center}>
             <UserRound size={32} strokeWidth={1.4}/>
             <strong>{!seat ? 'Qui allez-vous rencontrer ?' : !pair ? 'Recherche d’un partenaire…' :
-              live ? peer?.camera ? 'Connexion vidéo…' : 'Votre partenaire participe par écrit' :
+              live ? unavailable ? 'Vidéo interrompue' : peer?.camera ? 'Connexion vidéo…' : 'Votre partenaire participe par écrit' :
               encounter?.accepted ? 'En attente de son accord…' : partnerName}</strong>
             {pair && !live && <p>{peer?.camera ? 'Avec caméra' : 'Par écrit'} · {peer?.accepted ? 'A accepté' : 'Accord mutuel requis'}</p>}
             {seat && !pair && <p>Gardez cet écran ouvert. Personne ne vous voit pendant l’attente.</p>}
@@ -307,26 +311,26 @@ export function Chatroulette() {
         </div>
         <div className={s.stage} ref={self} data-member-photo>
           {stream ? <Camera stream={stream} preview={!live}/> : <div className={s.center}><VideoOff size={28}/><strong>Caméra éteinte</strong></div>}
-          <div className={s.top}><span className={s.badge}>Vous · {live && stream ? 'En vidéo' : stream ? 'Aperçu privé' : 'Par écrit'}</span></div>
+          <div className={s.top}><span className={s.badge}>Vous · {live && stream && !unavailable ? 'En vidéo' : stream ? 'Aperçu privé' : 'Par écrit'}</span></div>
           <div className={s.bottom}>
             {!seat && lobby?.canBroadcast && <button disabled={busy} onClick={preview}><Video size={16}/>{stream?'Éteindre':'Préparer ma caméra'}</button>}
-            {live && stream && <button disabled={asking} onClick={toggleMic}>{micro?<Mic size={16}/>:<MicOff size={16}/>}{micro?'Couper le micro':'Activer le micro'}</button>}
+            {live && stream && !unavailable && lobby?.voice && <button disabled={asking} onClick={toggleMic}>{micro?<Mic size={16}/>:<MicOff size={16}/>}{micro?'Couper le micro':'Activer le micro'}</button>}
           </div>
         </div>
       </div>
       {!seat ? <div className={s.panel}>
         <div className={s.age}>18+</div>
         <h2>Une rencontre à deux</h2>
-        <p>Échangez par écrit ou en vidéo. Personne d’autre ne peut vous rejoindre. Glissez à gauche ou à droite pour passer à quelqu’un d’autre.</p>
+        <p>Discutez par écrit ou en vidéo après accord mutuel. La rencontre reste à deux. Glissez à gauche ou à droite pour passer à quelqu’un d’autre.</p>
         <p>{rules}</p>
-        <p>La caméra est facultative. En vidéo, le micro démarre coupé. Joug n’enregistre ni l’image ni le son.</p>
+        <p>La caméra est facultative. {lobby?.voice ? 'Le micro démarre coupé. Joug n’enregistre ni l’image ni le son.' : 'La vidéo est sans son pour le moment. Joug ne l’enregistre pas.'}</p>
         {lobby && !lobby.canBroadcast && <Link className={s.verify} href='/profile#photo-verification'>Faire vérifier ma photo pour activer la caméra</Link>}
-        <label className={s.consent}><input type='checkbox' checked={acceptedRules} onChange={e=>setAcceptedRules(e.target.checked)}/> Je suis majeur et j’accepte les règles du direct.</label>
+        <label className={s.consent}><input type='checkbox' checked={acceptedRules} onChange={e=>setAcceptedRules(e.target.checked)}/> J’ai au moins 18 ans et j’accepte les règles de la Chatroulette.</label>
         <button className={s.primary} disabled={busy || !lobby || !acceptedRules} onClick={()=>move('start')}>
           {stream ? 'Chercher avec ma caméra' : 'Chercher sans caméra'} <ChevronRight size={17}/>
         </button>
         <div className={s.links}><Link href='/terms#directs'>Règles</Link><Link href='/privacy#directs'>Confidentialité</Link></div>
-      </div> : <Chat key={pair || 'waiting'} encounter={encounter} active={live}/>}
+      </div> : <Chat key={pair || 'waiting'} encounter={encounter} active={live} voice={Boolean(!unavailable && lobby?.voice)}/>}
     </div>}
   </div>
 }

@@ -42,10 +42,10 @@ const allowed = `${peers}, active AS (
 )`
 
 export async function liveLobby(user: string) {
-  const [result] = await sql.query<Omit<Lobby, 'relay'>[]>(`${people}
-    SELECT me.verified AS "canBroadcast", (SELECT count(*)::int FROM present p
-      WHERE p.user_id<>$1 AND p.pair_id IS NULL AND ${unblocked('p.user_id','$1')}) AS available
-    FROM eligible me WHERE me.id=$1`, [user])
+  const [result] = await sql.query<Omit<Lobby, 'relay' | 'voice'>[]>(`${people}
+    SELECT me.verified AS "canBroadcast", waiting.* FROM eligible me CROSS JOIN LATERAL
+      (SELECT count(*)::int AS available, (count(*) FILTER(WHERE p.camera))::int AS cameras FROM present p
+      WHERE p.user_id<>$1 AND p.pair_id IS NULL AND ${unblocked('p.user_id','$1')}) waiting WHERE me.id=$1`, [user])
   if (!result) throw new LiveError(403, 'Un compte actif, une adresse confirmée et une majorité déclarée sont nécessaires.')
   return result
 }
@@ -93,7 +93,13 @@ export async function advance(user: string, action: Move, seat: string | null, p
     const [active] = await sql.query<Encounter[]>(`WITH heartbeat AS (
         UPDATE roulette_queue SET seen_at=now() WHERE user_id=$1 AND seat=$2
           AND seen_at > now()-interval '20 seconds' RETURNING seat
-      ) SELECT s.* FROM (${snapshot}) s JOIN heartbeat h USING(seat) WHERE s.pair IS NOT NULL`, [user,seat])
+      ) SELECT s.* FROM (${snapshot}) s JOIN heartbeat h USING(seat)
+        WHERE s.pair IS NOT NULL OR EXISTS (
+          SELECT 1 FROM roulette_queue q WHERE q.seat=s.seat AND q.pair_id IS NULL
+          AND NOT EXISTS (SELECT 1 FROM roulette_queue w WHERE w.user_id<>q.user_id AND w.pair_id IS NULL
+            AND w.seen_at>now()-interval '20 seconds' AND w.previous_id IS DISTINCT FROM q.user_id
+            AND q.previous_id IS DISTINCT FROM w.user_id AND ${unblocked('w.user_id','q.user_id')})
+        )`, [user,seat])
     if (active) return active
   }
   return withTransaction(async db => {
