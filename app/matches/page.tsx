@@ -1,5 +1,6 @@
 'use client'
 
+import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
 import { PresenceDot } from '@/components/presence-dot'
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
@@ -30,6 +31,7 @@ type MatchProfile = {
   image: string
   matchScore?: number | null
   online?: boolean
+  verified?: boolean
 }
 
 type MatchesTab = 'active' | 'incoming' | 'outgoing'
@@ -59,6 +61,7 @@ function toProfile (relationship: any): MatchProfile {
       gender: relationship.other_user_gender
     }),
     matchScore: relationship.match_score,
+    verified: relationship.other_user_photo_verified,
     online: Boolean(relationship.other_user_online)
   }
 }
@@ -368,7 +371,7 @@ function MatchGrid ({
               <div className='flex items-start justify-between gap-3'>
                 <div className='min-w-0'>
                   <h3 className='truncate text-lg font-black'>
-                    {profile.name}
+                    <VerifiedProfileBadge verified={profile.verified} />{profile.name}
                     {profile.age ? `, ${profile.age}` : ''}
                   </h3>
                   <p className='truncate text-sm text-white/58'>{profile.location}</p>

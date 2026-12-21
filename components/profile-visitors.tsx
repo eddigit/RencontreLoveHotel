@@ -5,6 +5,7 @@ import { Eye, MapPin } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { getProfileVisitors } from '@/actions/profile-visit-actions'
 import type { ProfileVisitor } from '@/actions/profile-visit-actions'
+import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
 import { MemberAvatarImage } from '@/components/member-avatar-image'
 import { displayMemberName } from '@/lib/display-member-name'
 
@@ -50,7 +51,7 @@ export function ProfileVisitors({ limit = 8 }: { limit?: number }) {
                   <MemberAvatarImage src={visitor.avatar} gender={visitor.gender} profileStatus={visitor.profile_status} alt='' className='h-full w-full object-cover' />
                 </div>
                 <div className='min-w-0'>
-                  <p className='truncate font-semibold'>{name}{visitor.age ? `, ${visitor.age}` : ''}</p>
+                  <p className='truncate font-semibold'><VerifiedProfileBadge verified={visitor.photo_verified} />{name}{visitor.age ? `, ${visitor.age}` : ''}</p>
                   {visitor.location && <p className='mt-1 flex items-center gap-1 truncate text-xs text-[#c9c7c2]'><MapPin className='h-3 w-3 text-[#d6bc87]' />{visitor.location}</p>}
                 </div>
               </Link>

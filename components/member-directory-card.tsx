@@ -50,10 +50,9 @@ export function MemberDirectoryCard ({ member }: { member: DirectoryMember }) {
           <Image src={image} alt={`Photo de ${name}`} fill sizes='(min-width: 1536px) 16vw, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw' className='object-cover transition duration-500 group-hover:scale-105' />
         )}
         <div className='absolute inset-0 bg-gradient-to-t from-[#0d0e13]/90 via-transparent to-transparent' />
-        {member.photo_verified && <span className='absolute left-2.5 top-2.5'><VerifiedProfileBadge compact /></span>}
         {member.online && <PresenceDot className='right-2.5 top-2.5' />}
         <div className='absolute inset-x-3 bottom-3'>
-          <h3 className='truncate text-sm font-semibold text-[#f8fafc]'>{name}{member.age ? `, ${member.age}` : ''}</h3>
+          <h3 className='truncate text-sm font-semibold text-[#f8fafc]'><VerifiedProfileBadge verified={member.photo_verified} />{name}{member.age ? `, ${member.age}` : ''}</h3>
           <p className='mt-1 flex items-center gap-1 truncate text-xs text-[#aaa69e]'><MapPin className='h-3 w-3 shrink-0 text-[#d6bc87]' />{member.location || 'Localisation non renseignée'}</p>
         </div>
       </div>

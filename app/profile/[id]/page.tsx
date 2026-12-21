@@ -142,10 +142,9 @@ export default async function ProfilePage ({
                 )}
               </div>
               <div className='min-w-0 px-4 text-center sm:flex-1 sm:px-0 sm:text-left'>
-                <h1 className='flex min-w-0 justify-center whitespace-nowrap text-2xl font-bold tracking-tight sm:justify-start sm:text-3xl'><span className='truncate' title={displayMemberName(profile.name)}>{displayMemberName(profile.name)}</span>{profile.age ? <span className='shrink-0'>{`, ${profile.age}`}</span> : null}</h1>
+                <h1 className='flex min-w-0 justify-center whitespace-nowrap text-2xl font-bold tracking-tight items-center sm:justify-start sm:text-3xl'><VerifiedProfileBadge verified={photoVerified} /><span className='truncate' title={displayMemberName(profile.name)}>{displayMemberName(profile.name)}</span>{profile.age ? <span className='shrink-0'>{`, ${profile.age}`}</span> : null}</h1>
                 <div className='mt-2 flex flex-wrap justify-center gap-2 sm:justify-start'>
                   <span className='self-center text-sm text-stone-300'>{directoryProfileTypeLabel(profile)}</span>
-                  {photoVerified && <VerifiedProfileBadge />}
                   {profile.location && <Badge className='rounded-full border border-[#d6bc87]/45 bg-graphite px-3 py-1.5 text-[#ecebe7]'>
                     <MapPin className='mr-1 h-3.5 w-3.5' />
                     {profile.location}

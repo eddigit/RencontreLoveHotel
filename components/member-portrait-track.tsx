@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { nextMemberPortraits } from '@/actions/member-portraits'
 import type { MemberPortrait } from '@/lib/member-portraits'
+import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
 import { MemberAvatarImage } from './member-avatar-image'
 import { displayMemberName } from '@/lib/display-member-name'
 import { directoryProfileTypeLabel } from '@/lib/member-profile-types'
@@ -60,7 +61,7 @@ export function MemberPortraitTrack({ initial, visitSeed }: { initial: MemberPor
                 <MemberAvatarImage src={member.image} gender={member.gender} profileStatus={member.profile_status}
                   alt='' className='h-full w-full object-cover transition-transform motion-safe:group-hover:scale-105' />
               </div>
-              <span title={displayMemberName(member.name)} className={`mt-1 text-[11px] font-semibold ${styles.portraitName}`}>{displayMemberName(member.name)}</span>
+              <span title={displayMemberName(member.name)} className={`mt-1 text-[11px] font-semibold ${styles.portraitName}`}><VerifiedProfileBadge verified={member.photo_verified} />{displayMemberName(member.name)}</span>
               <span className={styles.portraitType}>{type === 'Profil membre' ? 'Membre' : type === 'Personne trans' ? 'Trans' : type}</span>
               <span className={`flex min-h-3 items-center justify-center gap-1 text-[10px] ${styles.portraitMeta}`}>
                 {member.online && <span aria-hidden className={`size-2 rounded-full ${styles.onlineDot}`} />}

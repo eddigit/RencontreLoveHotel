@@ -172,6 +172,8 @@ export async function getUserMatches(userId: string) {
     `
     SELECT
       um.*,
+      ${verifiedPhotoPredicateSql('first')} AS user1_photo_verified,
+      ${verifiedPhotoPredicateSql('second')} AS user2_photo_verified,
       u1.name as user1_name,
       COALESCE(user1_primary_photo.url, u1.avatar) as user1_avatar,
       up1.gender as user1_gender,
@@ -244,6 +246,7 @@ export async function getOnlineCommunityMembers(limit = 12) {
         up.location,
         up.status,
         up.gender,
+        ${verifiedPhotoPredicateSql()} AS photo_verified,
         TRUE AS online,
         u.id = $1 AS is_current_user
       FROM users u
@@ -697,6 +700,7 @@ export async function getDiscoverProfiles(currentUserId: string, page: number = 
       umt_filter.specific_preferences,
       ${hasPresenceColumn ? 'u.last_seen_at,' : 'NULL as last_seen_at,'}
       ${onlineCondition} as online,
+      ${verifiedPhotoPredicateSql()} AS photo_verified,
       u.admin_starred_at IS NOT NULL as featured,
       CASE
         WHEN ${eligibleMemberPhotoSql("COALESCE(primary_photo.url, NULLIF(TRIM(u.avatar), ''))", 'primary_photo.url IS NOT NULL')} AND u.admin_starred_at IS NOT NULL AND u.moderator_spotlight_at IS NOT NULL THEN 3

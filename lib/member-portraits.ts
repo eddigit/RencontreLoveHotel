@@ -1,4 +1,5 @@
 import 'server-only'
+import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
 import { sql } from '@/lib/db'
 import { ensurePresenceSchema, onlinePresenceCondition } from '@/lib/presence'
 import { eligibleMemberPhotoSql } from '@/lib/member-photo'
@@ -9,6 +10,7 @@ export type MemberPortrait = {
   image: string | null
   gender: string | null
   profile_status: string | null
+  photo_verified: boolean
   online: boolean
   joined_this_week: boolean
   photo_rank: number
@@ -21,6 +23,7 @@ export async function listMemberPortraits(viewerId: string, offset: number, visi
   return sql.query<MemberPortrait[]>(`
       SELECT u.id, u.name, COALESCE(primary_photo.url, NULLIF(TRIM(u.avatar), '')) AS image,
         up.gender, up.status AS profile_status, ${online} AS online,
+        ${verifiedPhotoPredicateSql()} AS photo_verified,
         u.created_at >= NOW() - INTERVAL '7 days' AS joined_this_week,
         CASE
           WHEN ${eligibleMemberPhotoSql("COALESCE(primary_photo.url, NULLIF(TRIM(u.avatar), ''))", 'primary_photo.url IS NOT NULL')} AND u.admin_starred_at IS NOT NULL AND u.moderator_spotlight_at IS NOT NULL THEN 3

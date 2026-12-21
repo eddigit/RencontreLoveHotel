@@ -1,5 +1,6 @@
 'use server'
 
+import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
 import { sql } from '@/lib/db'
 import { validateImageFile } from '@/lib/image-upload-validation'
 import { requireCurrentUser } from '@/lib/server-auth'
@@ -38,6 +39,7 @@ export type CommunityWallPost = {
   created_at: string | Date
   updated_at?: string | Date
   author_name?: string | null
+  author_photo_verified?: boolean
   author_gender?: string | null
   author_profile_status?: string | null
   author_avatar?: string | null
@@ -57,6 +59,7 @@ export type CommunityWallComment = {
   status: WallStatus
   created_at: string | Date
   author_name?: string | null
+  author_photo_verified?: boolean
   author_gender?: string | null
   author_profile_status?: string | null
   author_avatar?: string | null
@@ -237,6 +240,7 @@ export async function getCommunityWallFeed(
           SELECT photo.url FROM photos photo WHERE photo.user_id = u.id AND photo.is_primary IS TRUE
           ORDER BY photo.created_at DESC, photo.id LIMIT 1
         ), NULLIF(TRIM(u.avatar), '')) AS author_avatar,
+        ${verifiedPhotoPredicateSql()} AS author_photo_verified,
         up.gender AS author_gender,
         up.status AS author_profile_status,
         up.location AS author_location,
@@ -263,7 +267,7 @@ export async function getCommunityWallFeed(
           OR wp.event_id IS NULL
           OR (e.event_date::timestamp + e.event_time) > NOW()
         )
-      GROUP BY wp.id, u.id, up.gender, up.status, u.name, u.avatar, up.location, e.title, e.event_date, e.event_time
+      GROUP BY wp.id, u.id, up.gender, up.status, u.name, u.avatar, up.location, up.display_profile, e.title, e.event_date, e.event_time
       ORDER BY wp.created_at DESC
       LIMIT ${limit}
     `,
@@ -290,6 +294,7 @@ export async function getWallComments(input: {
           SELECT photo.url FROM photos photo WHERE photo.user_id = u.id AND photo.is_primary IS TRUE
           ORDER BY photo.created_at DESC, photo.id LIMIT 1
         ), NULLIF(TRIM(u.avatar), '')) AS author_avatar,
+        ${verifiedPhotoPredicateSql()} AS author_photo_verified,
         up.gender AS author_gender,
         up.status AS author_profile_status,
         EXISTS (

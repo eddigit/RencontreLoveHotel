@@ -24,8 +24,9 @@ import { getOwnEmailPreferences, updateOwnEmailPreferences } from '@/actions/ema
 import { AccountEmailEditor } from '@/components/account-email-editor'
 import { EmailPreferencesEditor } from '@/components/email-preferences-editor'
 import { bdsmRoleOptions, searchableIntentOptions, seekingProfileTypeOptions } from '@/lib/member-profile-types'
+import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
 import { PhotoVerificationRequest } from '@/components/photo-verification-request'
-import { getOwnPhotoVerificationRequest, withdrawPhotoVerificationRequest } from '@/actions/photo-verification-actions'
+import { getOwnPhotoVerificationRequest, getPublicProfileVerified, withdrawPhotoVerificationRequest } from '@/actions/photo-verification-actions'
 import { getOwnPostMeetingWords, getReceivedPostMeetingWords, respondToPostMeetingWord, withdrawPostMeetingWord } from '@/actions/post-meeting-word-actions'
 import { PostMeetingWordInbox } from '@/components/post-meeting-word'
 import { ensureProfileLikesDislikesSchema, normalizeProfileTags, parseProfileTags } from '@/lib/profile-likes-dislikes'
@@ -349,6 +350,7 @@ export default async function ProfilePage ({
   `.catch(() => [])
   const emailPreferences = await getOwnEmailPreferences().catch(() => null)
   const photoVerificationRequest = await getOwnPhotoVerificationRequest().catch(() => null)
+  const photoVerified = photoVerificationRequest?.status === 'approved' && await getPublicProfileVerified(dbUser.id)
   const [ownPostMeetingWords, receivedPostMeetingWords] = await Promise.all([getOwnPostMeetingWords().catch(() => []), getReceivedPostMeetingWords().catch(() => [])])
   const photoVerificationIdentityKind = profile.status || profile.gender
     ? (String(profile.status || profile.gender).toLowerCase().includes('couple') ? 'couple' : 'solo')
@@ -404,7 +406,7 @@ export default async function ProfilePage ({
                   <UserRound className='h-6 w-6 text-[#d6bc87]' />
                 </div>
                 <div>
-                  <h2 className='font-black'>{dbUser.name}</h2>
+                  <h2 className='break-words font-black'><VerifiedProfileBadge verified={photoVerified} />{dbUser.name}</h2>
                   <p className='text-xs text-[#d6bc87]'>Profil actif</p>
                 </div>
               </div>

@@ -104,7 +104,6 @@ html:is(.ivoire, .blanc) .bg-\[\#0d0e11\]\/80 { background-color: rgb(var(--jt-g
 html:is(.ivoire, .blanc) .bg-\[\#0d0e11\]\/85 { background-color: rgb(var(--jt-ground) / 0.85) }
 html:is(.ivoire, .blanc) .bg-\[\#0d0e11\]\/95 { background-color: rgb(var(--jt-ground) / 0.95) }
 html:is(.ivoire, .blanc) .bg-\[\#0d0e13\] { background-color: rgb(var(--jt-ground)) }
-html:is(.ivoire, .blanc) .bg-\[\#102d23\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#111214\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#111821\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#120821\] { background-color: rgb(var(--jt-surface)) }
@@ -380,6 +379,7 @@ html:is(.ivoire, .blanc) .ring-\[\#d6bc87\]\/35 { --tw-ring-color: rgb(var(--jt-
 html:is(.ivoire, .blanc) .ring-\[\#fae092\]\/65 { --tw-ring-color: rgb(var(--jt-goldline) / 0.65) }
 html:is(.ivoire, .blanc) .ring-white\/10 { --tw-ring-color: rgb(var(--jt-veil) / 0.18) }
 html:is(.ivoire, .blanc) .ring-white\/12 { --tw-ring-color: rgb(var(--jt-veil) / 0.2) }
+html:is(.ivoire, .blanc) .ring-white\/35 { --tw-ring-color: rgb(var(--jt-veil) / 0.3) }
 html:is(.ivoire, .blanc) .shadow-black\/10 { --tw-shadow-color: rgb(var(--jt-ink) / 0.03); --tw-shadow: var(--tw-shadow-colored) }
 html:is(.ivoire, .blanc) .shadow-black\/15 { --tw-shadow-color: rgb(var(--jt-ink) / 0.045); --tw-shadow: var(--tw-shadow-colored) }
 html:is(.ivoire, .blanc) .shadow-black\/20 { --tw-shadow-color: rgb(var(--jt-ink) / 0.06); --tw-shadow: var(--tw-shadow-colored) }

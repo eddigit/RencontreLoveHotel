@@ -1,3 +1,4 @@
+import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
 import { sql } from '@/lib/db'
 import { ensurePresenceSchema, onlinePresenceCondition } from '@/lib/presence'
 
@@ -11,6 +12,7 @@ export type ConversationSummary = {
   other_user_gender?: string | null
   other_user_profile_status?: string | null
   other_user_online?: boolean
+  other_user_photo_verified?: boolean
   has_unread_messages: boolean
   last_message: string | null
   last_message_date: string | null
@@ -27,6 +29,7 @@ export type RelationshipRow = {
   other_user_profile_status?: string | null
   other_user_gender?: string | null
   other_user_online?: boolean
+  other_user_photo_verified?: boolean
   match_score?: number | null
   expires_at?: string | null
   context?: Record<string, unknown> | null
@@ -96,6 +99,7 @@ function conversationSummaryQuery(
       COALESCE(primary_photo.url, other_user.avatar) AS other_user_avatar,
       other_profile.gender AS other_user_gender,
       other_profile.status AS other_user_profile_status,
+      ${verifiedPhotoPredicateSql('other')} AS other_user_photo_verified,
       ${onlinePresenceCondition(presenceColumn)} AS other_user_online,
       EXISTS (
         SELECT 1
@@ -207,6 +211,7 @@ export async function getMemberRelationshipOverview(
         other_profile.location AS other_user_location,
         other_profile.status AS other_user_profile_status,
         other_profile.gender AS other_user_gender,
+        ${verifiedPhotoPredicateSql('other')} AS other_user_photo_verified,
         ${onlinePresenceCondition(presenceColumn)} AS other_user_online,
         um.match_score,
         um.expires_at,

@@ -1,5 +1,6 @@
 'use client'
 
+import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
 import { PresenceDot } from '@/components/presence-dot'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
@@ -54,6 +55,7 @@ type DiscoverProfile = {
   matchScore?: number | null
   matchingEligible?: boolean
   online?: boolean
+  photo_verified?: boolean
   is_current_user?: boolean
   created_at?: string | Date | null
   status?: string | null
@@ -68,6 +70,8 @@ type MatchRow = {
   id: string
   user_id_1: string
   user_id_2: string
+  user1_photo_verified?: boolean
+  user2_photo_verified?: boolean
   user1_name: string
   user1_avatar: string | null
   user1_gender?: string | null
@@ -263,7 +267,7 @@ function OnlinePresenceCard ({
                   <PresenceDot className='bottom-0 right-0' />
                 </div>
                 <span title={displayMemberName(member.name)} className={compact ? 'w-full truncate text-center text-xs font-bold' : 'truncate text-sm font-bold'}>
-                  {compact && member.is_current_user ? 'Vous' : displayMemberName(member.name)}
+                  <VerifiedProfileBadge verified={member.photo_verified} />{compact && member.is_current_user ? 'Vous' : displayMemberName(member.name)}
                 </span>
               </Link>
             </li>
@@ -608,6 +612,7 @@ export default function DiscoverPage () {
                       return {
                         id: first ? match.user_id_1 : match.user_id_2,
                         name: (first ? match.user1_name : match.user2_name) || 'Membre',
+                        verified: first ? match.user1_photo_verified : match.user2_photo_verified,
                         avatar: first ? match.user1_avatar : match.user2_avatar,
                         gender: first ? match.user1_gender : match.user2_gender,
                         profileStatus: first ? match.user1_profile_status : match.user2_profile_status
@@ -682,7 +687,7 @@ export default function DiscoverPage () {
                       </div>
                       <div className='w-full min-w-0'>
                         <div className='truncate text-sm font-black'>
-                          {displayMemberName(profile.name)}
+                          <VerifiedProfileBadge verified={profile.photo_verified} />{displayMemberName(profile.name)}
                           {profile.age ? `, ${profile.age}` : ''}
                         </div>
                         <div className='truncate text-xs text-[#aaa69e]'>

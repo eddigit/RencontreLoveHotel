@@ -44,6 +44,7 @@ import {
 } from '@/actions/conversation-actions'
 import { reportMember } from '@/actions/member-safety-actions'
 import { useNotifications } from '@/contexts/notification-context'
+import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
 import { MemberAvatarImage } from '@/components/member-avatar-image'
 import { MediaViewerTrigger } from '@/components/media-viewer'
 
@@ -86,6 +87,7 @@ interface ConversationDetails {
   other_user_gender?: string | null
   other_user_profile_status?: string | null
   other_user_online?: boolean
+  other_user_photo_verified?: boolean
 }
 
 const CONTACT_SAFETY_EXPLANATION = 'Pour votre sécurité, les coordonnées et moyens de contact externes ne peuvent pas être partagés. Poursuivez votre échange dans Joug.'
@@ -416,6 +418,7 @@ export default function ConversationPage ({
             other_user_avatar: currentConv.other_user_avatar,
             other_user_gender: currentConv.other_user_gender,
             other_user_profile_status: currentConv.other_user_profile_status,
+            other_user_photo_verified: currentConv.other_user_photo_verified,
             other_user_online: Boolean(currentConv.other_user_online),
           })
         } else {
@@ -503,6 +506,7 @@ export default function ConversationPage ({
             other_user_avatar: currentConv.other_user_avatar,
             other_user_gender: currentConv.other_user_gender,
             other_user_profile_status: currentConv.other_user_profile_status,
+            other_user_photo_verified: currentConv.other_user_photo_verified,
             other_user_online: Boolean(currentConv.other_user_online),
           }))
         }
@@ -842,7 +846,7 @@ export default function ConversationPage ({
                 </div>
                 <div className='min-w-0'>
                   <h2 className='truncate text-base font-bold text-[#f1eee8]'>
-                    {displayMemberName(conversationDetails?.other_user_name, 'Conversation')}
+                    <VerifiedProfileBadge verified={conversationDetails?.other_user_photo_verified} />{displayMemberName(conversationDetails?.other_user_name, 'Conversation')}
                   </h2>
             {session?.user?.role === 'admin' && conversationDetails?.other_user_id && <StaffActivityDates key={conversationDetails?.other_user_id} memberId={conversationDetails?.other_user_id} />}
                   {conversationStatus && <p className='text-xs text-[#e5d1aa]'>{conversationStatus}</p>}
@@ -1090,7 +1094,7 @@ export default function ConversationPage ({
                 </div>
                 {conversationDetails?.other_user_online && <PresenceDot className='-bottom-0.5 -right-0.5' />}
               </div>
-              <h3 className='mt-4 text-lg font-bold text-[#f1eee8]'>{displayMemberName(conversationDetails?.other_user_name, 'Membre du Cercle')}</h3>
+              <h3 className='mt-4 text-lg font-bold text-[#f1eee8]'><VerifiedProfileBadge verified={conversationDetails?.other_user_photo_verified} />{displayMemberName(conversationDetails?.other_user_name, 'Membre du Cercle')}</h3>
               <p className='mt-1 text-xs text-[#e5d1aa]'>Membre du Cercle privé</p>
               <div className='mt-4 grid grid-cols-2 gap-2'>
                 <Link href={`/profile/${conversationDetails?.other_user_id || ''}`} className='flex flex-col items-center gap-1 rounded-xl border border-[#454952]/35 bg-[#191b20] p-2.5 text-[11px] text-[#f1eee8] transition-colors hover:bg-[#23262c]'>

@@ -1,5 +1,6 @@
 'use server'
 
+import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
 import { sql } from '@/lib/db'
 import { requireCurrentUser } from '@/lib/server-auth'
 import { ensureProfileVisitsSchema } from '@/lib/profile-visits'
@@ -14,6 +15,7 @@ export type ProfileVisitor = {
   location: string | null
   profile_status: string | null
   gender: string | null
+  photo_verified: boolean
   visited_at: string
 }
 
@@ -78,6 +80,7 @@ export async function getProfileVisitors(limit = 12): Promise<ProfileVisitor[]> 
         SELECT DISTINCT ON (visitor.id)
           visitor.id, visitor.name, visitor.avatar, visitor_profile.age,
           visitor_profile.location, visitor_profile.status AS profile_status,
+          ${verifiedPhotoPredicateSql('visitor')} AS photo_verified,
           visitor_profile.gender, profile_visits.visited_at
         FROM profile_visits
         JOIN users visitor ON visitor.id = profile_visits.visitor_id

@@ -3,6 +3,7 @@
 import { MediaViewerTrigger } from '@/components/media-viewer'
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import Link from 'next/link'
+import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
 import { MemberAvatarImage } from './member-avatar-image'
 import { displayMemberName } from '@/lib/display-member-name'
 import {
@@ -427,7 +428,7 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
                 <div className='min-w-0 flex-1'>
                   <div className='flex flex-wrap items-center gap-2'>
                     <Link href={`/profile/${post.user_id}`} className='font-black hover:text-[#f1eee8]'>
-                      {displayMemberName(post.author_name)}
+                      <VerifiedProfileBadge verified={post.author_photo_verified} />{displayMemberName(post.author_name)}
                     </Link>
                     <span className='rounded-full border border-[#494136] bg-[#111821] px-2 py-0.5 text-xs font-bold text-[#f1eee8]'>
                       {typeLabels[post.type]}
@@ -530,7 +531,7 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
                       <div className='min-w-0 flex-1'>
                         <div className='flex flex-wrap items-center gap-2 text-xs'>
                           <Link href={`/profile/${comment.user_id}`} className='font-bold hover:text-[#f1eee8]'>
-                            {displayMemberName(comment.author_name)}
+                            <VerifiedProfileBadge verified={comment.author_photo_verified} />{displayMemberName(comment.author_name)}
                           </Link>
                           <span className='text-[#aaa69e]'>{relativeTime(comment.created_at)}</span>
                         </div>
