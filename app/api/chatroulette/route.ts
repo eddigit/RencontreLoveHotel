@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { getServerSession } from 'next-auth/next'
 import { authOptions } from '@/lib/auth'
-import { advance, bindSocket, liveChat, liveLobby, LiveError, typing } from '@/lib/chatroulette-service'
+import { advance, bindSocket, liveChat, liveLobby, LiveError, typing, videoReceived } from '@/lib/chatroulette-service'
 import { rateLimit } from '@/lib/rate-limit'
 
 const uuid = z.string().uuid()
@@ -15,6 +15,7 @@ const command = z.discriminatedUnion('action', [
   z.object({action:z.literal('next'),...pair}).strict(),
   z.object({action:z.literal('bind'),...pair,publish:z.boolean(),challenge:z.string().regex(/^[0-9a-f]{64}$/)}).strict(),
   z.object({action:z.literal('send'),...pair,body:z.string().trim().min(1).max(400)}).strict(),
+  z.object({action:z.literal('frame'),...pair}).strict(),
   z.object({action:z.literal('typing'),...pair}).strict()
 ])
 function json(data: unknown, status = 200) {
@@ -54,6 +55,7 @@ export async function POST(req: Request) {
         return json(await advance(user,input.action,input.seat,'pair' in input ? input.pair : null))
       case 'bind': await bindSocket(user,input.seat,input.pair,input.publish,input.challenge); break
       case 'send': await liveChat(user,input.seat,input.pair,input.body); break
+      case 'frame': await videoReceived(user,input.seat,input.pair); break
       case 'typing': await typing(user,input.seat,input.pair); break
     }
     return json({ok:true})

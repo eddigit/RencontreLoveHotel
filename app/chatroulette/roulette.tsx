@@ -204,7 +204,10 @@ export function Chatroulette() {
     const media = linkPartner({pair,seat,relay:lobby.relay,
       camera:stream ? self.current?.querySelector('video') || null : null,
       screen:peer?.camera ? screen.current : null, audio:audio.current,
-      onFrame:()=>setFrame(true),
+      onFrame:()=>{
+        setFrame(true)
+        void liveRequest('frame',{seat,pair}).catch(()=>{})
+      },
       onError:()=>{connection.current=null;setMicro(false);setFrame(false);setUnavailable(true)}
     })
     connection.current=media

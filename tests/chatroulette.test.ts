@@ -106,7 +106,7 @@ describe('Chatroulette Joug', () => {
     expect(query.mock.calls[0][1][0]).not.toBe(challenge)
   })
   it('lie les commandes au siège, au duo et au double accord', async () => {
-    for (const action of ['accept','next','typing','bind','send']) {
+    for (const action of ['accept','next','typing','bind','send','frame']) {
       expect((await command(post({action,seat:id}))).status).toBe(400)
     }
     query.mockResolvedValue([])

@@ -9,13 +9,15 @@ export class LiveError extends Error {
   constructor(public status: number, message: string) { super(message) }
 }
 
+const team = "COALESCE(u.role IN ('admin', 'community_moderator'), false)"
+const parisDay = "(now() AT TIME ZONE 'Europe/Paris')::date"
+
 // An explicit underage birthday or age overrides any older declaration.
 // Legacy accounts can have a birthday without an acceptance journal or vice versa.
 // A current team role verifies the account for Chatroulette only. Read it
 // from users on each check, including renewals, without awarding a photo badge.
-const adults = `SELECT u.id, u.name,
-    (COALESCE(u.role IN ('admin', 'community_moderator'), false)
-      OR ${verifiedPhotoPredicateSql()}) AS can_broadcast,
+const adults = `SELECT u.id, u.name, ${team} AS is_team,
+    (${team} OR ${verifiedPhotoPredicateSql()}) AS can_broadcast,
     (u.messaging_restricted_until IS NULL OR u.messaging_restricted_until <= now()) AS can_write
   FROM users u LEFT JOIN user_profiles up ON up.user_id = u.id
   WHERE u.email_verified IS TRUE AND u.is_banned IS NOT TRUE AND COALESCE(u.status, 'active') = 'active'
@@ -32,11 +34,12 @@ function unblocked(a: string, b: string) {
 }
 
 const people = `WITH eligible AS NOT MATERIALIZED (${adults}), present AS NOT MATERIALIZED (
-  SELECT q.*, e.name, e.can_write FROM roulette_queue q JOIN eligible e ON e.id=q.user_id
+  SELECT q.*, e.name, e.can_write, e.is_team FROM roulette_queue q JOIN eligible e ON e.id=q.user_id
   WHERE q.seen_at > now() - interval '20 seconds' AND (NOT q.camera OR e.can_broadcast)
 )`
 const peers = `${people}, duo AS (
-  SELECT me.user_id, me.seat, me.camera, me.can_write, me.pair_id, peer.user_id AS peer_id,
+  SELECT me.user_id, me.seat, me.camera, me.can_write, me.pair_id, me.team_pair,
+    (me.paired_at AT TIME ZONE 'Europe/Paris')::date AS proposal_day, peer.user_id AS peer_id,
     peer.camera AS peer_camera, peer.name, peer.typing_at, me.accepted, peer.accepted AS peer_accepted
   FROM present me JOIN present peer ON peer.pair_id=me.pair_id AND peer.user_id<>me.user_id
   WHERE ${unblocked('me.user_id', 'peer.user_id')}
@@ -57,13 +60,17 @@ export async function liveLobby(user: string) {
 // Lock only the brief queue mutations, never the media, chat or session checks.
 // Deleting both channels also deletes the text and invalidates both socket leases.
 async function release(db: PoolClient, pair: string) {
+  await db.query('UPDATE roulette_queue SET waiting_since=now() WHERE pair_id=$1',[pair])
   await db.query(`DELETE FROM roulette_rooms WHERE host_id IN
     (SELECT user_id FROM roulette_queue WHERE pair_id=$1) OR id=$1`, [pair])
 }
 
 async function match(db: PoolClient, user: string) {
   const candidate = (await db.query(`${people}
-    SELECT p.user_id FROM present me CROSS JOIN present p
+    SELECT p.user_id, (me.is_team OR p.is_team) AS team_pair,
+      (1000 * (greatest(0,extract(epoch FROM now()-me.waiting_since)) +
+        greatest(0,extract(epoch FROM now()-p.waiting_since))))::bigint AS wait_ms
+    FROM present me CROSS JOIN present p
     WHERE me.user_id=$1 AND p.user_id<>me.user_id AND me.pair_id IS NULL AND p.pair_id IS NULL
       AND me.previous_id IS DISTINCT FROM p.user_id
       AND p.previous_id IS DISTINCT FROM me.user_id AND ${unblocked('p.user_id','me.user_id')}
@@ -73,9 +80,16 @@ async function match(db: PoolClient, user: string) {
   const rooms = await db.query(`INSERT INTO roulette_rooms(host_id, socket_hash)
     SELECT id, replace(gen_random_uuid()::text || gen_random_uuid()::text,'-','')
     FROM unnest($1::uuid[]) AS owners(id) RETURNING id`, [[user, other]])
-  await db.query(`UPDATE roulette_queue SET pair_id=$3, accepted=false, paired_at=now(), typing_at=NULL,
-    previous_id=CASE WHEN user_id=$1 THEN $2::uuid ELSE $1::uuid END WHERE user_id IN ($1,$2)`,
-    [user, other, rooms.rows[0].id])
+  await db.query(`WITH paired AS (
+    UPDATE roulette_queue SET pair_id=$3, accepted=false, paired_at=now(), typing_at=NULL,
+      team_pair=$4, video_seen=false, waiting_since=NULL,
+      previous_id=CASE WHEN user_id=$1 THEN $2::uuid ELSE $1::uuid END WHERE user_id IN ($1,$2)
+    RETURNING user_id
+  ) INSERT INTO roulette_daily_stats(team, proposals, wait_ms)
+    SELECT $4, 1, $5::bigint WHERE (SELECT count(*) FROM paired)=2
+    ON CONFLICT (day,team) DO UPDATE SET proposals=roulette_daily_stats.proposals+1,
+      wait_ms=roulette_daily_stats.wait_ms+excluded.wait_ms`,
+    [user, other, rooms.rows[0].id, candidate.team_pair, candidate.wait_ms])
 }
 
 const snapshot = `${peers}
@@ -114,9 +128,17 @@ export async function advance(user: string, action: Move, seat: string | null, p
         ON q.pair_id=stale.pair_id WHERE stale.seen_at <= now() - interval '20 seconds')`)
     await db.query("DELETE FROM roulette_queue WHERE seen_at <= now() - interval '20 seconds'")
     if (action === 'start') {
-      const row = (await db.query(`${people}
-        INSERT INTO roulette_queue(user_id,camera) SELECT id,$2 FROM eligible WHERE id=$1 AND (NOT $2 OR can_broadcast)
-        ON CONFLICT (user_id) DO NOTHING RETURNING seat`, [user,camera])).rows[0]
+      const row = (await db.query(`${people}, joined AS (
+        INSERT INTO roulette_queue(user_id,camera,waiting_since)
+        SELECT id,$2,now() FROM eligible WHERE id=$1 AND (NOT $2 OR can_broadcast)
+        ON CONFLICT (user_id) DO NOTHING RETURNING seat,user_id
+      ), counted AS (
+        INSERT INTO roulette_daily_stats(team,searches)
+        SELECT e.is_team,1 FROM eligible e JOIN joined j ON j.user_id=e.id
+        ON CONFLICT (day,team) DO UPDATE SET searches=roulette_daily_stats.searches+1
+      ), expired AS (
+        DELETE FROM roulette_daily_stats WHERE day < ${parisDay} - 89
+      ) SELECT seat FROM joined`, [user,camera])).rows[0]
       if (!row) throw new LiveError(403, 'Vérifiez votre profil photo ou fermez la Chatroulette sur votre autre appareil.')
       seat = row.seat
     }
@@ -133,13 +155,23 @@ export async function advance(user: string, action: Move, seat: string | null, p
       await db.query('DELETE FROM roulette_queue WHERE user_id=$1',[user])
       return null
     }
-    await db.query('UPDATE roulette_queue SET seen_at=now() WHERE user_id=$1',[user])
+    await db.query(`UPDATE roulette_queue SET seen_at=now(),
+      waiting_since=CASE WHEN pair_id IS NULL THEN coalesce(waiting_since,now()) END WHERE user_id=$1`,[user])
     if (mine.pair_id) {
       const partner = (await db.query(`${peers} SELECT * FROM duo WHERE user_id=$1`,[user])).rows[0]
       if (!partner || (action === 'next' && pair === mine.pair_id)) {
         await release(db,mine.pair_id)
-      } else if (action === 'accept' && mine.pair_id === pair) {
-        await db.query('UPDATE roulette_queue SET accepted=true WHERE user_id=$1 AND pair_id=$2',[user,pair])
+        if (partner) {
+          await db.query(`UPDATE roulette_daily_stats SET skips=skips+1
+            WHERE day=$1 AND team=$2`, [partner.proposal_day,partner.team_pair])
+        }
+      } else if (action === 'accept' && mine.pair_id === pair && !partner.accepted) {
+        // Count a pair exactly once, on its second consent, even across midnight.
+        await db.query(`WITH agreed AS (
+          UPDATE roulette_queue SET accepted=true WHERE user_id=$1 AND pair_id=$2 AND NOT accepted
+          RETURNING (paired_at AT TIME ZONE 'Europe/Paris')::date AS day, team_pair
+        ) UPDATE roulette_daily_stats s SET accepted=s.accepted+1 FROM agreed a
+          WHERE $3::boolean AND s.day=a.day AND s.team=a.team_pair`,[user,pair,partner.peer_accepted])
       }
     }
     if (!mine.pair_id || action === 'next') await match(db,user)
@@ -176,12 +208,42 @@ export async function liveChat(user: string, seat: string, pair: string, body: s
     throw new LiveError(422, 'Message refusé. Respectez la charte et gardez vos coordonnées privées.')
   }
   const sent = await sql.query<{id: string}[]>(`${allowed}
+    , sent AS (
     INSERT INTO roulette_messages(room_id,author_id,body) SELECT pair_id,user_id,$4 FROM active
     WHERE can_write AND (SELECT count(*) FROM roulette_messages
       WHERE author_id=$1 AND sent_at > now() - interval '10 seconds') < 6
-    RETURNING id`, [user, seat, pair, body])
+    RETURNING id
+    ), counted AS (
+      UPDATE roulette_daily_stats s SET messages=s.messages+1 FROM active a
+      WHERE s.day=a.proposal_day AND s.team=a.team_pair AND EXISTS (SELECT 1 FROM sent)
+    ) SELECT id FROM sent`, [user, seat, pair, body])
   if (!sent.length) throw new LiveError(429, 'Envoi indisponible. Vérifiez la rencontre et patientez quelques secondes.')
 }
 export async function typing(user: string, seat: string, pair: string) {
   await sql.query(`${allowed} UPDATE roulette_queue q SET typing_at=now() FROM active a WHERE q.user_id=a.user_id`,[user,seat,pair])
+}
+
+// Both browsers can report the first decoded image. The primary room owner
+// provides one stable row for the pair, so concurrent reports count only once.
+export async function videoReceived(user: string, seat: string, pair: string) {
+  await sql.query(`${allowed}, seen AS (
+    UPDATE roulette_queue q SET video_seen=true
+    FROM active a JOIN roulette_rooms primary_room ON primary_room.id=a.pair_id
+    JOIN roulette_viewers v ON v.user_id=a.user_id
+    JOIN roulette_rooms incoming ON incoming.id=v.room_id AND incoming.host_id=a.peer_id
+    WHERE a.peer_camera AND q.pair_id=a.pair_id AND q.user_id=primary_room.host_id AND NOT q.video_seen
+    RETURNING a.proposal_day, a.team_pair
+  ) UPDATE roulette_daily_stats s SET video=s.video+1 FROM seen
+    WHERE s.day=seen.proposal_day AND s.team=seen.team_pair`, [user,seat,pair])
+}
+
+// Only aggregate counts leave the server. Ignore abandoned seats immediately on expiry.
+export async function roulettePresence() {
+  const [counts] = await sql.query<{waiting:number, pending:number, active:number, video:number}[]>(`${peers}
+    SELECT (SELECT count(*)::int FROM present WHERE pair_id IS NULL) AS waiting,
+      count(*) FILTER(WHERE NOT (accepted AND peer_accepted))::int AS pending,
+      count(*) FILTER(WHERE accepted AND peer_accepted)::int AS active,
+      count(*) FILTER(WHERE accepted AND peer_accepted AND (camera OR peer_camera))::int AS video
+    FROM duo WHERE user_id<peer_id`)
+  return counts
 }

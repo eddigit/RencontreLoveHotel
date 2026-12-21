@@ -9,7 +9,7 @@ import {
   CardTitle
 } from '@/components/ui/card'
 import { ProtectedRoute } from '@/components/protected-route'
-import { Users, Calendar, MessageSquare, BarChart3, ListChecks, Lightbulb, ShieldCheck, ArrowUpRight, Images } from 'lucide-react'
+import { Users, Calendar, MessageSquare, BarChart3, ListChecks, Lightbulb, ShieldCheck, ArrowUpRight, Images, Video } from 'lucide-react'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/auth-context'
 import MainLayout from '@/components/layout/main-layout'
@@ -73,6 +73,11 @@ export default function AdminPage () {
             <Link href='/admin/moderation' className='group flex items-center gap-4 rounded-2xl border border-[#d6bc87]/25 bg-[#15171b] p-5 transition hover:border-[#d6bc87]/60 focus-visible:ring-2 focus-visible:ring-[#d6bc87]'>
               <ShieldCheck aria-hidden='true' className='h-6 w-6 shrink-0 text-[#d6bc87]' />
               <div className='min-w-0 flex-1'><h2 className='text-xl font-bold text-white'>Modération</h2><p className='mt-1 text-sm text-white/70'>Examiner les alertes et ouvrir les dossiers concernés.</p></div>
+              <ArrowUpRight aria-hidden='true' className='h-5 w-5 shrink-0 text-[#d6bc87]' />
+            </Link>
+            <Link href='/admin/stats#chatroulette' className='group flex items-center gap-4 rounded-2xl border border-[#d6bc87]/25 bg-[#15171b] p-5 transition hover:border-[#d6bc87]/60 focus-visible:ring-2 focus-visible:ring-[#d6bc87]'>
+              <Video aria-hidden='true' className='h-6 w-6 shrink-0 text-[#d6bc87]' />
+              <div className='min-w-0 flex-1'><h2 className='text-xl font-bold text-white'>Chatroulette</h2><p className='mt-1 text-sm text-white/70'>Suivre les recherches, les rencontres, la vidéo et le chat privé en chiffres.</p></div>
               <ArrowUpRight aria-hidden='true' className='h-5 w-5 shrink-0 text-[#d6bc87]' />
             </Link>
           </section>
