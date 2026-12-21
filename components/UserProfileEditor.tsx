@@ -297,6 +297,12 @@ export function UserProfileEditor ({
             Une photo claire augmente fortement les demandes.
           </p>
           <Button asChild variant='outline' className='w-full border-white/12 bg-white/[0.04]'>
+            <a href='#couverture'>
+              <Images aria-hidden className='mr-2 h-4 w-4' />
+              Modifier la couverture
+            </a>
+          </Button>
+          <Button asChild variant='outline' className='w-full border-white/12 bg-white/[0.04]'>
             <Link href='/profile?tab=photos'>
               <Images className='mr-2 h-4 w-4' />
               Ajouter d&apos;autres photos

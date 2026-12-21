@@ -184,7 +184,7 @@ export default async function ProfilePage ({
       <div className='mx-auto w-full max-w-[1216px] px-1 pb-8 text-[#ecebe7] sm:px-6'>
         <div className='flex flex-wrap items-center justify-between gap-2 py-3'>
           <MemberProfileBackButton />
-          {owner && <Link href='/profile' className='inline-flex items-center gap-2 text-sm sm:hidden'><Pencil size={16} /> Mon profil</Link>}
+          {owner && <Link href='/profile' className='inline-flex min-h-11 items-center gap-2 text-sm min-[741px]:hidden'><Pencil size={16} /> Modifier mon profil</Link>}
           {canShowActions && <ProfileVisitTracker profileUserId={String(profile.user_id)} />}
           {currentUser?.role === 'admin' && profile.user_id && <StaffActivityDates key={profile.user_id} memberId={profile.user_id} />}
         </div>

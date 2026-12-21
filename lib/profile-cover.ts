@@ -1,6 +1,6 @@
 export const coverThemes = {
   joug: {
-    label: 'Joug', image: '/soiree-masquee.webp',
+    label: 'Joug', image: '/couvertures/joug.webp',
     ideas: ['Ce soir, je me laisse surprendre.', 'Un verre, un sourire et on improvise ?', 'Je n’ai rien prévu. C’est souvent comme ça que tout commence.']
   },
   classic: {
