@@ -1,5 +1,8 @@
 import Link from 'next/link'
 import { Heart } from 'lucide-react'
+import { commitStamp } from '@/lib/deployment-info'
+
+const commit = commitStamp(process.env.NEXT_PUBLIC_BUILD_VERSION, process.env.NEXT_PUBLIC_COMMIT_DATE)
 
 export function Footer () {
   return (
@@ -50,11 +53,19 @@ export function Footer () {
             </Link>*/}
           </nav>
 
-          <div className='flex flex-col items-center gap-1 text-sm text-muted-foreground md:items-end'>
+          <div className='flex w-full min-w-0 flex-col items-end gap-1.5 text-right text-sm text-muted-foreground md:w-auto md:shrink-0'>
             <span>
               &copy; {new Date().getFullYear()} Joug. Tous droits
               réservés.
             </span>
+            {commit && (
+              <span className='flex flex-wrap items-baseline justify-end gap-x-1.5 text-xs tabular-nums'>
+                <span>Commit <code>{commit.shortSha}</code></span>
+                {commit.date && <time dateTime={commit.date} title='Heure du commit à Paris' className='whitespace-nowrap'>
+                  {commit.parisTime} (Paris)
+                </time>}
+              </span>
+            )}
           </div>
         </div>
       </div>

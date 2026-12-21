@@ -27,3 +27,13 @@ export function formatDeploymentDate (
 export function getDeploymentLabel (info: DeploymentInfo) {
   return `Déploiement : ${formatDeploymentDate(info.deploymentDate)} · build ${info.buildNumber}`
 }
+
+export function commitStamp (sha?: string, date?: string) {
+  if (!sha || !/^[a-f0-9]{7,40}$/i.test(sha)) return null
+  const validDate = date && Number.isFinite(Date.parse(date)) ? date : null
+  return {
+    shortSha: sha.slice(0, 7),
+    date: validDate,
+    parisTime: validDate ? formatDeploymentDate(validDate) : null
+  }
+}
