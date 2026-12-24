@@ -55,6 +55,32 @@ describe('PostgreSQL database client', () => {
     expect(() => handler(pgError('Connection terminated unexpectedly'))).not.toThrow()
   })
 
+  it('replaces connections left idle while the function was suspended, never a busy pool', async () => {
+    const endMock = vi.fn().mockResolvedValue(undefined)
+    const created = { query: queryMock, on: onMock, end: endMock, totalCount: 1, idleCount: 1 }
+    poolConstructorMock.mockImplementationOnce(() => created as any)
+    queryMock.mockResolvedValue({ rows: [] })
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    const { executeQuery } = await import('../lib/db')
+
+    await executeQuery('SELECT 1')
+    clock.mockReturnValue(1_005_000)
+    await executeQuery('SELECT 1')
+    expect(poolConstructorMock).toHaveBeenCalledTimes(1)
+
+    created.idleCount = 0
+    clock.mockReturnValue(1_100_000)
+    await executeQuery('SELECT 1')
+    expect(endMock).not.toHaveBeenCalled()
+
+    created.idleCount = 1
+    clock.mockReturnValue(1_200_000)
+    await executeQuery('SELECT 1')
+    expect(poolConstructorMock).toHaveBeenCalledTimes(2)
+    expect(endMock).toHaveBeenCalledOnce()
+    clock.mockRestore()
+  })
+
   it('supports tagged-template SQL with positional parameters', async () => {
     queryMock.mockResolvedValueOnce({ rows: [{ id: 'user-1' }] })
 

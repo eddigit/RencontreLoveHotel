@@ -6,6 +6,7 @@ import { Pool, type PoolClient, type PoolConfig } from 'pg'
 import { log } from '@/utils/logger'
 
 let pool: Pool | null = null
+let lastUsedAt = 0
 
 type SqlProxy = {
   (strings: TemplateStringsArray, ...values: any[]): Promise<any[]>
@@ -82,6 +83,22 @@ function initPool() {
 
   pool = created
   return pool
+}
+
+/**
+ * A suspended function wakes up with connections the server closed meanwhile, and its idle timer
+ * did not run while it slept. The clock tells: past the idle delay, start again with a new pool.
+ */
+function currentPool() {
+  const now = Date.now()
+  const slept = now - lastUsedAt > (POOL_TUNING.idleTimeoutMillis ?? 0)
+  if (pool && slept && pool.totalCount > 0 && pool.idleCount === pool.totalCount) {
+    const stale = pool
+    pool = null
+    void stale.end().catch(() => {})
+  }
+  lastUsedAt = now
+  return initPool()
 }
 
 function readErrorCode(error: unknown) {
@@ -184,7 +201,7 @@ export async function executeQuery<T = any>(query: string, params: any[] = []): 
   let lastError: unknown
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     try {
-      const db = initPool()
+      const db = currentPool()
       const result = await db.query(query, params)
       return result.rows as T
     } catch (error) {
@@ -207,7 +224,7 @@ async function connectWithRetry(): Promise<PoolClient> {
   let lastError: unknown
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     try {
-      return await initPool().connect()
+      return await currentPool().connect()
     } catch (error) {
       lastError = error
       const retry = attempt < MAX_ATTEMPTS &&
