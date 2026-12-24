@@ -46,12 +46,23 @@ export async function protectedMember(userId: string, agent: McpAgent) {
   return member
 }
 
+/** Un blocage, dans un sens ou dans l'autre, interdit tout message de l'agent, quel que soit son rôle. */
+export async function refuseIfBlocked(agent: McpAgent, memberIds: string[]) {
+  const [blocked] = await sql.query<Array<{ ok: number }>>(
+    `SELECT 1 AS ok FROM user_blocks
+     WHERE (blocker_id = $1 AND blocked_id = ANY($2::uuid[])) OR (blocked_id = $1 AND blocker_id = ANY($2::uuid[])) LIMIT 1`,
+    [agent.id, memberIds]
+  )
+  if (blocked) throw new Error('Blocage entre ce membre et le compte de l’agent : message impossible.')
+}
+
 /** Message privé de l'agent (équipe Joug) vers un membre, dans leur conversation à deux. */
 export async function sendAgentMessage(agent: McpAgent, userId: string, content: string) {
   const [recipient] = await sql.query<Array<{ id: string; is_banned: boolean | null }>>('SELECT id, is_banned FROM users WHERE id = $1', [userId])
   if (!recipient) throw new Error('Destinataire introuvable.')
   if (recipient.is_banned) throw new Error('Destinataire banni : message non envoyé.')
   if (userId === agent.id) throw new Error('L’agent ne peut pas s’écrire à lui-même.')
+  await refuseIfBlocked(agent, [userId])
   const [existing] = await sql.query<Array<{ id: string }>>(
     `SELECT c.id FROM conversations c
      JOIN conversation_participants a ON a.conversation_id = c.id AND a.user_id = $1

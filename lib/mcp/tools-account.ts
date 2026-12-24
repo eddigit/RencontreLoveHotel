@@ -6,7 +6,7 @@ import { storeMatchAcceptance, storeMatchRefusal, storeMatchRequest } from '@/li
 import { isSyntheticMember } from '@/lib/synthetic-accounts'
 import type { McpAgent } from '@/lib/mcp/auth'
 import {
-  audit, bool, idProp, idsProp, int, limit, obj, protectedMember, reason, reasonProp, str, uuid,
+  audit, bool, idProp, idsProp, int, limit, obj, protectedMember, reason, reasonProp, refuseIfBlocked, str, uuid,
   type ToolDefinition
 } from '@/lib/mcp/tool-kit'
 
@@ -159,12 +159,10 @@ export const accountTools: ToolDefinition[] = [
     }).strict(),
     run: async ({ conversation_id, content, idempotency_key, in_reply_to_message_id, reason: why }, agent) => {
       await requireParticipant(agent, conversation_id)
-      const [blocked] = await sql.query<Array<{ ok: number }>>(
-        `SELECT 1 AS ok FROM conversation_participants p JOIN user_blocks b
-           ON (b.blocker_id = p.user_id AND b.blocked_id = $2) OR (b.blocker_id = $2 AND b.blocked_id = p.user_id)
-         WHERE p.conversation_id = $1 AND p.user_id <> $2 LIMIT 1`, [conversation_id, agent.id]
+      const others = await sql.query<Array<{ user_id: string }>>(
+        'SELECT user_id FROM conversation_participants WHERE conversation_id = $1 AND user_id <> $2', [conversation_id, agent.id]
       )
-      if (blocked) throw new Error('Blocage entre ce membre et le compte de l’agent : réponse impossible.')
+      await refuseIfBlocked(agent, others.map(other => other.user_id))
       if (in_reply_to_message_id) {
         const [seen] = await sql.query<Array<{ id: string }>>('SELECT id FROM messages WHERE id = $1 AND conversation_id = $2', [in_reply_to_message_id, conversation_id])
         if (!seen) throw new Error('Le message auquel vous répondez n’appartient pas à cette conversation.')

@@ -56,7 +56,7 @@ describe('agent account access', () => {
 })
 
 describe('message_reply', () => {
-  const participant = (text: string) => /FROM conversation_participants/.test(text) ? (/user_blocks/.test(text) ? [] : [{ ok: 1 }]) : null
+  const participant = (text: string) => /FROM conversation_participants/.test(text) ? [{ ok: 1, user_id: member }] : null
 
   it('refuses a conversation that does not belong to the agent', async () => {
     expect((await callTool('message_reply', reply, agent)).isError).toBe(true)
@@ -74,8 +74,11 @@ describe('message_reply', () => {
   })
 
   it('never writes to a member after a block, even as an administrator', async () => {
-    answer = text => /FROM conversation_participants/.test(text) ? [{ ok: 1 }] : []
-    expect((await callTool('message_reply', reply, { ...agent, admin: true })).content[0]!.text).toMatch(/Blocage/)
+    answer = text => /FROM conversation_participants/.test(text) ? [{ ok: 1, user_id: member }] : /FROM user_blocks/.test(text) ? [{ ok: 1 }] : /FROM users/.test(text) ? [{ id: member, role: 'user' }] : []
+    const admin = { ...agent, admin: true }
+    expect((await callTool('message_reply', reply, admin)).content[0]!.text).toMatch(/Blocage/)
+    expect((await callTool('member_message_send', { user_id: member, content: 'Bonjour', reason }, admin)).content[0]!.text).toMatch(/Blocage/)
+    expect(queries.some(q => /INSERT INTO (messages|conversations)/.test(q.text))).toBe(false)
     expect(deliver).not.toHaveBeenCalled()
   })
 
