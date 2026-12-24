@@ -21,9 +21,9 @@ class SupervisionProbe extends Error {
 
 /** Collects browser errors and buttons that lead nowhere. Public on purpose: sign-in can fail too. */
 export async function POST (request: NextRequest) {
-  // Vercel overwrites this header, a caller cannot choose it. The second limit does not depend on it.
+  // Vercel overwrites this header, a caller cannot choose it.
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'inconnu'
-  if (!rateLimit(`incident:${ip}`, 20, 60_000).success || !rateLimit('incident:all', 300, 60_000).success) return new NextResponse(null, { status: 429 })
+  if (!rateLimit(`incident:${ip}`, 20, 60_000).success) return new NextResponse(null, { status: 429 })
   const size = Number(request.headers.get('content-length'))
   if (!size || size > 4_000) return new NextResponse(null, { status: 413 })
 
@@ -32,6 +32,8 @@ export async function POST (request: NextRequest) {
   const { type, name, message, route, release } = parsed.data
   const session = await getServerSession(authOptions).catch(() => null)
   const memberId = session?.user?.id || null
+  // Separate shares: visitors cannot silence what members report.
+  if (!rateLimit(memberId ? 'incident:members' : 'incident:visitors', 300, 60_000).success) return new NextResponse(null, { status: 429 })
 
   if (type === 'probe') {
     if (!isSyntheticMember(memberId)) return new NextResponse(null, { status: 404 })
