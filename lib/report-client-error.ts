@@ -1,5 +1,8 @@
 type ClientIncident = { type: 'error' | 'rejection' | 'render' | 'silent-click'; name?: string; message?: string }
 
+/** Only a known verb is sent: a button label may contain a member's name. */
+export const CLICK_VERBS = ['accepter', 'refuser', 'envoyer', 'enregistrer', 'valider', 'publier', 'demander', 'supprimer', 'confirmer', 'ajouter', 'modifier', 'continuer', 'se connecter', 'signaler', 'bloquer', 'activer', 'participer', 'rejoindre']
+
 const sent = new Set<string>()
 
 // Not failures of Joug: interrupted navigation, browser extensions, harmless layout notice.

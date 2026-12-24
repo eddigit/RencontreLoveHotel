@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { recordIncident } from '@/lib/incidents'
+import { CLICK_VERBS } from '@/lib/report-client-error'
 import { rateLimit } from '@/lib/rate-limit'
 import { isSyntheticMember } from '@/lib/synthetic-accounts'
 
@@ -20,9 +21,11 @@ class SupervisionProbe extends Error {
 
 /** Collects browser errors and buttons that lead nowhere. Public on purpose: sign-in can fail too. */
 export async function POST (request: NextRequest) {
+  // Vercel overwrites this header, a caller cannot choose it. The second limit does not depend on it.
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'inconnu'
-  if (!rateLimit(`incident:${ip}`, 20, 60_000).success) return new NextResponse(null, { status: 429 })
-  if (Number(request.headers.get('content-length') || 0) > 4_000) return new NextResponse(null, { status: 413 })
+  if (!rateLimit(`incident:${ip}`, 20, 60_000).success || !rateLimit('incident:all', 300, 60_000).success) return new NextResponse(null, { status: 429 })
+  const size = Number(request.headers.get('content-length'))
+  if (!size || size > 4_000) return new NextResponse(null, { status: 413 })
 
   const parsed = report.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return new NextResponse(null, { status: 400 })
@@ -39,11 +42,12 @@ export async function POST (request: NextRequest) {
     kind: type === 'silent-click' ? 'business' : 'client',
     severity: type === 'silent-click' ? 'P2' : 'P3',
     title: type === 'silent-click'
-      ? `Clics répétés sans effet · ${message || 'bouton'}`
+      ? `Clics répétés sans effet · ${CLICK_VERBS.find(verb => verb === message) || 'bouton'}`
       : `${name || 'Error'} · ${message || ''}`,
     route,
-    release,
-    memberId
+    release: release || 'inconnue',
+    memberId,
+    fromBrowser: true
   })
   return new NextResponse(null, { status: 204 })
 }

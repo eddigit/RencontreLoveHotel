@@ -15,7 +15,7 @@ import { isPublicPath } from '@/lib/route-access'
 
 let ip = 0
 const post = (body: unknown, address = `10.0.0.${++ip}`) => POST(new NextRequest('https://example.test/api/incidents', {
-  method: 'POST', headers: { 'x-forwarded-for': address }, body: JSON.stringify(body)
+  method: 'POST', headers: { 'x-forwarded-for': address, 'content-length': String(JSON.stringify(body).length) }, body: JSON.stringify(body)
 }))
 
 describe('incident collection', () => {
@@ -57,6 +57,23 @@ describe('incident collection', () => {
     let last = 0
     for (let i = 0; i < 21; i++) last = (await post({ type: 'error', message: 'x' }, '10.9.9.9')).status
     expect(last).toBe(429)
+  })
+
+  it('lets a visitor only add to a count, within a separate share', async () => {
+    mocks.session.mockResolvedValue(null)
+    await post({ type: 'silent-click', message: 'Bonjour Jeanne' })
+    const visitor = mocks.query.mock.calls[0][1]
+    expect(visitor[2 + 1]).toBe('Clics répétés sans effet · bouton')
+    expect(visitor.slice(7, 9)).toEqual([10, true])
+    mocks.session.mockResolvedValue({ user: { id: 'member-1' } })
+    await post({ type: 'error', message: 'x' })
+    expect(mocks.query.mock.calls[1][1].slice(7, 9)).toEqual([30, true])
+  })
+
+  it('removes quoted text even with an apostrophe or a missing end', () => {
+    expect(sanitizeIncidentText("Refus \"j'aime Paul\" ici")).toBe('Refus <texte> ici')
+    expect(sanitizeIncidentText('Refus « secret sans fin')).toBe('Refus <texte>')
+    expect(sanitizeIncidentText("L'envoi a échoué")).toBe("L'envoi a échoué")
   })
 
   it('reserves the provoked failure to the technical accounts', async () => {

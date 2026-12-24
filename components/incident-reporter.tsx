@@ -1,13 +1,11 @@
 'use client'
 
 import { useEffect } from 'react'
-import { reportClientIncident } from '@/lib/report-client-error'
+import { CLICK_VERBS, reportClientIncident } from '@/lib/report-client-error'
 
 const CLICKS = 4
 const WINDOW_MS = 6_000
 const SETTLE_MS = 1_500
-/** Only a known verb is sent: a button label may contain a member's name. */
-const VERBS = /^(accepter|refuser|envoyer|enregistrer|valider|publier|demander|supprimer|confirmer|ajouter|modifier|continuer|se connecter|signaler|bloquer|activer|participer|rejoindre)\b/i
 
 /** Catches browser errors, and buttons clicked again and again while nothing changes around them. */
 export function IncidentReporter () {
@@ -43,7 +41,7 @@ export function IncidentReporter () {
       window.clearTimeout(current.timer)
       current.timer = window.setTimeout(() => {
         const ignored = current.times.length >= CLICKS && !current.changed && current.url === location.href && button.isConnected
-        if (ignored) reportClientIncident({ type: 'silent-click', message: button.textContent?.trim().match(VERBS)?.[0].toLowerCase() || 'bouton' })
+        if (ignored) reportClientIncident({ type: 'silent-click', message: CLICK_VERBS.find(verb => button.textContent?.trim().toLowerCase().startsWith(verb)) || 'bouton' })
         if (series === current) stop()
       }, SETTLE_MS)
     }

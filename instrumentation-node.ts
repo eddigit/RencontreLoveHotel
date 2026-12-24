@@ -32,7 +32,8 @@ export const recordRequestError: Instrumentation.onRequestError = async (error, 
     kind: 'server',
     // Unexpected failures are urgent; a refusal written by our own code is only counted.
     severity: failure?.code || (failure?.name && failure.name !== 'Error') ? 'P2' : 'P3',
-    title: `${failure?.name || 'Error'} · ${failure?.message || ''}${failure?.code ? ' · code ' + failure.code : ''}`,
+    // A coded error (database, network) may quote a member's text: its name and code are enough.
+    title: `${failure?.name || 'Error'} · ${failure?.code ? 'code ' + failure.code : failure?.message || ''}`,
     route: context.routePath || request.path,
     test: failure?.name === 'SupervisionProbe'
   })

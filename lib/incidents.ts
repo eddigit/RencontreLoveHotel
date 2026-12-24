@@ -15,11 +15,13 @@ export type IncidentInput = {
   /** Version that produced the event. A tab left open on an old version never reopens a fixed incident. */
   release?: string
   test?: boolean
+  /** Comes from a browser: new causes are capped, separately for visitors and for signed-in members. */
+  fromBrowser?: boolean
 }
 
 const BUILD = process.env.NEXT_PUBLIC_BUILD_VERSION || 'local'
-/** Anonymous visitors can reach the collector: bound how many distinct causes they can create. */
-const MAX_NEW_CLIENT_CAUSES_PER_HOUR = 30
+/** Anyone can reach the collector: a visitor can neither fill the register nor use up the members' share. */
+const MAX_NEW_CAUSES_PER_HOUR = { member: 30, visitor: 10 }
 
 /** Keeps the technical cause, drops anything that could identify a member or quote what they wrote. */
 export function sanitizeIncidentText (value: unknown, max = 160) {
@@ -27,7 +29,7 @@ export function sanitizeIncidentText (value: unknown, max = 160) {
     .replace(/https?:\/\/\S+/gi, '<url>')
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '<adresse>')
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22,}/gi, '<id>')
-    .replace(/(["'«“`])[^"'»”`]{0,400}(["'»”`])/g, '<texte>')
+    .replace(/"[^"]*("|$)|«[^»]*(»|$)|“[^”]*(”|$)|`[^`]*(`|$)|(?<![\p{L}\d])'[^']*('|$)/gu, '<texte>')
     .replace(/\b[A-Za-z0-9_-]{24,}\b/g, '<jeton>')
     .replace(/\d{3,}/g, '<n>')
     .replace(/\s+/g, ' ')
@@ -54,14 +56,18 @@ export async function recordIncident (input: IncidentInput) {
     const title = sanitizeIncidentText(input.title) || 'Erreur sans description'
     const route = incidentRoute(input.route)
     const release = (input.release || BUILD).replace(/[^\w.-]/g, '').slice(0, 40)
-    const fingerprint = createHash('sha256').update([test ? 'test' : '', input.kind, title, route].join('|')).digest('hex').slice(0, 40)
+    const visitor = Boolean(input.fromBrowser) && !input.memberId
+    // A visitor or an outdated tab only adds to the count: neither can reopen a fixed incident.
+    const countOnly = visitor || release !== BUILD
+    const fingerprint = createHash('sha256').update([test ? 'test' : '', visitor ? 'visitor' : '', input.kind, title, route].join('|')).digest('hex').slice(0, 40)
     await runWithoutIncidentSink(() => sql.query(
       `WITH recorded AS (
          INSERT INTO app_incidents AS i (fingerprint, kind, severity, title, route, release, is_test)
          SELECT $1, $2, $3, $4, $5, $6, $7
-         WHERE $2 <> 'client'
+         WHERE $8::int IS NULL
             OR EXISTS (SELECT 1 FROM app_incidents WHERE fingerprint = $1)
-            OR (SELECT COUNT(*) FROM app_incidents WHERE kind = 'client' AND first_seen_at > NOW() - INTERVAL '1 hour') < $8
+            OR (SELECT COUNT(*) FROM app_incidents i WHERE kind IN ('client', 'business') AND first_seen_at > NOW() - INTERVAL '1 hour'
+                AND EXISTS (SELECT 1 FROM app_incident_members m WHERE m.incident_id = i.id) = ($10::text IS NOT NULL)) < $8
          ON CONFLICT (fingerprint) DO UPDATE SET
            occurrences = i.occurrences + 1,
            last_seen_at = NOW(),
@@ -74,8 +80,8 @@ export async function recordIncident (input: IncidentInput) {
        INSERT INTO app_incident_members (incident_id, member_hash)
        SELECT id, $10::text FROM recorded WHERE $10::text IS NOT NULL
        ON CONFLICT DO NOTHING`,
-      [fingerprint, input.kind, input.severity || 'P2', title, route, release, test, MAX_NEW_CLIENT_CAUSES_PER_HOUR,
-        release !== BUILD, input.memberId ? memberHash(input.memberId) : null]
+      [fingerprint, input.kind, input.severity || 'P2', title, route, release, test,
+        input.fromBrowser ? MAX_NEW_CAUSES_PER_HOUR[visitor ? 'visitor' : 'member'] : null, countOnly, input.memberId ? memberHash(input.memberId) : null]
     ))
   } catch {
     // The database itself may be the incident: the outside probe covers that case.
