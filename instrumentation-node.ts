@@ -16,8 +16,8 @@ export function registerIncidents () {
   console.error = (...args: unknown[]) => {
     original(...args)
     const [label, failure] = args
-    // "⨯" lines are printed by Next.js itself: onRequestError already records them.
-    if (typeof label !== 'string' || /⨯|INVALID_CALLBACK_URL|Server Action|Server Reference/.test(label)) return
+    // "⨯" lines are printed by Next.js itself: onRequestError already records them. Node.js notices are not failures.
+    if (typeof label !== 'string' || /⨯|Warning:|INVALID_CALLBACK_URL|Server Action|Server Reference/.test(label)) return
     const error = failure as { name?: string; code?: string } | undefined
     sendToIncidentSink(label.slice(0, 160), { errorName: error?.name, errorCode: error?.code })
   }
