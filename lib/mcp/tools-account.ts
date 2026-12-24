@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { sql } from '@/lib/db'
 import { deliverMemberMessage } from '@/lib/member-message-service'
@@ -159,6 +159,12 @@ export const accountTools: ToolDefinition[] = [
     }).strict(),
     run: async ({ conversation_id, content, idempotency_key, in_reply_to_message_id, reason: why }, agent) => {
       await requireParticipant(agent, conversation_id)
+      const [blocked] = await sql.query<Array<{ ok: number }>>(
+        `SELECT 1 AS ok FROM conversation_participants p JOIN user_blocks b
+           ON (b.blocker_id = p.user_id AND b.blocked_id = $2) OR (b.blocker_id = $2 AND b.blocked_id = p.user_id)
+         WHERE p.conversation_id = $1 AND p.user_id <> $2 LIMIT 1`, [conversation_id, agent.id]
+      )
+      if (blocked) throw new Error('Blocage entre ce membre et le compte de l’agent : réponse impossible.')
       if (in_reply_to_message_id) {
         const [seen] = await sql.query<Array<{ id: string }>>('SELECT id FROM messages WHERE id = $1 AND conversation_id = $2', [in_reply_to_message_id, conversation_id])
         if (!seen) throw new Error('Le message auquel vous répondez n’appartient pas à cette conversation.')
@@ -241,15 +247,35 @@ export const accountTools: ToolDefinition[] = [
          WHERE u.id = $1 AND p.display_profile = TRUE AND u.onboarding_completed = TRUE LIMIT 1`, [user_id]
       )
       if (!visible || isSyntheticMember(user_id) || member.is_banned || (member.status || 'active') !== 'active') throw new Error('Ce profil n’est pas visible : demande impossible.')
-      const [usage] = await sql.query<Array<{ count: number }>>(
-        `SELECT COUNT(*)::int AS count FROM admin_audit_log
-         WHERE admin_id = $1 AND action = 'mcp_match_request_send' AND created_at > NOW() - INTERVAL '24 hours'`, [agent.id]
+      // The place is taken before counting: simultaneous calls can never exceed the limit.
+      const place = `match:${randomUUID()}`
+      const release = () => sql.query('DELETE FROM mcp_idempotency_keys WHERE agent_id = $1 AND idempotency_key = $2', [agent.id, place])
+      const [reserved] = await sql.query<Array<{ created_at: Date }>>(
+        `INSERT INTO mcp_idempotency_keys (agent_id, idempotency_key, tool, request_hash) VALUES ($1, $2, 'match_request_send', $3) RETURNING created_at`,
+        [agent.id, place, user_id]
       )
-      if (Number(usage?.count || 0) >= MATCH_REQUESTS_PER_DAY) throw new Error(`Limite atteinte : ${MATCH_REQUESTS_PER_DAY} demandes par 24 heures.`)
+      const [usage] = await sql.query<Array<{ count: number }>>(
+        `SELECT COUNT(*)::int AS count FROM mcp_idempotency_keys
+         WHERE agent_id = $1 AND tool = 'match_request_send' AND created_at > NOW() - INTERVAL '24 hours'`, [agent.id]
+      )
+      const used = Number(usage?.count || 0)
+      if (used > MATCH_REQUESTS_PER_DAY) {
+        await release()
+        throw new Error(`Limite atteinte : ${MATCH_REQUESTS_PER_DAY} demandes par 24 heures.`)
+      }
       const result = await storeMatchRequest(agent.id, user_id, { type: 'profile', source: 'mcp_agent' }, async () => null)
-      if (!result.success) throw new Error(result.error)
+      if (!result.success) {
+        // A notification failure after the request was stored still counts, and is still audited.
+        const [stored] = await sql.query<Array<{ id: string }>>(
+          `SELECT id FROM user_matches WHERE user_id_1 = $1 AND user_id_2 = $2 AND status = 'pending' AND updated_at >= $3`, [agent.id, user_id, reserved!.created_at]
+        )
+        if (!stored) {
+          await release()
+          throw new Error(result.error)
+        }
+      }
       await audit(agent, 'match_request_send', 'user', user_id, why)
-      return { success: true, remaining_today: MATCH_REQUESTS_PER_DAY - Number(usage?.count || 0) - 1 }
+      return { success: true, remaining_today: MATCH_REQUESTS_PER_DAY - used }
     }
   },
   {

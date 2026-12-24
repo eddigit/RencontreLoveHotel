@@ -56,7 +56,7 @@ describe('agent account access', () => {
 })
 
 describe('message_reply', () => {
-  const participant = (text: string) => /FROM conversation_participants/.test(text) ? [{ ok: 1 }] : null
+  const participant = (text: string) => /FROM conversation_participants/.test(text) ? (/user_blocks/.test(text) ? [] : [{ ok: 1 }]) : null
 
   it('refuses a conversation that does not belong to the agent', async () => {
     expect((await callTool('message_reply', reply, agent)).isError).toBe(true)
@@ -71,6 +71,12 @@ describe('message_reply', () => {
     expect(deliver).toHaveBeenCalledWith({ conversationId: conversation, senderId: agent.id, content: 'Bonjour', attachments: [] })
     expect(audits()).toHaveLength(1)
     expect(JSON.stringify(audits()[0]!.params)).not.toContain('Bonjour')
+  })
+
+  it('never writes to a member after a block, even as an administrator', async () => {
+    answer = text => /FROM conversation_participants/.test(text) ? [{ ok: 1 }] : []
+    expect((await callTool('message_reply', reply, { ...agent, admin: true })).content[0]!.text).toMatch(/Blocage/)
+    expect(deliver).not.toHaveBeenCalled()
   })
 
   it('returns the first result on replay and refuses the key for another text', async () => {
@@ -118,11 +124,11 @@ describe('match requests', () => {
     answer = text => /FROM user_matches/.test(text) ? [{ member_id: member, state: 'pending' }] : /FROM users WHERE id/.test(text) ? [{ id: member, role: 'admin', status: 'active' }] : []
     expect((await callTool('match_request_decide', { request_id: match, decision: 'decline', reason }, agent)).isError).toBe(true)
     expect((await callTool('match_request_send', { user_id: member, reason }, agent)).isError).toBe(true)
-    let count = 10
-    answer = text => /admin_audit_log\s+WHERE/.test(text) ? [{ count }] : /FROM users WHERE id/.test(text) ? [{ id: member, role: 'user', status: 'active' }] : [{ ok: 1 }]
+    let count = 11
+    answer = text => /COUNT/.test(text) ? [{ count }] : /RETURNING created_at/.test(text) ? [{ created_at: new Date() }] : /FROM users WHERE id/.test(text) ? [{ id: member, role: 'user', status: 'active' }] : [{ ok: 1 }]
     expect((await callTool('match_request_send', { user_id: member, reason }, agent)).content[0]!.text).toMatch(/Limite/)
     expect(refuse).not.toHaveBeenCalled(); expect(request).not.toHaveBeenCalled()
-    count = 3; request.mockResolvedValue({ success: true })
+    count = 4; request.mockResolvedValue({ success: true })
     expect(data(await callTool('match_request_send', { user_id: member, reason }, agent))).toMatchObject({ success: true, remaining_today: 6 })
   })
 })
