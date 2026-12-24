@@ -10,7 +10,8 @@ describe('member profile dark redesign', () => {
     expect(page).toContain("bg-[#111821]")
     expect(page).toContain("text-[#ecebe7]")
     expect(page).toContain("text-[#c9c7c2]")
-    expect(page).toContain("bg-graphite")
+    expect(page).toContain('<MatchRequestDecision')
+    expect(readFileSync('components/match-request-decision.tsx', 'utf8')).toContain('bg-graphite')
     expect(page).toContain("size-32 shrink-0 rounded-full")
     for (const section of ['descriptif', 'gouts', 'galerie', 'mots']) {
       expect(page).toContain(`id='${section}'`)

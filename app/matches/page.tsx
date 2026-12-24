@@ -2,7 +2,7 @@
 
 import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
 import { PresenceDot } from '@/components/presence-dot'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -83,6 +83,8 @@ export default function MatchesPage () {
   const [incoming, setIncoming] = useState<MatchProfile[]>([])
   const [outgoing, setOutgoing] = useState<MatchProfile[]>([])
   const [acceptingId, setAcceptingId] = useState<string | null>(null)
+  const errorRef = useRef<HTMLDivElement>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!authLoading && !user?.id) {
@@ -118,6 +120,11 @@ export default function MatchesPage () {
     setActiveTab(tabFromSearchParams(new URLSearchParams(searchParamString)))
   }, [searchParamString])
 
+  // On a phone the message sits above the list: bring it into view so no click looks ignored.
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [error])
+
   async function acceptIncoming (profile: MatchProfile) {
     if (acceptingId) return
     if (!user?.id) return
@@ -149,23 +156,39 @@ export default function MatchesPage () {
   }
 
   async function rejectIncoming (profile: MatchProfile) {
-    if (!user?.id) return
-    const result = await declineMatchRequest(profile.id, user.id)
-    if (result.success) {
-      setIncoming(items => items.filter(item => item.id !== profile.id))
-      return
+    if (!user?.id || busyId) return
+    setBusyId(profile.id)
+    setError(null)
+    try {
+      const result = await declineMatchRequest(profile.id, user.id)
+      if (result.success) {
+        setIncoming(items => items.filter(item => item.id !== profile.id))
+        return
+      }
+      setError(result.error || "La demande n'a pas pu être refusée.")
+    } catch (err) {
+      if (!recoverFromStaleServerAction(err)) setError("La demande n'a pas pu être refusée. Vérifiez votre connexion puis réessayez.")
+    } finally {
+      setBusyId(null)
     }
-    setError(result.error || "La demande n'a pas pu être refusée.")
   }
 
   async function removeAccepted (profile: MatchProfile) {
-    if (!user?.id) return
-    const result = await removeMatch(user.id, profile.id)
-    if (result.success) {
-      setMatches(items => items.filter(item => item.id !== profile.id))
-      return
+    if (!user?.id || busyId) return
+    setBusyId(profile.id)
+    setError(null)
+    try {
+      const result = await removeMatch(user.id, profile.id)
+      if (result.success) {
+        setMatches(items => items.filter(item => item.id !== profile.id))
+        return
+      }
+      setError(result.error || "Le match n'a pas pu être supprimé.")
+    } catch (err) {
+      if (!recoverFromStaleServerAction(err)) setError("Le match n'a pas pu être supprimé. Vérifiez votre connexion puis réessayez.")
+    } finally {
+      setBusyId(null)
     }
-    setError(result.error || "Le match n'a pas pu être supprimé.")
   }
 
   if (authLoading || !user?.id) return null
@@ -195,7 +218,7 @@ export default function MatchesPage () {
             </div>
 
             {error && (
-              <div className='rounded-2xl border border-red-400/25 bg-red-500/10 p-4 text-sm text-red-100'>
+              <div role='alert' ref={errorRef} className='rounded-2xl border border-red-400/25 bg-red-500/10 p-4 text-sm text-red-100'>
                 {error}
               </div>
             )}
@@ -231,7 +254,7 @@ export default function MatchesPage () {
                             Écrire
                           </Link>
                         </Button>
-                        <Button onClick={() => removeAccepted(profile)} variant='outline' className='border-white/12 bg-white/[0.04]'>
+                        <Button onClick={() => removeAccepted(profile)} disabled={busyId === profile.id} aria-label='Supprimer le match' variant='outline' className='border-white/12 bg-white/[0.04]'>
                           <X className='h-4 w-4' />
                         </Button>
                       </>
@@ -249,13 +272,13 @@ export default function MatchesPage () {
                       <>
                         <Button
                           onClick={() => acceptIncoming(profile)}
-                          disabled={acceptingId === profile.id}
+                          disabled={acceptingId === profile.id || busyId === profile.id}
                           className='flex-1 bg-[#21b56f] text-white hover:bg-[#27c87c]'
                         >
                           <Check className='mr-2 h-4 w-4' />
                           {acceptingId === profile.id ? 'Acceptation...' : 'Accepter'}
                         </Button>
-                        <Button onClick={() => rejectIncoming(profile)} variant='outline' className='flex-1 border-white/12 bg-white/[0.04]'>
+                        <Button onClick={() => rejectIncoming(profile)} disabled={busyId === profile.id || acceptingId === profile.id} variant='outline' className='flex-1 border-white/12 bg-white/[0.04]'>
                           <X className='mr-2 h-4 w-4' />
                           Refuser
                         </Button>

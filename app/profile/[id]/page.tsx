@@ -14,13 +14,14 @@ import { directoryProfileTypeLabel, seekingProfileTypeOptions } from '@/lib/memb
 import { PresenceDot } from '@/components/presence-dot'
 import Image from 'next/image'
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import { getServerSession } from 'next-auth/next'
 import { CalendarHeart, Heart, MapPin, Wine, ChevronRight, Images, LockKeyhole, MessagesSquare, UserRound, Sparkles, Pencil } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import MainLayout from '@/components/layout/main-layout'
 import { MatchRequestButton } from '@/components/match-request-button'
+import { MatchRequestDecision } from '@/components/match-request-decision'
 import { ProfileMessageForm } from '@/components/profile-message-form'
 import { UserGallery } from '@/components/UserGallery'
 import { MemberPrivateAlbum } from '@/components/member-private-album'
@@ -36,8 +37,6 @@ import { defaultMemberImage } from '@/lib/default-member-image'
 import { displayMemberName } from '@/lib/display-member-name'
 import { isUserRecentlySeen } from '@/lib/presence'
 import {
-  acceptMatchRequest,
-  declineMatchRequest,
   getMatchStatus,
   getUserProfile
 } from '@/actions/user-actions'
@@ -131,34 +130,20 @@ export default async function ProfilePage ({
     )}
 
     {matchStatus && matchStatus.status === 'pending' && !isRequester && (
-      <div className='flex gap-2'>
-        <form
-          action={async () => {
-            'use server'
-            const accepted = await acceptMatchRequest(
-              matchStatus.user_id_1,
-              matchStatus.user_id_2
-            )
-            if (accepted?.conversationId) redirect(`/messages/${accepted.conversationId}`)
-          }}
-        >
-          <Button type='submit' className='w-full rounded-2xl bg-graphite text-graphite-ink hover:bg-graphite-hover'>
-            Accepter
-          </Button>
-        </form>
-        <form
-          action={async () => {
-            'use server'
-            await declineMatchRequest(
-              matchStatus.user_id_1,
-              matchStatus.user_id_2
-            )
-          }}
-        >
-          <Button type='submit' variant='outline' className='w-full rounded-2xl border-[#111821] bg-[#0a0f15] text-[#ecebe7] hover:bg-[#111821]'>
-            Refuser
-          </Button>
-        </form>
+      <MatchRequestDecision requesterId={String(profile.user_id)} receiverId={String(currentUser.id)} />
+    )}
+
+    {matchStatus && matchStatus.status === 'expired' && (
+      <div className='flex flex-col gap-2'>
+        <p className='text-sm text-[#c9c7c2]'>
+          {isRequester
+            ? 'Votre demande est restée sans réponse pendant 30 jours et a expiré.'
+            : 'Ce membre vous avait envoyé une demande. Elle a expiré après 30 jours : proposez-lui un nouveau match.'}
+        </p>
+        <MatchRequestButton
+          currentUserId={String(currentUser.id)}
+          profileUserId={String(profile.user_id)}
+        />
       </div>
     )}
 

@@ -27,7 +27,7 @@ describe('matches V2 page', () => {
     expect(page).toContain('acceptingId')
     expect(page).toContain('if (acceptingId) return')
     expect(page).toContain('response.headers.get')
-    expect(page).toContain('disabled={acceptingId === profile.id}')
+    expect(page).toContain('disabled={acceptingId === profile.id || busyId === profile.id}')
     expect(page).toContain('Acceptation...')
   })
 })

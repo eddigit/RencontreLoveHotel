@@ -3,6 +3,7 @@ import { useState, useTransition } from "react"
 import { Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { sendMatchRequest } from "@/actions/user-actions"
+import { recoverFromStaleServerAction } from "@/lib/server-action-recovery"
 
 export function MatchRequestButton({ currentUserId, profileUserId }: { currentUserId: string, profileUserId: string }) {
   const [pending, startTransition] = useTransition()
@@ -12,12 +13,18 @@ export function MatchRequestButton({ currentUserId, profileUserId }: { currentUs
   const handleSend = () => {
     setError("")
     startTransition(async () => {
-      const result = await sendMatchRequest(currentUserId, profileUserId)
-      if (result.success) {
-        setStatus("sent")
-      } else {
+      try {
+        const result = await sendMatchRequest(currentUserId, profileUserId)
+        if (result.success) {
+          setStatus("sent")
+          return
+        }
         setStatus("error")
         setError(result.error || "Erreur lors de l'envoi de la demande.")
+      } catch (err) {
+        if (recoverFromStaleServerAction(err)) return
+        setStatus("error")
+        setError("La demande n'a pas pu être envoyée. Vérifiez votre connexion puis réessayez.")
       }
     })
   }
@@ -31,7 +38,7 @@ export function MatchRequestButton({ currentUserId, profileUserId }: { currentUs
       <Button type="button" onClick={handleSend} disabled={pending} className="bg-graphite text-graphite-ink hover:bg-graphite-hover border-0">
         <Heart className="mr-1 h-4 w-4" />{pending ? "Envoi…" : "Demander un match"}
       </Button>
-      {status === "error" && <span className="text-red-500 text-sm">{error}</span>}
+      {status === "error" && <span role="alert" className="text-red-500 text-sm">{error}</span>}
     </div>
   )
 }

@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     // Accept the match
     const result = await acceptMatchRequest(requesterId, receiverId)
     if (!result.success) {
-      return NextResponse.json({ success: false, error: result.error || "Failed to accept match" }, { status: 500 })
+      return NextResponse.json({ success: false, error: result.error || "La demande n'a pas pu être acceptée." }, { status: result.code === 'not_pending' ? 409 : 500 })
     }
     return NextResponse.json({ success: true, conversationId: result.conversationId })
   } catch (err) {

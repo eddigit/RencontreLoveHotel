@@ -4,6 +4,7 @@ import { ensureOptionsTable, readSiteOption } from '@/lib/site-options'
 import { sql, withTransaction } from "@/lib/db"
 import { calculateMatchScore, isMutuallyTargeted } from "@/utils/matching-algorithm"
 import { createNotificationInternal as createNotification } from '@/lib/notification-service'
+import { isSyntheticEmail, SYNTHETIC_EMAIL_DOMAIN } from '@/lib/synthetic-accounts'
 import { FilterOptions } from "@/components/advanced-filters";
 import type { UserProfile } from "@/utils/matching-algorithm"
 import {
@@ -43,6 +44,7 @@ export async function getUserProfile(userId: string) {
 async function readUserProfile(userId: string, forMatching: boolean) {
   const currentUser = await requireCurrentUser()
   const privateAccess = currentUser.id === userId || currentUser.role === 'admin'
+  const syntheticViewer = isSyntheticEmail(currentUser.email)
   const user = await sql`
     SELECT
       u.id AS user_id,
@@ -85,7 +87,8 @@ async function readUserProfile(userId: string, forMatching: boolean) {
     FROM users u
     LEFT JOIN user_profiles up ON u.id = up.user_id
     WHERE u.id = ${userId} AND (${privateAccess} OR (
-      up.display_profile IS TRUE AND COALESCE(u.is_banned, false) = false
+      (up.display_profile IS TRUE OR (${syntheticViewer} AND u.email LIKE ${'%' + SYNTHETIC_EMAIL_DOMAIN}))
+      AND COALESCE(u.is_banned, false) = false
       AND COALESCE(u.status, 'active') = 'active'
       AND NOT EXISTS (SELECT 1 FROM user_blocks b
         WHERE (b.blocker_id = ${currentUser.id} AND b.blocked_id = u.id)
@@ -953,6 +956,20 @@ export async function sendMatchRequest(
   }
 }
 
+/** Tells the member why a request can no longer be answered. Never throws. */
+async function explainUnavailableRequest(requesterId: string, receiverId: string) {
+  const [request] = await sql`
+    SELECT status, (expires_at IS NOT NULL AND expires_at <= NOW()) AS expired
+    FROM user_matches
+    WHERE user_id_1 = ${requesterId} AND user_id_2 = ${receiverId}
+    LIMIT 1
+  `.catch(() => [])
+  if (request?.status === 'accepted') return 'Vous êtes déjà en match avec ce membre.'
+  if (request?.status === 'rejected') return 'Cette demande a déjà été refusée.'
+  if (request?.expired) return 'Cette demande a expiré après 30 jours. Vous pouvez envoyer une nouvelle demande depuis la fiche du membre.'
+  return "Cette demande n'est plus disponible."
+}
+
 // Accept a match request (receiver accepts request from requester)
 export async function acceptMatchRequest(requesterId: string, receiverId: string) {
   await requireSameUserOrAdmin(receiverId)
@@ -1015,33 +1032,47 @@ export async function acceptMatchRequest(requesterId: string, receiverId: string
     )
     const conversationId = result[0]?.conversation_id
     if (!conversationId) {
-      return { success: false, error: "Aucune demande à accepter." }
+      return { success: false, code: 'not_pending' as const, error: await explainUnavailableRequest(requesterId, receiverId) }
     }
-    // Send notification to requester
-    await createNotification({
-      userId: requesterId,
-      type: 'match_accepted',
-      title: 'Votre demande de match a été acceptée',
-      description: 'Votre demande de match a été acceptée !',
-      link: `/messages/${conversationId}`,
-    })
-    await sendMemberActivityEmail({
-      recipientId: requesterId,
-      purpose: 'match_alert',
-      notificationKey: `match-accepted:${conversationId}`,
-      subject: 'Nouvelle notification sur votre compte',
-      text: 'Votre demande de contact a été acceptée. Connectez-vous pour continuer l’échange.',
-      path: `/messages/${conversationId}`
-    })
-    await trackProductEvent({
-      eventName: 'match_accepted',
-      userId: receiverId,
-      subjectId: requesterId,
-      metadata: { surface: 'matches' }
-    })
+    // The match is already saved: a failing side effect must not be reported as a failed acceptance.
+    const effects = await Promise.allSettled([
+      createNotification({
+        userId: requesterId,
+        type: 'match_accepted',
+        title: 'Votre demande de match a été acceptée',
+        description: 'Votre demande de match a été acceptée !',
+        link: `/messages/${conversationId}`,
+      }),
+      sendMemberActivityEmail({
+        recipientId: requesterId,
+        purpose: 'match_alert',
+        notificationKey: `match-accepted:${conversationId}`,
+        subject: 'Nouvelle notification sur votre compte',
+        text: 'Votre demande de contact a été acceptée. Connectez-vous pour continuer l’échange.',
+        path: `/messages/${conversationId}`
+      }),
+      trackProductEvent({
+        eventName: 'match_accepted',
+        userId: receiverId,
+        subjectId: requesterId,
+        metadata: { surface: 'matches' }
+      })
+    ])
+    for (const effect of effects) {
+      if (effect.status === 'rejected') {
+        log('error', 'Match acceptance side effect failed', {
+          operation: 'acceptMatchRequest',
+          errorName: effect.reason instanceof Error ? effect.reason.name : 'UnknownError'
+        })
+      }
+    }
     return { success: true, conversationId }
   } catch (error) {
-    return { success: false, error: "Erreur lors de l'acceptation." }
+    log('error', 'Match acceptance failed', {
+      operation: 'acceptMatchRequest',
+      errorName: error instanceof Error ? error.name : 'UnknownError'
+    })
+    return { success: false, error: "Erreur lors de l'acceptation. Réessayez dans un instant." }
   }
 }
 
@@ -1056,13 +1087,18 @@ export async function declineMatchRequest(requesterId: string, receiverId: strin
           updated_at = CURRENT_TIMESTAMP
       WHERE user_id_1 = ${requesterId} AND user_id_2 = ${receiverId} AND status = 'pending'
         AND (expires_at IS NULL OR expires_at > NOW())
+      RETURNING id
     `
-    if ((result as any).rowCount === 0) {
-      return { success: false, error: "Aucune demande à refuser." }
+    if (result.length === 0) {
+      return { success: false, code: 'not_pending' as const, error: await explainUnavailableRequest(requesterId, receiverId) }
     }
     return { success: true }
   } catch (error) {
-    return { success: false, error: "Erreur lors du refus." }
+    log('error', 'Match decline failed', {
+      operation: 'declineMatchRequest',
+      errorName: error instanceof Error ? error.name : 'UnknownError'
+    })
+    return { success: false, error: "Erreur lors du refus. Réessayez dans un instant." }
   }
 }
 
@@ -1082,10 +1118,9 @@ export async function removeMatch(userId1: string, userId2: string) {
       DELETE FROM user_matches
       WHERE (user_id_1 = ${userId1} AND user_id_2 = ${userId2} AND status = \'accepted\')
          OR (user_id_1 = ${userId2} AND user_id_2 = ${userId1} AND status = \'accepted\')
+      RETURNING id
     `
-    // Assuming 'sql' result for DELETE has a 'rowCount' property.
-    // Using 'as any' to bypass potential overly generic typing from the sql tag.
-    if ((result as any).rowCount === 0) {
+    if (result.length === 0) {
       log('info', 'No accepted match to remove', { operation: 'removeMatch' });
       return { success: true, message: "No active match to remove or already removed." };
     }
@@ -1100,10 +1135,14 @@ export async function removeMatch(userId1: string, userId2: string) {
   }
 }
 
-// Get the match status between two users (returns 'pending', 'accepted', 'rejected', or null)
+// Get the match status between two users (returns 'pending', 'expired', 'accepted', 'rejected', or null)
 export async function getMatchStatus(userA: string, userB: string) {
   const match = await sql`
-    SELECT status, user_id_1, user_id_2 FROM user_matches
+    SELECT user_id_1, user_id_2,
+      -- An unanswered request past its deadline can no longer be accepted: never offer it as pending.
+      CASE WHEN status = 'pending' AND expires_at IS NOT NULL AND expires_at <= NOW()
+        THEN 'expired' ELSE status END AS status
+    FROM user_matches
     WHERE (user_id_1 = ${userA} AND user_id_2 = ${userB})
        OR (user_id_1 = ${userB} AND user_id_2 = ${userA})
     LIMIT 1
