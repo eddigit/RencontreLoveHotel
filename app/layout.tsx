@@ -13,6 +13,7 @@ import { iphoneStartupImages } from '@/lib/pwa-splash'
 import { InstallAppBanner } from '@/components/install-app-banner'
 import { PublicAnalytics } from '@/components/public-analytics'
 import { MoodWelcomeGate } from '@/components/mood-welcome-gate'
+import { IncidentReporter } from '@/components/incident-reporter'
 import { PushInviteBanner } from '@/components/push-invite-banner'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -51,6 +52,7 @@ export default function RootLayout ({
         className={`${inter.className} bg-[#0d0e11] text-[#f1eee8]`}
         suppressHydrationWarning
       >
+        <IncidentReporter />
         <Providers>
           <SiteShell>{children}</SiteShell>
           <PwaUpdateNotification />

@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
+
 type LogLevel = 'info' | 'warn' | 'error' | 'security'
 
 interface LogEntry {
@@ -54,6 +56,26 @@ export function sanitizeMeta(meta?: Record<string, any>) {
   return Object.keys(safe).length > 0 ? safe : undefined
 }
 
+type IncidentSink = (message: string, meta?: Record<string, string | number | boolean | null>) => void
+
+// Next.js may load this file once per bundle: the sink is shared through globalThis.
+const shared = globalThis as typeof globalThis & { __jougIncidentSink?: IncidentSink; __jougSinkGuard?: AsyncLocalStorage<true> }
+const guard = shared.__jougSinkGuard ??= new AsyncLocalStorage<true>()
+
+export function setIncidentSink (sink: IncidentSink) {
+  shared.__jougIncidentSink = sink
+}
+
+/** While supervision writes its own record, a database failure must not trigger a new record. */
+export function runWithoutIncidentSink<T> (operation: () => Promise<T>) {
+  return guard.run(true, operation)
+}
+
+export function sendToIncidentSink (message: string, meta?: Record<string, any>) {
+  if (guard.getStore()) return
+  try { shared.__jougIncidentSink?.(message, sanitizeMeta(meta)) } catch { /* Logging never fails the request. */ }
+}
+
 export function log(level: LogLevel, message: string, meta?: Record<string, any>) {
   const safeMeta = sanitizeMeta(meta)
   const entry: LogEntry = {
@@ -63,9 +85,9 @@ export function log(level: LogLevel, message: string, meta?: Record<string, any>
     meta: safeMeta,
   }
 
-  // En production, vous pourriez envoyer à un service de logging
+  if (level === 'error') sendToIncidentSink(message, safeMeta)
+
   if (process.env.NODE_ENV === 'production') {
-    // TODO: Envoyer à un service de logging externe (Datadog, Sentry, etc.)
     console.log(JSON.stringify(entry))
   } else {
     // En développement, affichage coloré

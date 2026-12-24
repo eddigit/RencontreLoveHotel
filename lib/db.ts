@@ -1,6 +1,7 @@
 import { config } from 'dotenv';
 config();
 
+import { attachDatabasePool } from '@vercel/functions'
 import { Pool, type PoolClient, type PoolConfig } from 'pg'
 import { log } from '@/utils/logger'
 
@@ -29,6 +30,21 @@ const POOL_TUNING: Pick<
 const MAX_ATTEMPTS = 3
 const RETRY_BASE_DELAY_MS = 150
 
+/** `pg` already checks the certificate for these modes: naming it silences a warning logged as an error. */
+export function withExplicitSslMode (url: string) {
+  return url.replace(/([?&]sslmode=)(prefer|require|verify-ca)(?=&|$)/, '$1verify-full')
+}
+
+/** PostgreSQL quotes the rejected row (a member's text) in these fields: they must never reach the logs. */
+function withoutRowContent (error: unknown) {
+  if (error && typeof error === 'object') {
+    for (const field of ['detail', 'where', 'internalQuery']) {
+      if (field in error) (error as Record<string, unknown>)[field] = undefined
+    }
+  }
+  return error
+}
+
 function initPool() {
   if (pool) return pool
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL
@@ -39,7 +55,7 @@ function initPool() {
   }
 
   const created = new Pool({
-    connectionString: databaseUrl,
+    connectionString: withExplicitSslMode(databaseUrl),
     ssl:
       process.env.DATABASE_SSL === 'true'
         ? {
@@ -60,6 +76,9 @@ function initPool() {
       })
     })
   }
+
+  // Closes idle connections before Vercel suspends the function, instead of finding them dead later.
+  if (process.env.VERCEL) attachDatabasePool(created)
 
   pool = created
   return pool
@@ -181,7 +200,7 @@ export async function executeQuery<T = any>(query: string, params: any[] = []): 
       await wait(RETRY_BASE_DELAY_MS * attempt)
     }
   }
-  throw lastError
+  throw withoutRowContent(lastError)
 }
 
 async function connectWithRetry(): Promise<PoolClient> {
@@ -211,7 +230,7 @@ export async function withTransaction<T>(operation: (client: PoolClient) => Prom
   } catch (error) {
     broken = isStaleConnectionError(error) || isConnectionSetupError(error)
     try { await client.query('ROLLBACK') } catch {}
-    throw error
+    throw withoutRowContent(error)
   } finally {
     // Une connexion cassée est détruite au lieu d'être remise dans le pool.
     client.release(broken ? true : undefined)

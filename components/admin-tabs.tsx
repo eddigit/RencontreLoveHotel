@@ -19,6 +19,7 @@ const tabs = [
   { label: 'Modération', href: '/admin/moderation' },
   { label: 'Emails', href: '/admin/email-campaigns' },
   { label: 'Conciergerie', href: '/admin/conciergerie' },
+  { label: 'Incidents', href: '/admin/incidents' },
   { label: 'Diagnostic', href: '/admin/diagnostic' },
   { label: 'Roadmap', href: '/admin/roadmap' },
   { label: 'Paramètres', href: '/admin/options' }

@@ -22,6 +22,8 @@ type CreateWallPostInput = {
   body?: string
   eventId?: string | null
   durationHours?: number
+  venue?: string
+  guestCapacity?: number
   image?: File | null
 }
 
@@ -109,6 +111,8 @@ function normalizeCreateWallPostInput(input: CreateWallPostInput | FormData): Cr
       body: getFormDataString(input, 'body') || '',
       eventId: getFormDataString(input, 'eventId') || null,
       durationHours: duration ? Number(duration) : undefined,
+      venue: getFormDataString(input, 'venue'),
+      guestCapacity: Number(getFormDataString(input, 'guestCapacity')) || undefined,
       image: getNonEmptyFile(input.get('image'))
     }
   }
@@ -374,6 +378,8 @@ export async function createWallPost(input: CreateWallPostInput | FormData) {
 
   let eventId: string | null = null
   let expiresAt: Date | null = null
+  let venue: string | null = null
+  let guestCapacity: number | null = null
 
   if (type === 'evenement' && normalizedInput.eventId) {
     eventId = normalizedInput.eventId
@@ -383,6 +389,15 @@ export async function createWallPost(input: CreateWallPostInput | FormData) {
   if (type === 'dispo_rideaux_ouverts') {
     const durationHours = normalizeDurationHours(normalizedInput.durationHours)
     expiresAt = new Date(Date.now() + durationHours * 60 * 60 * 1000)
+    // The database refuses this type without a place, a start and a number of guests.
+    if (normalizedInput.venue !== 'chatelet' && normalizedInput.venue !== 'pigalle') {
+      throw new Error('Choisissez un lieu : Châtelet ou Pigalle')
+    }
+    venue = normalizedInput.venue
+    guestCapacity = Number(normalizedInput.guestCapacity)
+    if (!Number.isInteger(guestCapacity) || guestCapacity < 1 || guestCapacity > 8) {
+      throw new Error('Indiquez un nombre de places entre 1 et 8')
+    }
   }
 
   const moderation = body ? await evaluateWallModeration(body) : null
@@ -402,9 +417,10 @@ export async function createWallPost(input: CreateWallPostInput | FormData) {
     `
       INSERT INTO wall_posts (
         user_id, type, body, event_id, expires_at, status,
-        image_url, image_mime_type, image_size_bytes
+        image_url, image_mime_type, image_size_bytes,
+        venue, guest_capacity, starts_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, CASE WHEN $10::text IS NULL THEN NULL ELSE NOW() END)
       RETURNING id, status
     `,
     [
@@ -416,7 +432,9 @@ export async function createWallPost(input: CreateWallPostInput | FormData) {
       status,
       imageUrl,
       image?.mimeType || null,
-      image?.sizeBytes || null
+      image?.sizeBytes || null,
+      venue,
+      guestCapacity
     ]
   )
 

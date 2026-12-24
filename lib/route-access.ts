@@ -3,6 +3,8 @@ const exactPublicPaths = new Set([
   '/api/account/activate-moderator',
   // The relay proves socket ownership. No member data or media is returned.
   '/api/live-relay',
+  // Browser error collector: rate limited, bounded, stores no member content.
+  '/api/incidents',
   '/about',
   '/concept',
   '/community-safety',

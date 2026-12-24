@@ -140,6 +140,8 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
   const [imagePreview, setImagePreview] = useState('')
   const [eventId, setEventId] = useState('')
   const [durationHours, setDurationHours] = useState<24 | 48>(24)
+  const [venue, setVenue] = useState('chatelet')
+  const [guestCapacity, setGuestCapacity] = useState(2)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
@@ -193,6 +195,8 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
       }
       if (type === 'dispo_rideaux_ouverts') {
         formData.set('durationHours', String(durationHours))
+        formData.set('venue', venue)
+        formData.set('guestCapacity', String(guestCapacity))
       }
       if (imageFile) {
         formData.set('image', imageFile)
@@ -207,7 +211,7 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
       setStatusMessage('Annonce publiée.')
       await loadWall()
     } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : 'Publication impossible.')
+      setStatusMessage(error instanceof Error && !/Server Components|digest/i.test(error.message) ? error.message : 'Publication impossible.')
     } finally {
       setSubmitting(false)
     }
@@ -247,7 +251,7 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
       setCommentsByPost(current => ({ ...current, [postId]: rows }))
       await loadWall()
     } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : 'Commentaire impossible.')
+      setStatusMessage(error instanceof Error && !/Server Components|digest/i.test(error.message) ? error.message : 'Commentaire impossible.')
     }
   }
 
@@ -371,7 +375,7 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
         )}
 
         {type === 'dispo_rideaux_ouverts' && (
-          <div className='mt-3 flex gap-2'>
+          <div className='mt-3 flex flex-wrap gap-2'>
             {[24, 48].map(value => (
               <button
                 key={value}
@@ -387,6 +391,13 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
                 {value} h
               </button>
             ))}
+            <select aria-label='Lieu' value={venue} onChange={event => setVenue(event.target.value)} className='h-10 flex-1 rounded-xl border-0 bg-[#191b20] px-3 text-sm text-[#f1eee8]'>
+              <option value='chatelet'>Châtelet</option>
+              <option value='pigalle'>Pigalle</option>
+            </select>
+            <select aria-label='Nombre de places' value={guestCapacity} onChange={event => setGuestCapacity(Number(event.target.value))} className='h-10 flex-1 rounded-xl border-0 bg-[#191b20] px-3 text-sm text-[#f1eee8]'>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map(value => <option key={value} value={value}>{value} place{value > 1 ? 's' : ''}</option>)}
+            </select>
           </div>
         )}
 

@@ -4,7 +4,8 @@ import { ensureOptionsTable, readSiteOption } from '@/lib/site-options'
 import { sql, withTransaction } from "@/lib/db"
 import { calculateMatchScore, isMutuallyTargeted } from "@/utils/matching-algorithm"
 import { createNotificationInternal as createNotification } from '@/lib/notification-service'
-import { isSyntheticEmail, SYNTHETIC_EMAIL_DOMAIN } from '@/lib/synthetic-accounts'
+import { reportIncident } from '@/lib/report-incident'
+import { isSyntheticMember } from '@/lib/synthetic-accounts'
 import { FilterOptions } from "@/components/advanced-filters";
 import type { UserProfile } from "@/utils/matching-algorithm"
 import {
@@ -44,7 +45,8 @@ export async function getUserProfile(userId: string) {
 async function readUserProfile(userId: string, forMatching: boolean) {
   const currentUser = await requireCurrentUser()
   const privateAccess = currentUser.id === userId || currentUser.role === 'admin'
-  const syntheticViewer = isSyntheticEmail(currentUser.email)
+  // Automatic checks: the two technical accounts, hidden from members, may see each other.
+  const syntheticPair = isSyntheticMember(currentUser.id) && isSyntheticMember(userId)
   const user = await sql`
     SELECT
       u.id AS user_id,
@@ -87,7 +89,7 @@ async function readUserProfile(userId: string, forMatching: boolean) {
     FROM users u
     LEFT JOIN user_profiles up ON u.id = up.user_id
     WHERE u.id = ${userId} AND (${privateAccess} OR (
-      (up.display_profile IS TRUE OR (${syntheticViewer} AND u.email LIKE ${'%' + SYNTHETIC_EMAIL_DOMAIN}))
+      (up.display_profile IS TRUE OR ${syntheticPair})
       AND COALESCE(u.is_banned, false) = false
       AND COALESCE(u.status, 'active') = 'active'
       AND NOT EXISTS (SELECT 1 FROM user_blocks b
@@ -1032,6 +1034,7 @@ export async function acceptMatchRequest(requesterId: string, receiverId: string
     )
     const conversationId = result[0]?.conversation_id
     if (!conversationId) {
+      reportIncident({ kind: 'business', severity: 'P3', title: 'Acceptation de match sans effet · demande indisponible', route: 'acceptMatchRequest', memberId: receiverId })
       return { success: false, code: 'not_pending' as const, error: await explainUnavailableRequest(requesterId, receiverId) }
     }
     // The match is already saved: a failing side effect must not be reported as a failed acceptance.
@@ -1090,6 +1093,7 @@ export async function declineMatchRequest(requesterId: string, receiverId: strin
       RETURNING id
     `
     if (result.length === 0) {
+      reportIncident({ kind: 'business', severity: 'P3', title: 'Refus de match sans effet · demande indisponible', route: 'declineMatchRequest', memberId: receiverId })
       return { success: false, code: 'not_pending' as const, error: await explainUnavailableRequest(requesterId, receiverId) }
     }
     return { success: true }

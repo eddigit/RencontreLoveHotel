@@ -69,6 +69,8 @@ export default function PwaUpdateNotification() {
       <button type='button' onClick={applyUpdate} disabled={applying} className='mt-3 rounded-xl bg-graphite px-4 py-2 text-sm font-semibold text-graphite-ink disabled:cursor-wait disabled:opacity-70'>
         {applying ? 'Mise à jour…' : 'Mettre à jour'}
       </button>
+      {/* On a phone this notice can cover a page button: it must be possible to put it away. */}
+      <button type='button' onClick={() => setShow(false)} disabled={applying} className='ml-2 mt-3 min-h-9 rounded-xl px-4 py-2 text-sm underline'>Plus tard</button>
     </section>
   )
 }
