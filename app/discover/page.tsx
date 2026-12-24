@@ -29,7 +29,7 @@ import type { ConversationSummary } from '@/lib/member-relationship-service'
 import MainLayout from '@/components/layout/main-layout'
 import { useAuth } from '@/contexts/auth-context'
 import { useNotifications } from '@/contexts/notification-context'
-import { getOnlineCommunityMembers, recordProfileImpressions } from '@/actions/user-actions'
+import { getOnlineCommunityMembers, recordProfileImpressions, searchCommunityMembers } from '@/actions/user-actions'
 import { getCommunityHome } from '@/actions/community-home'
 import { PRESENCE_HEARTBEAT_MS } from '@/lib/presence-config'
 import { defaultMemberImage } from '@/lib/default-member-image'
@@ -49,6 +49,8 @@ type DiscoverProfile = {
   age?: number
   location?: string
   image?: string
+  avatar?: string | null
+  profile_status?: string | null
   bio?: string
   interests?: string[]
   popularity?: number
@@ -315,6 +317,9 @@ export default function DiscoverPage () {
   })
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState(() => discoverSearchFromSearchParams(initialSearchParams))
+  // Results of the last finished search, over every visible member (not only the compatible ones).
+  const [searchResults, setSearchResults] = useState<{ query: string; members: DiscoverProfile[]; total: number } | null>(null)
+  const [searchFailed, setSearchFailed] = useState(false)
   const [profileBatch, setProfileBatch] = useState(() => discoverBatchFromSearchParams(initialSearchParams))
   const [visitSeed, setVisitSeed] = useState(() => discoverVisitSeedFromSearchParams(initialSearchParams))
   const [profileColumnCount, setProfileColumnCount] = useState(MIN_PROFILE_COLUMNS)
@@ -420,6 +425,13 @@ export default function DiscoverPage () {
     [user?.id, filters, visitSeed]
   )
 
+  // Typing a search rewrites ?q= in the address: that alone must not reload the whole page.
+  const communityKey = useMemo(() => {
+    const params = new URLSearchParams(searchParamString)
+    params.delete('q')
+    return params.toString()
+  }, [searchParamString])
+
   useEffect(() => {
     if (isLoading) return
     if (!user) {
@@ -445,7 +457,7 @@ export default function DiscoverPage () {
     void fetchCommunity(restoredFilters, 0, restoredSearch, restoredVisitSeed)
     return () => { communityRequest.current += 1 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, isLoading, router, searchParamString])
+  }, [user?.id, isLoading, router, communityKey])
 
   useEffect(() => {
     if (!user?.id) return
@@ -514,7 +526,6 @@ export default function DiscoverPage () {
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value)
-    writeDiscoverUrlState(router, filters, value, profileBatch, visitSeed)
   }
 
   const compatibleProfiles = useMemo(() => (
@@ -527,28 +538,55 @@ export default function DiscoverPage () {
       })
   ), [profiles])
 
+  const trimmedSearch = searchQuery.trim()
+  const isSearching = trimmedSearch.length >= 2
+  const searchPending = isSearching && !searchFailed && searchResults?.query !== trimmedSearch
+
+  useEffect(() => {
+    if (!user?.id) return
+    let cancelled = false
+    setSearchFailed(false)
+    if (!isSearching) setSearchResults(null)
+    const timer = window.setTimeout(async () => {
+      // The address keeps the text (back button, reload) without starting a navigation.
+      const url = new URL(window.location.href)
+      if (trimmedSearch !== discoverSearchFromSearchParams(url.searchParams)) {
+        if (trimmedSearch) url.searchParams.set('q', trimmedSearch)
+        else url.searchParams.delete('q')
+        window.history.replaceState(null, '', url)
+      }
+      if (!isSearching) return
+      try {
+        const result = await searchCommunityMembers({ search: trimmedSearch, pageSize: 24 })
+        if (!cancelled) setSearchResults({ query: trimmedSearch, members: result.members as DiscoverProfile[], total: result.totalCount })
+      } catch {
+        if (!cancelled) setSearchFailed(true)
+      }
+    }, 350)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [isSearching, trimmedSearch, user?.id])
+
   const filteredProfiles = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    if (!query) return compatibleProfiles
-    return compatibleProfiles.filter(
-      profile =>
-        profile.name?.toLowerCase().includes(query) ||
-        profile.location?.toLowerCase().includes(query)
-    )
-  }, [compatibleProfiles, searchQuery])
+    if (!isSearching || !searchResults) return compatibleProfiles
+    const compatible = new Map(compatibleProfiles.map(profile => [profile.id, profile]))
+    return searchResults.members.map(member => compatible.get(member.id) || member)
+  }, [compatibleProfiles, isSearching, searchResults])
+  const showingSearch = isSearching && Boolean(searchResults)
 
   const profileBatchSize = Math.min(DESKTOP_PROFILE_BATCH_SIZE, profileColumnCount * 2)
   const visibleProfileCount = (profileBatch + 1) * profileBatchSize
-  const newProfiles = filteredProfiles.slice(0, visibleProfileCount)
-  const hasMoreProfiles = filteredProfiles.length > newProfiles.length
+  const newProfiles = showingSearch ? filteredProfiles : filteredProfiles.slice(0, visibleProfileCount)
+  const hasMoreProfiles = !showingSearch && filteredProfiles.length > newProfiles.length
   const upcomingEvents = events.slice(0, 3)
   const totalMembersLabel = memberStats.totalMembers > 0 ? formatCount(memberStats.totalMembers) : '...'
-  const newProfilesSummary = memberStats.totalMembers > 0
+  const newProfilesSummary = showingSearch
+    ? `${formatCount(searchResults!.total)} ${searchResults!.total === 1 ? 'membre trouvé' : 'membres trouvés'} dans tout le cercle.`
+    : memberStats.totalMembers > 0
     ? `${newProfiles.length} profils compatibles affichés parmi ${totalMembersLabel} membres.`
     : `${newProfiles.length} profils compatibles affichés.`
 
   useEffect(() => {
-    if (!user?.id || loading) return
+    if (!user?.id || loading || showingSearch) return
     const currentBatch = filteredProfiles.slice(
       profileBatch * profileBatchSize,
       visibleProfileCount
@@ -560,7 +598,7 @@ export default function DiscoverPage () {
       currentBatch.map(profile => profile.id),
       profileBatch
     )
-  }, [filteredProfiles, loading, profileBatch, profileBatchSize, user?.id, visibleProfileCount])
+  }, [filteredProfiles, loading, profileBatch, profileBatchSize, showingSearch, user?.id, visibleProfileCount])
   if (isLoading) {
     return (
       <MainLayout user={user}>
@@ -626,7 +664,7 @@ export default function DiscoverPage () {
                 <div className='mb-3 flex flex-wrap items-start justify-between gap-3'>
                   <div>
                     <p className='text-xs font-bold uppercase tracking-[0.16em] text-[#f1eee8]'>Découvrir</p>
-                    <h2 className='mt-1 text-lg font-black'>Profils compatibles</h2>
+                    <h2 className='mt-1 text-lg font-black'>{showingSearch ? 'Résultats de votre recherche' : 'Profils compatibles'}</h2>
                     <p className='mt-1 text-sm leading-5 text-[#aaa69e]'>{newProfilesSummary}</p>
                   </div>
                   <div className='flex items-center gap-2'>
@@ -648,7 +686,8 @@ export default function DiscoverPage () {
                   <Search className='absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#aaa69e]' />
                   <Input
                     type='text'
-                    placeholder='Rechercher un profil, une ville, une ambiance...'
+                    placeholder='Rechercher un pseudo ou une ville…'
+                    aria-label='Rechercher un membre par pseudo ou par ville'
                     value={searchQuery}
                     onChange={(event) => handleSearchChange(event.target.value)}
                     className='h-12 rounded-xl border-white/[0.07] bg-[#0d0e11] pl-11 text-[#f1eee8] placeholder:text-[#aaa69e] focus:border-[#d6bc87]'
@@ -660,12 +699,12 @@ export default function DiscoverPage () {
                   </div>
                 )}
                 <div className='mb-3 flex flex-wrap items-center justify-between gap-2 text-sm'>
-                  <span className='text-[#aaa69e]'>{loading ? 'Actualisation...' : `${newProfiles.length} compatibles affichés`}</span>
+                  <span className='text-[#aaa69e]'>{searchFailed ? 'La recherche n’a pas abouti. Modifiez le texte pour réessayer.' : searchPending ? 'Recherche…' : showingSearch ? `${newProfiles.length} affiché${newProfiles.length > 1 ? 's' : ''}` : loading ? 'Actualisation...' : `${newProfiles.length} compatibles affichés`}</span>
                   <Link
-                    href='/members'
+                    href={showingSearch ? `/members?search=${encodeURIComponent(trimmedSearch)}` : '/members'}
                     className='inline-flex items-center gap-1 font-bold text-[#f1eee8] hover:text-[#d6bc87]'
                   >
-                    Recherche détaillée <ArrowUpRight className='h-4 w-4' />
+                    {showingSearch && searchResults!.total > newProfiles.length ? `Voir les ${formatCount(searchResults!.total)} résultats` : 'Recherche détaillée'} <ArrowUpRight className='h-4 w-4' />
                   </Link>
                 </div>
                 <div
@@ -700,7 +739,10 @@ export default function DiscoverPage () {
                     </Link>
                   ))}
                 </div>
-                {!loading && newProfiles.length === 0 && (
+                {showingSearch && newProfiles.length === 0 && (
+                  <p className='mt-3 rounded-xl border border-white/[0.07] bg-[#0d0e11] p-4 text-sm text-[#aaa69e]'>Aucun membre ne correspond à « {searchResults!.query} ». Vérifiez l’orthographe du pseudo ou de la ville.</p>
+                )}
+                {!loading && !showingSearch && newProfiles.length === 0 && (
                   <div className='mt-3 rounded-xl border border-white/[0.07] bg-[#0d0e11] p-4 text-sm text-[#aaa69e]'>
                     Aucun profil compatible ne correspond à vos critères pour le moment. Ajustez vos préférences de matching pour élargir la sélection.
                     <Link href='/profile?tab=profile#matching-preferences' className='mt-2 block font-bold text-[#d6bc87] hover:text-[#f1eee8]'>

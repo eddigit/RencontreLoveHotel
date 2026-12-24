@@ -38,8 +38,8 @@ describe('member directory photo priority', () => {
     )
 
     expect(directoryQuery).toContain('AS name_search_rank')
-    expect(directoryQuery).toContain('LOWER(COALESCE(u.name, \'\')) =')
-    expect(directoryQuery).toContain('LOWER(COALESCE(u.name, \'\')) LIKE')
-    expect(directoryQuery).toContain('LOWER(COALESCE(up.location, \'\')) LIKE')
+    expect(directoryQuery).toContain('WHEN ${nameSql} = ')
+    expect(directoryQuery).toContain('WHEN ${nameSql} LIKE ')
+    expect(directoryQuery).toContain('WHEN ${locationSql} LIKE ')
   })
 })

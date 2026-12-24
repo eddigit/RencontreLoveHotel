@@ -4,7 +4,8 @@ import { feelingStatement } from '@/lib/profile-completion'
 import { ProfileField, ProfileSaveState, useRefreshProfile } from '@/components/profile-guide'
 import { ProfileCoach } from '@/components/profile-coach'
 import { ProfilePictogram } from '@/components/profile-pictogram'
-import { latestAdultBirthday, MAXIMUM_MEMBER_AGE, MINIMUM_MEMBER_AGE, MINOR_AGE_MESSAGE, PROFILE_AGE_MESSAGE, profileAge } from '@/lib/member-age'
+import { MAXIMUM_MEMBER_AGE, MINIMUM_MEMBER_AGE, MINOR_AGE_MESSAGE, PROFILE_AGE_MESSAGE, profileAge } from '@/lib/member-age'
+import { BirthdayField } from '@/components/birthday-field'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
@@ -464,16 +465,12 @@ export function UserProfileEditor ({
                 />
               </div>
               <div>
-                <label htmlFor='profile-birthday' className='mb-2 block text-sm font-semibold'>Date de naissance (facultative)</label>
-                <Input
-                  id='profile-birthday' name='birthday' type='date' max={latestAdultBirthday()}
-                  value={form.birthday}
-                  aria-describedby='profile-age-help' aria-invalid={Boolean(form.birthday && ageError)}
-                  onChange={event => {
-                    const birthday = event.target.value
-                    setForm(current => ({ ...current, birthday, age: birthday ? profileAge(birthday, null) ?? '' : '' }))
-                  }}
-                  className='h-12 min-w-0 rounded-2xl border-white/10 bg-white/[0.06] text-white'
+                <span id='profile-birthday-label' className='mb-2 block text-sm font-semibold'>Date de naissance (facultative)</span>
+                <BirthdayField
+                  id='profile-birthday' labelledBy='profile-birthday-label' describedBy='profile-age-help'
+                  value={form.birthday} invalid={Boolean(form.birthday && ageError)}
+                  onChange={birthday => setForm(current => ({ ...current, birthday, age: birthday ? profileAge(birthday, null) ?? '' : current.birthday ? '' : current.age }))}
+                  selectClassName='h-12 w-full min-w-0 rounded-2xl border border-white/10 bg-[#24262c] px-2 text-sm text-white'
                 />
               </div>
             </div>

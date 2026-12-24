@@ -18,7 +18,8 @@ import {
   getMemberRelationships,
   removeMatch
 } from '@/actions/user-actions'
-import { markResourceNotificationsAsRead } from '@/app/actions'
+import { useNotifications } from '@/contexts/notification-context'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { recoverFromStaleServerAction } from '@/lib/server-action-recovery'
 import { defaultMemberImage } from '@/lib/default-member-image'
 import { displayMemberName } from '@/lib/display-member-name'
@@ -85,6 +86,8 @@ export default function MatchesPage () {
   const [acceptingId, setAcceptingId] = useState<string | null>(null)
   const errorRef = useRef<HTMLDivElement>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<MatchProfile | null>(null)
+  const { markResourceAsRead } = useNotifications()
 
   useEffect(() => {
     if (!authLoading && !user?.id) {
@@ -103,7 +106,7 @@ export default function MatchesPage () {
         setMatches(overview.accepted.map(toProfile))
         setIncoming(overview.incoming.map(toProfile))
         setOutgoing(overview.outgoing.map(toProfile))
-        await markResourceNotificationsAsRead(user.id, '/matches')
+        void markResourceAsRead('/matches')
       } catch (err) {
         if (!recoverFromStaleServerAction(err)) {
           setError('Impossible de charger les matchs pour le moment. Rechargez la page pour réessayer.')
@@ -114,7 +117,7 @@ export default function MatchesPage () {
     }
 
     fetchMatches()
-  }, [authLoading, user?.id, router])
+  }, [authLoading, user?.id, router, markResourceAsRead])
 
   useEffect(() => {
     setActiveTab(tabFromSearchParams(new URLSearchParams(searchParamString)))
@@ -228,6 +231,19 @@ export default function MatchesPage () {
                 Chargement des relations...
               </div>
             ) : (
+              <>
+              <AlertDialog open={removing !== null} onOpenChange={open => { if (!open) setRemoving(null) }}>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Supprimer ce match ?</AlertDialogTitle>
+                    <AlertDialogDescription>Vous ne serez plus en relation avec {removing?.name}. Pour échanger à nouveau, il faudra une nouvelle demande.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Annuler</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => { if (removing) void removeAccepted(removing) }}>Supprimer le match</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
               <Tabs value={activeTab} onValueChange={value => writeMatchesUrlState(router, value as MatchesTab)}>
                 <TabsList className='grid h-auto w-full grid-cols-3 rounded-2xl border border-white/10 bg-white/[0.04] p-1'>
                   <TabsTrigger value='active' className='rounded-xl data-[state=active]:bg-graphite data-[state=active]:text-graphite-ink'>
@@ -254,7 +270,7 @@ export default function MatchesPage () {
                             Écrire
                           </Link>
                         </Button>
-                        <Button onClick={() => removeAccepted(profile)} disabled={busyId === profile.id} aria-label='Supprimer le match' variant='outline' className='border-white/12 bg-white/[0.04]'>
+                        <Button onClick={() => setRemoving(profile)} disabled={busyId === profile.id} aria-label='Supprimer le match' title='Supprimer le match' variant='outline' className='border-white/12 bg-white/[0.04]'>
                           <X className='h-4 w-4' />
                         </Button>
                       </>
@@ -301,6 +317,7 @@ export default function MatchesPage () {
                   />
                 </TabsContent>
               </Tabs>
+              </>
             )}
           </section>
 

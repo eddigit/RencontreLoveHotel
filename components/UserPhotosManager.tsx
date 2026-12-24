@@ -79,6 +79,8 @@ export const UserPhotosManager: React.FC<UserPhotosManagerProps> = ({
       const data = await res.json()
       if (data.success) {
         setPhotos(p => p.filter(photo => photo.id !== photoId))
+        // Same reason as after an upload: the tab remounts from the server list.
+        router.refresh()
       } else {
         alert(data.error || 'Erreur lors de la suppression')
       }

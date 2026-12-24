@@ -1,6 +1,7 @@
 'use client'
 
-import { ageFromBirthday, latestAdultBirthday, MINIMUM_MEMBER_AGE } from '@/lib/member-age'
+import { BirthdayField } from '@/components/birthday-field'
+import { ageFromBirthday, MINIMUM_MEMBER_AGE } from '@/lib/member-age'
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { OnboardingAvatarStep } from '@/components/onboarding-avatar-step'
@@ -206,7 +207,17 @@ export function OnboardingForm({ onComplete }: { onComplete: (data: OnboardingDa
                 <SelectContent><SelectItem value='hetero'>Hétéro</SelectItem><SelectItem value='bi'>Bi</SelectItem><SelectItem value='homo'>{formData.gender === 'female' ? 'Lesbienne' : formData.gender === 'male' ? 'Gay' : 'Gay ou lesbienne'}</SelectItem></SelectContent>
               </Select>
             </div>
-            <div className='grid grid-cols-2 gap-3'>
+            <div className='space-y-2'>
+              <Label id='birthday-label'>Date de naissance</Label>
+              <BirthdayField
+                labelledBy='birthday-label'
+                value={formData.birthday}
+                onChange={birthday => setFormData(previous => ({ ...previous, birthday, age: ageFromBirthday(birthday) ?? previous.age }))}
+                invalid={Boolean(birthdayProblem)}
+                selectClassName='h-10 w-full rounded-md border border-purple-800/50 bg-[#24103d] px-2 text-sm text-white'
+              />
+            </div>
+            <div>
               <div className='space-y-2'>
                 <Label htmlFor='age'>Âge</Label>
                 <select
@@ -220,7 +231,6 @@ export function OnboardingForm({ onComplete }: { onComplete: (data: OnboardingDa
                   {Array.from({ length: 82 }, (_, index) => index + 18).map(age => <option key={age} value={String(age)}>{age} ans</option>)}
                 </select>
               </div>
-              <div className='space-y-2'><Label htmlFor='birthday'>Date de naissance</Label><Input id='birthday' type='date' max={latestAdultBirthday()} value={formData.birthday} onInput={event => updateFormData('birthday', event.currentTarget.value)} className='border-purple-800/50 bg-purple-900/20' /></div>
             </div>
             <p className='text-xs leading-5 text-purple-100/65'>Réservé aux personnes majeures. L’âge et la date permettent de contrôler la cohérence du profil.</p>
             {missingIdentityFields.length > 0 && (

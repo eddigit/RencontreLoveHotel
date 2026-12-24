@@ -193,3 +193,17 @@ describe('matching algorithm', () => {
     expect(sortProfilesByCompatibility(baseProfile, [native, personal])[0].id).toBe('personal')
   })
 })
+
+describe('older spellings of the same answer', () => {
+  const member = (id: string, gender: string, orientation: string) => ({
+    id, name: id, age: 30, location: '', image: '', online: false, preferences: { gender, orientation } as any
+  })
+  it.each([
+    ['single_man', 'hetero', 'single_woman', 'hetero'],
+    ['married_man', 'hetero', 'female', 'hetero'],
+    ['male', 'pansexual', 'married_woman', 'bisexual'],
+    ['female', 'lesbian', 'single_woman', 'homo']
+  ])('%s %s is compatible with %s %s', (genderA, orientationA, genderB, orientationB) => {
+    expect(calculateMatchScore(member('a', genderA, orientationA), member('b', genderB, orientationB))).toBe(50)
+  })
+})

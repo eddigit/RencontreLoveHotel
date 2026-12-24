@@ -22,7 +22,7 @@ describe('notification device consistency', () => {
     const matchesPage = readFileSync('app/matches/page.tsx', 'utf8')
 
     expect(conversationPage).toContain('markResourceAsRead(`/messages/${id}`)')
-    expect(matchesPage).toContain("markResourceNotificationsAsRead(user.id, '/matches')")
+    expect(matchesPage).toContain("markResourceAsRead('/matches')")
     expect(readFileSync('contexts/notification-context.tsx', 'utf8')).toContain('markResourceAsRead')
   })
 })

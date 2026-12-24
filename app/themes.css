@@ -142,6 +142,7 @@ html:is(.ivoire, .blanc) .bg-\[\#202122\] { background-color: rgb(var(--jt-soft)
 html:is(.ivoire, .blanc) .bg-\[\#211f1c\] { background-color: rgb(var(--jt-surface)) }
 html:is(.ivoire, .blanc) .bg-\[\#22242a\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#23262c\] { background-color: rgb(var(--jt-soft)) }
+html:is(.ivoire, .blanc) .bg-\[\#24262c\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#242d39\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#282b31\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .bg-\[\#292928\] { background-color: rgb(var(--jt-soft)) }

@@ -1,9 +1,10 @@
 "use client"
 
-import { createContext, useCallback, useContext, useState, useEffect, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useRef, useState, useEffect, type ReactNode } from "react"
 import { getNotifications, markNotificationAsRead, markAllNotificationsAsRead, markResourceNotificationsAsRead } from "@/app/actions"
 import { useAuth } from "@/contexts/auth-context"
 import type { Notification } from "@/components/notifications-dropdown"
+import { notificationGroup } from '@/lib/notification-groups'
 import { recoverFromStaleServerAction } from '@/lib/server-action-recovery'
 
 type NotificationCounts = {
@@ -23,11 +24,22 @@ type NotificationContextType = {
   addNotification: (notification: Notification) => void
 }
 
+/** Everything was read, here or on another device: the notices still shown by this phone are out of date. */
+async function clearDeviceNotices() {
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration()
+    const notices = await registration?.getNotifications?.()
+    notices?.forEach(notice => notice.close())
+  } catch { /* Not supported by this browser. */ }
+}
+
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined)
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([])
+  // A list requested before the member read something must not bring the old badge back.
+  const readVersion = useRef(0)
   const [counts, setCounts] = useState<NotificationCounts>({
     total: 0,
     messages: 0,
@@ -60,8 +72,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       lastCheck = Date.now()
       loading = true
       try {
+        const version = readVersion.current
         const { notifications } = await getNotifications(currentUserId)
-        if (!isMounted) return
+        if (!isMounted || version !== readVersion.current) return
+        if (!notifications.some(item => !item.read)) void clearDeviceNotices()
         const ids = new Set<string>(notifications.map(item => item.id))
         if (document.hidden && previousIds && attention === undefined &&
             notifications.some(item => !item.read && !previousIds?.has(item.id))) {
@@ -104,14 +118,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     setCounts({
       total: unreadNotifications.length,
-      messages: unreadNotifications.filter((n) => n.type === "message" || n.type === "new_message").length,
-      events: unreadNotifications.filter((n) => n.type === "event").length,
+      messages: unreadNotifications.filter((n) => notificationGroup(n.type) === 'messages').length,
+      events: unreadNotifications.filter((n) => notificationGroup(n.type) === 'events').length,
       likes: unreadNotifications.filter((n) => n.type === "like").length,
-      matches: unreadNotifications.filter((n) => n.type === "match" || n.type.startsWith("match_")).length,
+      matches: unreadNotifications.filter((n) => n.type.startsWith('match')).length,
     })
   }, [notifications])
 
   const markAsRead = async (id: string) => {
+    readVersion.current += 1
     setNotifications((prev) => {
       const notification = prev.find((n) => n.id === id)
       if (!notification || notification.read) {
@@ -131,6 +146,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }
 
   const markAllAsRead = async () => {
+    readVersion.current += 1
     setNotifications((prev) => prev.map((notification) => ({ ...notification, read: true })))
     if (user?.id) {
       try {
@@ -146,6 +162,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const markResourceAsRead = useCallback(async (resourceLink: string) => {
     if (!user?.id) return
 
+    readVersion.current += 1
     setNotifications((prev) => prev.map((notification) => (
       notification.link === resourceLink ? { ...notification, read: true } : notification
     )))
@@ -154,12 +171,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       await markResourceNotificationsAsRead(user.id, resourceLink)
     } catch (error) {
       recoverFromStaleServerAction(error)
-      try {
-        const { notifications } = await getNotifications(user.id)
-        setNotifications(notifications)
-      } catch (refreshError) {
-        recoverFromStaleServerAction(refreshError)
-      }
+    }
+    try {
+      const version = readVersion.current
+      const { notifications } = await getNotifications(user.id)
+      if (version === readVersion.current) setNotifications(notifications)
+    } catch (refreshError) {
+      recoverFromStaleServerAction(refreshError)
     }
   }, [user?.id])
 

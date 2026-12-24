@@ -39,6 +39,8 @@ export type CommunityFeedbackAdminItem = {
   page: string
   status: CommunityFeedbackStatus
   created_at: string
+  team_reply?: string | null
+  tracking_ref?: string | null
 }
 
 function escapeHtml(value: string) {
@@ -142,7 +144,7 @@ export async function listCommunityFeedbackAdmin(
   const pageSize = safePageSize(filters.pageSize)
   const rows = await sql.query<Array<CommunityFeedbackAdminItem & { total_count: string | number; open_bug_count: string | number }>>(
     `
-      SELECT id, reporter_name, kind, message, page, status, created_at,
+      SELECT id, reporter_name, kind, message, page, status, created_at, team_reply, tracking_ref,
         COUNT(*) OVER() AS total_count,
         (SELECT COUNT(*) FROM community_feedback WHERE kind = 'bug' AND status IN ('open', 'in_progress')) AS open_bug_count
       FROM community_feedback
@@ -250,7 +252,7 @@ export async function importHistoricalCommunityFeedbackNotifications(limit = 100
 }
 
 export type MyCommunityFeedback = {
-  items: Array<{ id: string; kind: CommunityFeedbackKind; message: string; status: CommunityFeedbackStatus; createdAt: string; resolvedAt: string | null }>
+  items: Array<{ id: string; kind: CommunityFeedbackKind; message: string; status: CommunityFeedbackStatus; createdAt: string; resolvedAt: string | null; reply: string | null }>
   /** What the team has handled for the whole circle: counts only, no content. */
   followUp: { received: number; inProgress: number; resolved: number }
 }
@@ -262,8 +264,8 @@ export async function getMyCommunityFeedback(): Promise<MyCommunityFeedback> {
 
   await ensureFeedbackSchema()
   const [rows, [counts]] = await Promise.all([
-    sql.query<Array<{ id: string; kind: string; message: string; status: string; created_at: string; resolved_at: string | null }>>(
-      `SELECT id, kind, message, status, created_at, resolved_at
+    sql.query<Array<{ id: string; kind: string; message: string; status: string; created_at: string; resolved_at: string | null; team_reply: string | null }>>(
+      `SELECT id, kind, message, status, created_at, resolved_at, team_reply
        FROM community_feedback
        WHERE reporter_id = $1
        ORDER BY created_at DESC, id DESC
@@ -285,7 +287,8 @@ export async function getMyCommunityFeedback(): Promise<MyCommunityFeedback> {
       message: String(row.message || ''),
       status: row.status === 'resolved' ? 'resolved' as const : row.status === 'in_progress' ? 'in_progress' as const : 'open' as const,
       createdAt: new Date(row.created_at).toISOString(),
-      resolvedAt: row.resolved_at ? new Date(row.resolved_at).toISOString() : null
+      resolvedAt: row.resolved_at ? new Date(row.resolved_at).toISOString() : null,
+      reply: row.team_reply || null
     })),
     followUp: {
       received: Number(counts?.received || 0),

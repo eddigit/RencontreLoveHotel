@@ -92,6 +92,12 @@ function IdeaBox () {
                         <span className={`rounded-full border px-2 py-0.5 ${STATUS[item.status].tone}`}>{STATUS[item.status].label}</span>
                       </div>
                       <p className='mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-6 text-white/75'>{item.message}</p>
+                      {item.reply && (
+                        <div className='mt-3 rounded-lg border-l-2 border-[#d6bc87] bg-white/[0.04] p-3'>
+                          <p className='text-xs font-bold text-[#d6bc87]'>Réponse de Support Joug</p>
+                          <p className='mt-1 whitespace-pre-wrap text-sm leading-6 text-white/90'>{item.reply}</p>
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

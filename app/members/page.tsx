@@ -154,7 +154,9 @@ export default function MembersPage() {
     void fetchMembers(restoredState.page, restoredState.filters)
     return () => { memberRequestRef.current += 1 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, isLoading, router, searchParamString])
+    // The session object is renewed whenever the tab regains focus: only its identity matters,
+    // otherwise the list reloads and wipes a search being typed.
+  }, [user?.id, isLoading, router, searchParamString])
 
   const applyFilters = (nextFilters: CommunityMemberDirectoryFilters) => {
     setFilters(nextFilters)

@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useNotifications } from '@/contexts/notification-context'
+import { notificationGroup } from '@/lib/notification-groups'
 import { useAuth } from '@/contexts/auth-context'
 import MainLayout from '@/components/layout/main-layout'
 
@@ -37,12 +38,10 @@ export default function NotificationsPage (props: any) {
   }, [])
 
   // Grouper les notifications par type
-  const messageNotifications = notifications.filter(n => n.type === 'message')
-  const likeNotifications = notifications.filter(n => n.type === 'like')
-  const eventNotifications = notifications.filter(n => n.type === 'event')
-  const systemNotifications = notifications.filter(
-    n => n.type === 'system' || n.type === 'match'
-  )
+  const messageNotifications = notifications.filter(n => notificationGroup(n.type) === 'messages')
+  const likeNotifications = notifications.filter(n => notificationGroup(n.type) === 'likes')
+  const eventNotifications = notifications.filter(n => notificationGroup(n.type) === 'events')
+  const systemNotifications = notifications.filter(n => notificationGroup(n.type) === 'system')
 
   const container = {
     hidden: { opacity: 0 },
@@ -110,7 +109,7 @@ export default function NotificationsPage (props: any) {
                 Messages
               </TabsTrigger>
               <TabsTrigger value='likes' className='text-xs sm:text-sm'>
-                J&apos;aime
+                Matchs
               </TabsTrigger>
               <TabsTrigger value='events' className='text-xs sm:text-sm'>
                 Événements
@@ -190,7 +189,7 @@ export default function NotificationsPage (props: any) {
                       </motion.div>
                     ))
                   ) : (
-                    <EmptyState message="Aucun j'aime" />
+                    <EmptyState message='Aucun match' />
                   )}
                 </motion.div>
               </TabsContent>
@@ -263,14 +262,13 @@ function NotificationCard ({
   onMarkAsRead?: (id: string) => void
 }) {
   const getIcon = () => {
-    switch (notification.type) {
-      case 'message':
+    if (notification.type === 'like') return <Heart className='h-5 w-5 text-secondary' />
+    switch (notificationGroup(notification.type)) {
+      case 'messages':
         return <MessageCircle className='h-5 w-5 text-primary' />
-      case 'like':
-        return <Heart className='h-5 w-5 text-secondary' />
-      case 'event':
+      case 'events':
         return <Calendar className='h-5 w-5 text-primary' />
-      case 'match':
+      case 'likes':
         return <UserPlus className='h-5 w-5 text-secondary' />
       default:
         return <Bell className='h-5 w-5 text-primary' />

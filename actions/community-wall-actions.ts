@@ -4,6 +4,7 @@ import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
 import { sql } from '@/lib/db'
 import { validateImageFile } from '@/lib/image-upload-validation'
 import { requireCurrentUser } from '@/lib/server-auth'
+import { SYNTHETIC_MEMBER_IDS } from '@/lib/synthetic-accounts'
 import { putMemberMedia } from '@/lib/member-media'
 import { enforceMemberContent } from '@/lib/content-safety-service'
 import { evaluateAntiSolicitation, type ModerationPolicyRule } from '@/lib/anti-solicitation-policy'
@@ -265,6 +266,7 @@ export async function getCommunityWallFeed(
       LEFT JOIN events e ON e.id = wp.event_id
       LEFT JOIN wall_comments wc ON wc.post_id = wp.id
       WHERE wp.status = 'active'
+        AND (wp.user_id <> ALL($2::uuid[]) OR $1 = ANY($2::uuid[]))
         AND (wp.type <> 'dispo_rideaux_ouverts' OR wp.expires_at > NOW())
         AND (
           wp.type <> 'evenement'
@@ -275,7 +277,8 @@ export async function getCommunityWallFeed(
       ORDER BY wp.created_at DESC
       LIMIT ${limit}
     `,
-    [user.id]
+    // Publications made by the automatic checks are never shown to a real member.
+    [user.id, SYNTHETIC_MEMBER_IDS]
   )
 }
 

@@ -33,6 +33,7 @@ import { PublicPostMeetingWordsClient } from '@/components/public-post-meeting-w
 import { getPublicPostMeetingWords, submitPostMeetingWord } from '@/actions/post-meeting-word-actions'
 import { sql } from '@/lib/db'
 import { authOptions } from '@/lib/auth'
+import { MediaViewerTrigger } from '@/components/media-viewer'
 import { defaultMemberImage } from '@/lib/default-member-image'
 import { displayMemberName } from '@/lib/display-member-name'
 import { isUserRecentlySeen } from '@/lib/presence'
@@ -179,12 +180,14 @@ export default async function ProfilePage ({
           owner={owner}
           identity={<>
             <div className='relative size-32 shrink-0 rounded-full bg-[#141519] ring-4 ring-[#141519]'>
-              {avatar.startsWith('http') ? (
-                <img data-member-photo src={avatar} alt={displayMemberName(profile.name)} className='h-full w-full rounded-full object-cover object-[center_35%]' />
-              ) : (
-                <Image data-member-photo src={avatar} alt={displayMemberName(profile.name)} fill
-                  className='rounded-full object-cover object-[center_35%]' sizes='128px' priority />
-              )}
+              <MediaViewerTrigger media={{ url: avatar, media_type: 'image', file_name: `Photo de ${displayMemberName(profile.name)}` }} label='Voir la photo de profil en entier' className='relative block size-full rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d6bc87]'>
+                {avatar.startsWith('http') ? (
+                  <img data-member-photo src={avatar} alt={displayMemberName(profile.name)} className='h-full w-full rounded-full object-cover object-[center_35%]' />
+                ) : (
+                  <Image data-member-photo src={avatar} alt={displayMemberName(profile.name)} fill
+                    className='rounded-full object-cover object-[center_35%]' sizes='128px' priority />
+                )}
+              </MediaViewerTrigger>
               {profileOnline && <PresenceDot className='bottom-[8%] right-[8%]' />}
             </div>
             <div className={styles.name}>

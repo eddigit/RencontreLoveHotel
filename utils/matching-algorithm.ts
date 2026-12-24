@@ -37,9 +37,23 @@ function boolValue(...values: unknown[]) {
   return values.some(value => value === true || value === 'true' || value === 1)
 }
 
+// Several registration forms wrote the same answer in different words: every spelling must match alike.
+const genderAliases: Record<string, string> = {
+  single_man: 'single_male',
+  married_man: 'married_male',
+  single_woman: 'single_female',
+  married_woman: 'married_female'
+}
+const orientationAliases: Record<string, string> = { lesbian: 'homo', pansexual: 'bi', bisexual: 'bi' }
+
 function normalizeGender(value?: string) {
   const gender = String(value || '').toLowerCase()
-  return gender
+  return genderAliases[gender] || gender
+}
+
+function normalizeOrientation(value: unknown) {
+  const orientation = String(value || '').toLowerCase()
+  return orientationAliases[orientation] || orientation
 }
 
 function arrayValue(...values: unknown[]): string[] {
@@ -55,7 +69,7 @@ function normalizePreferences(profile: UserProfile): NormalizedPreferences {
   return {
     status: String(preferences.status || '').toLowerCase(),
     gender: normalizeGender(preferences.gender || preferences.status),
-    orientation: String(preferences.orientation || '').toLowerCase(),
+    orientation: normalizeOrientation(preferences.orientation),
     age: Number(profile.age || preferences.age || 0),
     interestedInEvents: boolValue(preferences.interestedInEvents, preferences.interested_in_events),
     interestedInDating: boolValue(preferences.interestedInDating, preferences.interested_in_dating),

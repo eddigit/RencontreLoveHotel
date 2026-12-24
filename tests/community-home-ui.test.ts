@@ -49,7 +49,7 @@ describe('community home UI', () => {
     expect(page).toContain('upcomingEvents.map((event) =>')
     expect(page).toContain('members.slice(0, 5).map((member) =>')
     expect(page).toContain('xl:grid-cols-[minmax(0,1fr)_minmax(17rem,30%)]')
-    expect(page).toContain("<h2 className='mt-1 text-lg font-black'>Profils compatibles</h2>")
+    expect(page).toContain("{showingSearch ? 'Résultats de votre recherche' : 'Profils compatibles'}</h2>")
     expect(page).toContain('ResizeObserver(updateColumnCount)')
     expect(page).toContain('gridTemplateColumns: `repeat(${profileColumnCount}, minmax(0, 1fr))`')
     expect(page).toContain('DESKTOP_PROFILE_BATCH_SIZE = 18')

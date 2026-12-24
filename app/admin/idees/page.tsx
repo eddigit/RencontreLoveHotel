@@ -78,6 +78,8 @@ export default async function AdminIdeasPage({ searchParams }: { searchParams: P
                       <time dateTime={new Date(item.created_at).toISOString()} className="text-sm text-white/65">{dateFormat.format(new Date(item.created_at))}</time>
                     </div>
                     <p className="my-4 whitespace-pre-wrap break-words text-base leading-7">{item.message}</p>
+                    {item.tracking_ref && <p className="mb-3 text-sm text-white/65">Suivi technique : {item.tracking_ref}</p>}
+                    {item.team_reply && <div className="mb-4 rounded-xl border-l-2 border-[#d6bc87] bg-white/[.04] p-3 text-sm"><p className="font-bold text-[#d6bc87]">Réponse envoyée au membre</p><p className="mt-1 whitespace-pre-wrap leading-6">{item.team_reply}</p></div>}
                     <FeedbackStatusControl id={item.id} status={item.status} />
                   </li>
                 })}

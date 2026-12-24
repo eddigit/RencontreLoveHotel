@@ -6,6 +6,7 @@ import { calculateMatchScore, isMutuallyTargeted } from "@/utils/matching-algori
 import { createNotificationInternal as createNotification } from '@/lib/notification-service'
 import { reportIncident } from '@/lib/report-incident'
 import { isSyntheticMember } from '@/lib/synthetic-accounts'
+import { escapeLike, normalizedMemberTextSql, normalizeMemberSearch } from '@/lib/member-search'
 import { FilterOptions } from "@/components/advanced-filters";
 import type { UserProfile } from "@/utils/matching-algorithm"
 import {
@@ -327,12 +328,14 @@ export async function searchCommunityMembers(input: CommunityMemberDirectoryFilt
     : undefined
 
   if (input.recent) whereClauses.push("u.created_at >= NOW() - INTERVAL '24 hours'")
-  const search = input.search?.trim().toLowerCase()
+  const search = normalizeMemberSearch(input.search)
+  const nameSql = normalizedMemberTextSql('u.name')
+  const locationSql = normalizedMemberTextSql('up.location')
   if (search) {
-    const placeholder = addParam(`%${search}%`)
+    const placeholder = addParam(`%${escapeLike(search)}%`)
     whereClauses.push(`(
-      LOWER(COALESCE(u.name, '')) LIKE ${placeholder}
-      OR LOWER(COALESCE(up.location, '')) LIKE ${placeholder}
+      ${nameSql} LIKE ${placeholder}
+      OR ${locationSql} LIKE ${placeholder}
     )`)
   }
 
@@ -405,10 +408,10 @@ export async function searchCommunityMembers(input: CommunityMemberDirectoryFilt
   }
   const nameSearchRankSql = search
     ? `CASE
-          WHEN LOWER(COALESCE(u.name, '')) = ${addMemberParam(search)} THEN 0
-          WHEN LOWER(COALESCE(u.name, '')) LIKE ${addMemberParam(`${search}%`)} THEN 1
-          WHEN LOWER(COALESCE(u.name, '')) LIKE ${addMemberParam(`%${search}%`)} THEN 2
-          WHEN LOWER(COALESCE(up.location, '')) LIKE ${addMemberParam(`${search}%`)} THEN 3
+          WHEN ${nameSql} = ${addMemberParam(search)} THEN 0
+          WHEN ${nameSql} LIKE ${addMemberParam(`${escapeLike(search)}%`)} THEN 1
+          WHEN ${nameSql} LIKE ${addMemberParam(`%${escapeLike(search)}%`)} THEN 2
+          WHEN ${locationSql} LIKE ${addMemberParam(`${escapeLike(search)}%`)} THEN 3
           ELSE 4
         END`
     : '0'
@@ -542,17 +545,17 @@ export async function getDiscoverProfiles(currentUserId: string, page: number = 
     const cUserOrientation = currentUserProfileOrientation; // Already lowercased
 
     // Define SQL conditions for target profile genders based on user clarification
-    const targetMaleEntitiesSQL = `(LOWER(up.gender) IN ('male', 'single_male', 'married_male', 'couple_mm', 'couple_mf'))`;
-    const targetFemaleEntitiesSQL = `(LOWER(up.gender) IN ('female', 'single_female', 'married_female', 'couple_ff', 'couple_mf'))`;
+    const targetMaleEntitiesSQL = `(LOWER(up.gender) IN ('male', 'single_male', 'single_man', 'married_male', 'married_man', 'couple_mm', 'couple_mf'))`;
+    const targetFemaleEntitiesSQL = `(LOWER(up.gender) IN ('female', 'single_female', 'single_woman', 'married_female', 'married_woman', 'couple_ff', 'couple_mf'))`;
     const targetTransEntitiesSQL = `(LOWER(up.gender) LIKE '%trans%' OR LOWER(up.status) LIKE '%trans%')`;
 
     // Define SQL conditions for target profile orientations (reusable parts)
-    const targetOrientationHeteroBiCompatibleSQL = `(LOWER(up.orientation) = 'hetero' OR LOWER(up.orientation) = 'straight' OR LOWER(up.orientation) IN ('bi', 'bisexual') OR up.orientation IS NULL OR up.orientation = '')`;
-    const targetOrientationGayBiCompatibleSQL = `(LOWER(up.orientation) = 'gay' OR LOWER(up.orientation) = 'homo' OR LOWER(up.orientation) IN ('bi', 'bisexual') OR up.orientation IS NULL OR up.orientation = '')`;
+    const targetOrientationHeteroBiCompatibleSQL = `(LOWER(up.orientation) = 'hetero' OR LOWER(up.orientation) = 'straight' OR LOWER(up.orientation) IN ('bi', 'bisexual', 'pansexual') OR up.orientation IS NULL OR up.orientation = '')`;
+    const targetOrientationGayBiCompatibleSQL = `(LOWER(up.orientation) = 'gay' OR LOWER(up.orientation) IN ('homo', 'lesbian') OR LOWER(up.orientation) IN ('bi', 'bisexual', 'pansexual') OR up.orientation IS NULL OR up.orientation = '')`;
 
     // Determine current user's effective searching role (male/female)
-    const isCurrentUserEffectivelyMale = (cUserPGender === 'male' || cUserPGender === 'single_male' || cUserPGender === 'married_male' || cUserPGender === 'couple_mm');
-    const isCurrentUserEffectivelyFemale = (cUserPGender === 'female' || cUserPGender === 'single_female' || cUserPGender === 'married_female' || cUserPGender === 'couple_ff');
+    const isCurrentUserEffectivelyMale = ['male', 'single_male', 'single_man', 'married_male', 'married_man', 'couple_mm'].includes(cUserPGender);
+    const isCurrentUserEffectivelyFemale = ['female', 'single_female', 'single_woman', 'married_female', 'married_woman', 'couple_ff'].includes(cUserPGender);
 
     if (cUserOrientation === 'hetero' || cUserOrientation === 'straight') {
       if (isCurrentUserEffectivelyMale) {
@@ -562,7 +565,7 @@ export async function getDiscoverProfiles(currentUserId: string, page: number = 
       } else if (cUserPGender === 'couple_mf') {
         genderOrientationMatchingClauses.push(`(((${targetMaleEntitiesSQL} OR ${targetFemaleEntitiesSQL}) AND ${targetOrientationHeteroBiCompatibleSQL}) OR ${targetTransEntitiesSQL})`);
       }
-    } else if (cUserOrientation === 'gay' || cUserOrientation === 'homo') {
+    } else if (['gay', 'homo', 'lesbian'].includes(cUserOrientation)) {
       if (isCurrentUserEffectivelyMale) {
         genderOrientationMatchingClauses.push(`((${targetMaleEntitiesSQL} AND ${targetOrientationGayBiCompatibleSQL}) OR ${targetTransEntitiesSQL})`);
       } else if (isCurrentUserEffectivelyFemale) {
@@ -570,7 +573,7 @@ export async function getDiscoverProfiles(currentUserId: string, page: number = 
       } else if (cUserPGender === 'couple_mf') {
         // Gay/Homo couple_mf: Contradictory for the unit's orientation.
       }
-    } else if (cUserOrientation === 'bisexual' || cUserOrientation === 'bi') {
+    } else if (['bisexual', 'bi', 'pansexual'].includes(cUserOrientation)) {
       if (isCurrentUserEffectivelyMale) { // Bi Male
         // Seeks (Male Gay/Bi) OR (Female Hetero/Bi)
         genderOrientationMatchingClauses.push(`((${targetMaleEntitiesSQL} AND ${targetOrientationGayBiCompatibleSQL}) OR (${targetFemaleEntitiesSQL} AND ${targetOrientationHeteroBiCompatibleSQL}) OR ${targetTransEntitiesSQL})`);
