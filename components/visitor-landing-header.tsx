@@ -4,6 +4,13 @@ import Link from 'next/link'
 import { ArrowRight, LogIn } from 'lucide-react'
 import { BrandLogo } from '@/components/brand-logo'
 
+const landingLinks = [
+  { href: '/rencontres', label: 'Rencontres' },
+  { href: '/lieux', label: 'Les lieux' },
+  { href: '/events', label: 'Expériences' },
+  { href: '/concept', label: 'Le concept' }
+]
+
 export function VisitorLandingHeader({ isAuthenticated }: { isAuthenticated: boolean }) {
   return (
     <header className='joug-lit-header sticky top-0 z-50 border-b border-[#494136] bg-[#0d0e11]/95 backdrop-blur-xl'>
@@ -13,10 +20,9 @@ export function VisitorLandingHeader({ isAuthenticated }: { isAuthenticated: boo
         </Link>
 
         <nav className='hidden items-center gap-6 text-sm font-semibold text-[#ded6ca] lg:flex' aria-label='Navigation accueil'>
-          <Link href='/concept' className='transition hover:text-[#e5d1aa]'>Le concept</Link>
-          <Link href='/lieux' className='transition hover:text-[#e5d1aa]'>Les lieux</Link>
-          <Link href='/events' className='transition hover:text-[#e5d1aa]'>Expériences</Link>
-          <Link href='/rencontres' className='transition hover:text-[#e5d1aa]'>La communauté</Link>
+          {landingLinks.map(link => (
+            <Link key={link.href} href={link.href} className='transition hover:text-[#e5d1aa]'>{link.label}</Link>
+          ))}
         </nav>
 
         {isAuthenticated ? (
@@ -46,6 +52,12 @@ export function VisitorLandingHeader({ isAuthenticated }: { isAuthenticated: boo
           </div>
         )}
       </div>
+
+      <nav className='flex items-center justify-between gap-1 border-t border-[#494136] px-2 text-[13px] font-semibold text-[#ded6ca] sm:justify-center sm:gap-6 lg:hidden' aria-label='Navigation accueil mobile'>
+        {landingLinks.map(link => (
+          <Link key={link.href} href={link.href} className='inline-flex min-h-11 items-center whitespace-nowrap px-2 transition hover:text-[#e5d1aa]'>{link.label}</Link>
+        ))}
+      </nav>
     </header>
   )
 }
