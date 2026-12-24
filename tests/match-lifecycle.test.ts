@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 describe('LHR match lifecycle', () => {
   it('expires pending requests and excludes expired relationships', () => {
-    const actions = readFileSync('actions/user-actions.ts', 'utf8')
+    const actions = readFileSync('lib/match-request-service.ts', 'utf8')
     const relationships = readFileSync('lib/member-relationship-service.ts', 'utf8')
 
     expect(actions).toContain("INTERVAL '30 days'")
@@ -12,7 +12,7 @@ describe('LHR match lifecycle', () => {
   })
 
   it('blocks unsafe requests and atomically creates a conversation on acceptance', () => {
-    const actions = readFileSync('actions/user-actions.ts', 'utf8')
+    const actions = readFileSync('lib/match-request-service.ts', 'utf8')
     expect(actions).toContain('FROM user_blocks')
     expect(actions).toContain('accepted_match AS')
     expect(actions).toContain('selected_conversation AS')

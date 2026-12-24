@@ -11,7 +11,7 @@ import { handleRpc, handlePayload } from '@/lib/mcp/server'
 import { listTools, callTool } from '@/lib/mcp/tools'
 import { isPublicPath } from '@/lib/route-access'
 
-const agent = { id: '11111111-1111-4111-8111-111111111111' }
+const agent = { id: '11111111-1111-4111-8111-111111111111', admin: true }
 const other = '22222222-2222-4222-8222-222222222222'
 const TOKEN = 'a'.repeat(40)
 
@@ -35,7 +35,7 @@ describe('authentification MCP', () => {
   it('refuse (401) un mauvais jeton et accepte le bon avec un compte admin', async () => {
     vi.stubEnv('MCP_AGENT_TOKEN', TOKEN); vi.stubEnv('MCP_AGENT_USER_ID', agent.id)
     await expect(authenticateMcpRequest(new Request('https://x.test/api/mcp', { headers: { authorization: 'Bearer nope' } }))).rejects.toBeInstanceOf(McpAuthError)
-    rows = [[{ id: agent.id }]]
+    rows = [[{ id: agent.id, role: 'admin' }]]
     await expect(authenticateMcpRequest(new Request('https://x.test/api/mcp', { headers: { authorization: `Bearer ${TOKEN}` } }))).resolves.toEqual(agent)
   })
   it('refuse un jeton trop court même s’il correspond', async () => {
@@ -73,7 +73,7 @@ describe('protocole MCP', () => {
 
 describe('outils', () => {
   it('chaque outil d’écriture exige un motif', () => {
-    for (const tool of listTools().filter(t => !t.annotations.readOnlyHint)) {
+    for (const tool of listTools(agent).filter(t => !t.annotations.readOnlyHint)) {
       expect((tool.inputSchema as any).required).toContain('reason')
     }
   })

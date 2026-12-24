@@ -8,6 +8,7 @@ import {
 import { moderationEvidence, moderationTools } from '@/lib/mcp/tools-moderation'
 import { eventTools } from '@/lib/mcp/tools-events'
 import { growthTools } from '@/lib/mcp/tools-growth'
+import { accountTools } from '@/lib/mcp/tools-account'
 import { adminTools } from '@/lib/mcp/tools-admin'
 
 export type McpToolResult = { content: Array<{ type: 'text'; text: string }>; isError?: boolean }
@@ -286,11 +287,15 @@ const tools: ToolDefinition[] = [
   ...moderationTools,
   ...eventTools,
   ...growthTools,
-  ...adminTools
+  ...adminTools,
+  ...accountTools
 ]
 
-export function listTools() {
-  return tools.map(({ name, description, inputSchema, writes }) => ({
+const accountToolNames = new Set(accountTools.map(tool => tool.name))
+const isOpenTo = (tool: ToolDefinition, agent: McpAgent) => agent.admin || accountToolNames.has(tool.name)
+
+export function listTools(agent: McpAgent) {
+  return tools.filter(tool => isOpenTo(tool, agent)).map(({ name, description, inputSchema, writes }) => ({
     name,
     description,
     inputSchema,
@@ -301,6 +306,7 @@ export function listTools() {
 export async function callTool(name: string, args: unknown, agent: McpAgent): Promise<McpToolResult> {
   const tool = tools.find(candidate => candidate.name === name)
   if (!tool) return { isError: true, content: [{ type: 'text', text: `Outil inconnu : ${name}` }] }
+  if (!isOpenTo(tool, agent)) return { isError: true, content: [{ type: 'text', text: 'Outil réservé : le compte de l’agent n’a pas le rôle administrateur.' }] }
   const parsed = tool.schema.safeParse(args ?? {})
   if (!parsed.success) {
     const detail = parsed.error.issues.map(issue => `${issue.path.join('.') || 'arguments'} : ${issue.message}`).join(' ; ')

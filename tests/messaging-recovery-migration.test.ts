@@ -24,7 +24,7 @@ describe('messaging recovery match timestamps', () => {
   })
 
   it('records acceptance and clears stale acceptance dates on later states', () => {
-    const userActions = readFileSync('actions/user-actions.ts', 'utf8')
+    const userActions = readFileSync('lib/match-request-service.ts', 'utf8')
     const legacyActions = readFileSync('app/actions.ts', 'utf8')
 
     expect(userActions).toMatch(
