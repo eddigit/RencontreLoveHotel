@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useContext, useRef, useState, useEffect, type ReactNode } from "react"
-import { getNotifications, markNotificationAsRead, markAllNotificationsAsRead, markResourceNotificationsAsRead } from "@/app/actions"
+import { getNotifications, markNotificationAsRead, markAllNotificationsAsRead, markResourceNotificationsAsRead, markVoiceMessageNotificationAsRead } from "@/app/actions"
 import { useAuth } from "@/contexts/auth-context"
 import type { Notification } from "@/components/notifications-dropdown"
 import { notificationGroup } from '@/lib/notification-groups'
@@ -21,6 +21,7 @@ type NotificationContextType = {
   markAsRead: (id: string) => void
   markAllAsRead: () => void
   markResourceAsRead: (resourceLink: string) => Promise<void>
+  markVoiceAsHeard: (messageId: string) => Promise<void>
   addNotification: (notification: Notification) => void
 }
 
@@ -66,6 +67,21 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       document.title = originalTitle
     }
     let interval: NodeJS.Timeout;
+    // A tiny request, every 4 seconds while the page is on screen, tells when the
+    // list changed. The full list keeps its own slower rhythm.
+    let pulse: string | null = null
+    async function checkPulse() {
+      if (document.hidden || pollingStopped) return
+      try {
+        const response = await fetch('/api/notifications/pulse', { cache: 'no-store' })
+        if (!response.ok || !isMounted) return
+        const next = String((await response.json()).pulse)
+        const changed = pulse !== null && pulse !== next
+        pulse = next
+        if (changed) await loadNotifications()
+      } catch { /* Offline or signed out: the regular refresh handles it. */ }
+    }
+    const pulseInterval = setInterval(checkPulse, 4000)
     async function loadNotifications() {
       if (loading || pollingStopped) return
       if (document.hidden && Date.now() - lastCheck < 60000) return
@@ -109,6 +125,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", loadNotifications)
       document.removeEventListener("visibilitychange", handleVisibilityChange)
       clearInterval(interval)
+      clearInterval(pulseInterval)
     }
   }, [user?.id])
 
@@ -164,7 +181,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     readVersion.current += 1
     setNotifications((prev) => prev.map((notification) => (
-      notification.link === resourceLink ? { ...notification, read: true } : notification
+      notification.link === resourceLink && !notification.metadata?.voice_message_id ? { ...notification, read: true } : notification
     )))
 
     try {
@@ -181,6 +198,18 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }
   }, [user?.id])
 
+  const markVoiceAsHeard = useCallback(async (messageId: string) => {
+    readVersion.current += 1
+    setNotifications((prev) => prev.map((notification) => (
+      notification.metadata?.voice_message_id === messageId ? { ...notification, read: true } : notification
+    )))
+    try {
+      await markVoiceMessageNotificationAsRead(messageId)
+    } catch (error) {
+      recoverFromStaleServerAction(error)
+    }
+  }, [])
+
   const addNotification = (notification: Notification) => {
     setNotifications((prev) => [notification, ...prev])
   }
@@ -193,6 +222,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         markAsRead,
         markAllAsRead,
         markResourceAsRead,
+        markVoiceAsHeard,
         addNotification,
       }}
     >

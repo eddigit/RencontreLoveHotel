@@ -217,14 +217,17 @@ export async function deliverMemberMessage ({ conversationId, senderId, content:
     moderationCaseId = moderationCase.id
   }
 
-  // Notify all recipients except the sender
+  // Notify all recipients except the sender. A voice message stays unread in the
+  // bell until it is played: seeing the bubble is not hearing it.
+  const isVoice = messageAttachments.some(attachment => attachment.mediaType === 'audio')
   for (const recipient of recipients) {
     await createNotification({
       userId: recipient.user_id,
       type: 'new_message',
-      title: 'Nouveau message',
-      description: 'Vous avez reçu un nouveau message.',
+      title: isVoice ? 'Nouveau message vocal' : 'Nouveau message',
+      description: isVoice ? 'Vous avez reçu un message vocal.' : 'Vous avez reçu un nouveau message.',
       link: `/messages/${conversationId}`,
+      ...(isVoice ? { metadata: { voice_message_id: newMessage.id } } : {}),
     })
     await sendMemberActivityEmail({
       recipientId: recipient.user_id,
