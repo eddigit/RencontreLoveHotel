@@ -15,10 +15,11 @@ const parisDay = "(now() AT TIME ZONE 'Europe/Paris')::date"
 
 // An explicit underage birthday or age overrides any older declaration.
 // Legacy accounts can have a birthday without an acceptance journal or vice versa.
-// The role only classifies aggregate statistics. Recheck the photo for
-// everyone, including administrators and moderators, on every renewal.
+// Active administrators and moderators take part without a verified photo or a
+// visible profile. The role is read from users on every renewal, so losing it
+// ends the exemption at once. Email, age and ban checks still apply to them.
 const adults = `SELECT u.id, u.name, ${team} AS is_team,
-    ${verifiedPhotoPredicateSql()} AS can_participate,
+    (${team} OR ${verifiedPhotoPredicateSql()}) AS can_participate,
     (u.messaging_restricted_until IS NULL OR u.messaging_restricted_until <= now()) AS can_write
   FROM users u LEFT JOIN user_profiles up ON up.user_id = u.id
   WHERE u.email_verified IS TRUE AND u.is_banned IS NOT TRUE AND COALESCE(u.status, 'active') = 'active'

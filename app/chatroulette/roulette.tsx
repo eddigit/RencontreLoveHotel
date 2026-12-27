@@ -287,7 +287,7 @@ export function Chatroulette() {
     <section className={s.gate} aria-labelledby="roulette-gate">
       <div className={s.age}><LockKeyhole size={21} aria-hidden /></div>
       <h2 id="roulette-gate">Vérification photo requise</h2>
-      <p>Pour chercher un partenaire, même par écrit, votre profil doit être visible et votre photo vérifiée. Cette règle s’applique aussi aux administrateurs et aux modérateurs.</p>
+      <p>Pour chercher un partenaire, même par écrit, votre profil doit être visible et votre photo vérifiée.</p>
       <p>La photo de vérification reste privée. Une fois votre profil vérifié, vous pourrez choisir de participer avec ou sans caméra.</p>
       <Link className={s.primary} href='/profile#photo-verification'>Faire vérifier ma photo <ChevronRight size={17}/></Link>
       <div className={s.links}><Link href='/terms#directs'>Règles</Link><Link href='/privacy#directs'>Confidentialité</Link></div>
