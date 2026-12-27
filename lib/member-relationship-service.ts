@@ -21,6 +21,7 @@ export type ConversationSummary = {
 export type RelationshipRow = {
   relationship_kind: 'accepted' | 'incoming' | 'outgoing'
   match_id?: string
+  conversation_id?: string | null
   other_user_id: string
   other_user_name?: string
   other_user_avatar?: string | null
@@ -203,6 +204,14 @@ export async function getMemberRelationshipOverview(
           ELSE 'outgoing'
         END AS relationship_kind,
         um.id AS match_id,
+        -- Same private thread as the one opened from the member profile.
+        CASE WHEN um.status = 'accepted' THEN (
+          SELECT c.id FROM conversations c
+          JOIN conversation_participants me ON me.conversation_id = c.id AND me.user_id = $1
+          JOIN conversation_participants peer ON peer.conversation_id = c.id AND peer.user_id = other_user.id
+          WHERE (SELECT COUNT(*) FROM conversation_participants cp WHERE cp.conversation_id = c.id) = 2
+          ORDER BY c.updated_at DESC NULLS LAST, c.id LIMIT 1
+        ) END AS conversation_id,
         other_user.id AS other_user_id,
         COALESCE(other_user.name, 'Membre') AS other_user_name,
         -- The member-selected primary photo must win over the legacy avatar fallback.

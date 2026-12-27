@@ -40,4 +40,13 @@ describe('matches V2 page', () => {
     expect(page).toMatch(/<Link href=\{`\/profile\/\$\{profile\.id\}`\}[^>]*>\s*<h3/)
     expect(page.match(/whitespace-normal/g)).toHaveLength(3)
   })
+
+  it('opens the existing conversation from « Écrire », and the profile only when there is none', () => {
+    const page = readFileSync(join(root, 'app/matches/page.tsx'), 'utf8')
+    const service = readFileSync(join(root, 'lib/member-relationship-service.ts'), 'utf8')
+
+    expect(page).toContain('profile.conversationId ? `/messages/${profile.conversationId}` : `/profile/${profile.id}`')
+    expect(page).toContain('conversationId: relationship.conversation_id')
+    expect(service).toContain('END AS conversation_id')
+  })
 })
