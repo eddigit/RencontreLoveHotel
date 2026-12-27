@@ -13,6 +13,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { acknowledgeConversationMessageDelivery, getUserConversations } from '@/actions/conversation-actions'
 import { recoverFromStaleServerAction } from '@/lib/server-action-recovery'
 import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
+import { MemberProfileLink } from '@/components/member-profile-link'
 import { MemberAvatarImage } from '@/components/member-avatar-image'
 import { displayMemberName } from '@/lib/display-member-name'
 
@@ -20,6 +21,7 @@ export interface InboxConversation {
   id: string
   last_message_id?: string | null
   last_message_sender_id?: string | null
+  other_user_id?: string | null
   other_user_name: string
   last_message: string | null
   last_message_date: string | null
@@ -52,7 +54,7 @@ function ConversationAvatar ({ conversation, size = 'normal' }: { conversation: 
   const avatarSize = size === 'large' ? 'h-14 w-14' : 'h-11 w-11'
 
   return (
-    <div className={`relative ${avatarSize} shrink-0`}>
+    <MemberProfileLink memberId={conversation.other_user_id} name={conversation.other_user_name} className={`relative z-10 ${avatarSize} shrink-0 rounded-full`}>
       <div className='h-full w-full overflow-hidden rounded-full border border-[#494136] bg-[#191b20]'>
         <MemberAvatarImage
           src={conversation.other_user_avatar}
@@ -63,7 +65,7 @@ function ConversationAvatar ({ conversation, size = 'normal' }: { conversation: 
         />
       </div>
       {conversation.other_user_online && <PresenceDot className='-bottom-0.5 -right-0.5' />}
-    </div>
+    </MemberProfileLink>
   )
 }
 
@@ -153,14 +155,15 @@ export function ConversationList ({ conversations, loading, activeConversationId
         )}
         <div className='space-y-1'>
           {visibleConversations.map(conversation => (
+            // The whole row opens the conversation; the photo, above it, opens the profile.
+            <div key={conversation.id} className='group relative flex min-h-[68px] items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 transition hover:border-[#3b4257] hover:bg-[#191b20]'>
+            <ConversationAvatar conversation={conversation} />
             <Link
               href={`/messages/${conversation.id}`}
-              key={conversation.id}
               aria-current={conversation.id === activeConversationId ? 'page' : undefined}
-              className='group flex min-h-[68px] items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 transition hover:border-[#3b4257] hover:bg-[#191b20] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d6bc87] active:scale-[0.99]'
+              className='flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:rounded-xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-[#d6bc87]'
               aria-label={`Ouvrir la conversation avec ${displayMemberName(conversation.other_user_name, 'ce membre')}${conversation.other_user_photo_verified ? ', profil vérifié' : ''}${conversation.has_unread_messages ? ', messages non lus' : ''}${conversation.last_message_date ? `. Dernière activité : ${conversation.last_message_date}` : ''}`}
             >
-              <ConversationAvatar conversation={conversation} />
               <div className='min-w-0 flex-1'>
                 <div className='flex items-baseline justify-between gap-2'>
                   <div className='flex min-w-0 items-center gap-1.5'>
@@ -173,6 +176,7 @@ export function ConversationList ({ conversations, loading, activeConversationId
               </div>
               <ChevronRight aria-hidden='true' className='h-4 w-4 shrink-0 text-[#94a3b8] opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 sm:opacity-100' />
             </Link>
+            </div>
           ))}
         </div>
       </div>

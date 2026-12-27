@@ -293,9 +293,9 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
     <section id='community-wall' className='scroll-mt-24 text-[#f1eee8]'>
       <form id='wall-composer' onSubmit={handleCreatePost} className='rounded-xl bg-[#0d0e11] p-4 shadow-sm'>
         <div className='flex items-start gap-3'>
-          <div className='h-11 w-11 shrink-0 overflow-hidden rounded-full bg-[#191b20]'>
+          <Link href='/profile' aria-label='Ouvrir mon profil' className='h-11 w-11 shrink-0 overflow-hidden rounded-full bg-[#191b20]'>
             <MemberAvatarImage src={currentUserAvatar} gender={currentUserGender} profileStatus={currentUserProfileStatus} alt={currentUserName || 'Votre profil'} className='h-full w-full object-cover' />
-          </div>
+          </Link>
           <Textarea
             value={body}
             onChange={event => setBody(event.target.value.slice(0, 500))}
