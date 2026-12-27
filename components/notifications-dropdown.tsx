@@ -81,7 +81,7 @@ export function NotificationsDropdown({ notifications, onMarkAsRead, onMarkAllAs
                 transition={{ type: "spring", stiffness: 500, damping: 30 }}
                 className="absolute -top-1 -right-1"
               >
-                <Badge variant="secondary" className="h-5 w-5 flex items-center justify-center p-0 text-xs">
+                <Badge className="flex h-5 w-5 items-center justify-center border-0 bg-[#d6bc87] p-0 text-xs font-bold text-[#121318] hover:bg-[#d6bc87]">
                   {urgentCount > 0 ? "!" : unreadCount > 9 ? "9+" : unreadCount}
                 </Badge>
               </motion.div>

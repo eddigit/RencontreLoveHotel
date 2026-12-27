@@ -64,12 +64,13 @@ export async function createAppNotificationInternal(input: AppNotificationInput)
   return { success: true, notification }
 }
 
-export async function createNotificationInternal({ userId, type, title, description, link }: {
+export async function createNotificationInternal({ userId, type, title, description, link, metadata }: {
   userId: string
   type: string
   title: string
   description?: string
   link?: string
+  metadata?: Record<string, unknown>
 }) {
   return createAppNotificationInternal({
     userId,
@@ -77,6 +78,7 @@ export async function createNotificationInternal({ userId, type, title, descript
     title,
     description,
     link,
+    metadata,
     category: type
   })
 }

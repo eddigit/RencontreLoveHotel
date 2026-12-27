@@ -76,6 +76,7 @@ const authenticatedApiPrefixes = [
   '/api/lives',
   '/api/events',
   '/api/messages',
+  '/api/notifications',
   '/api/photos',
   '/api/private-album',
   '/api/users'

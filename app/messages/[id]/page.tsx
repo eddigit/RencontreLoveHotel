@@ -189,7 +189,15 @@ export default function ConversationPage ({
 }) {
   const { id } = use(params)
   const { data: session } = useSession()
-  const { markResourceAsRead } = useNotifications()
+  const { markResourceAsRead, markVoiceAsHeard } = useNotifications()
+  // Covers both players: the bubble and the shared media viewer.
+  const handleMediaPlay = (event: React.SyntheticEvent) => {
+    if (!(event.target instanceof HTMLAudioElement)) return
+    const url = event.target.querySelector('source')?.getAttribute('src')
+    const heard = messagesRef.current.find(message => message.sender_id !== session?.user?.id &&
+      message.attachments?.some(attachment => attachment.url === url))
+    if (heard) void markVoiceAsHeard(heard.id)
+  }
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [conversationDetails, setConversationDetails] =
@@ -820,7 +828,7 @@ export default function ConversationPage ({
 
   return (
     <MainLayout user={session?.user}>
-      <div className='thread-layout p-0 sm:p-3 lg:p-4'>
+      <div className='thread-layout p-0 sm:p-3 lg:p-4' onPlayCapture={handleMediaPlay}>
         <div
           ref={threadPanelRef}
           className='lhr-thread-panel grid min-h-0 overflow-hidden rounded-2xl border border-[#454952]/45 bg-[#121318] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.7)] xl:grid-cols-[300px_minmax(0,1fr)_320px]'

@@ -129,8 +129,23 @@ export async function markResourceNotificationsAsRead(userId: string, resourceLi
     WHERE user_id = ${userId}
       AND COALESCE(read, false) = false
       AND link = ${resourceLink}
+      AND metadata->>'voice_message_id' IS NULL
   `
 
+  return { success: true }
+}
+
+/** The member pressed play: this voice message no longer needs the bell. */
+export async function markVoiceMessageNotificationAsRead(messageId: string) {
+  const currentUser = await requireCurrentUser()
+  await sql`
+    UPDATE notifications
+    SET read = true,
+        read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
+    WHERE user_id = ${currentUser.id}
+      AND COALESCE(read, false) = false
+      AND metadata->>'voice_message_id' = ${messageId}
+  `
   return { success: true }
 }
 
