@@ -9,7 +9,7 @@ import { BirthdayField } from '@/components/birthday-field'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { Camera, Images, Plus, Save, X } from 'lucide-react'
+import { Camera, Crop, Images, Plus, Save, X } from 'lucide-react'
 import { DesireIcon } from '@/components/desire-icon'
 import { MeetingCategories } from '@/components/meeting-categories'
 import { selectedMeetingCategories } from '@/lib/meeting-categories'
@@ -35,6 +35,7 @@ import {
   seekingProfileTypeOptions,
   type MemberStatus
 } from '@/lib/member-profile-types'
+import { usePhotoCrop } from '@/components/photo-crop-dialog'
 import { uploadProfilePhoto } from '@/lib/profile-photo-upload'
 
 
@@ -47,6 +48,7 @@ export function UserProfileEditor ({
 }) {
   const refreshProfile = useRefreshProfile()
   const { update } = useSession()
+  const { cropImage, cropDialog } = usePhotoCrop()
   const [form, setForm] = useState(() => {
     let interests = user.interests
     if (typeof interests === 'string') {
@@ -150,16 +152,33 @@ export function UserProfileEditor ({
   }
 
   async function handleImageChange (e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
+    const input = e.target
+    const file = input.files?.[0]
     if (!file) return
+    await savePhoto(async () => file)
+    input.value = ''
+  }
 
+  function handleRecrop () {
+    return savePhoto(async () => {
+      const response = await fetch(form.avatar)
+      const blob = response.ok ? await response.blob() : null
+      if (!blob?.type.startsWith('image/')) throw new Error("Votre photo n'a pas pu être rouverte. Choisissez-la à nouveau.")
+      return new File([blob], 'photo', { type: blob.type })
+    })
+  }
+
+  async function savePhoto (load: () => Promise<File>) {
+    if (uploading) return
     setUploadMessage(null)
     setUploadError(null)
     setUploading(true)
     setUploadProgress(0)
     try {
+      const cropped = await cropImage(await load())
+      if (!cropped) return
       const result = await uploadProfilePhoto({
-        file,
+        file: cropped,
         purpose: 'avatar',
         userId: String(user.id),
         onProgress: setUploadProgress
@@ -178,7 +197,6 @@ export function UserProfileEditor ({
     } finally {
       setUploading(false)
       setUploadProgress(0)
-      e.target.value = ''
     }
   }
 
@@ -232,6 +250,7 @@ export function UserProfileEditor ({
   return (
     <div className='member-profile-editor rounded-2xl border border-[#111821] bg-[#0a0f15] p-4 text-[#ecebe7] sm:p-6'>
       <ProfileSaveState.Provider value={{ saving, failed: saveStatus === 'error' }}>
+      {cropDialog}
       <form onSubmit={handleSubmit} className='space-y-6'>
         <div className='grid gap-6 member-profile-layout'>
           <div className='space-y-4'>
@@ -277,6 +296,15 @@ export function UserProfileEditor ({
               className='border-white/10 bg-white/[0.06] text-white file:text-white'
             />
           </ProfileField>
+          {form.avatar && (
+            <div>
+              <Button type='button' variant='outline' onClick={handleRecrop} disabled={uploading} className='min-h-11 w-full border-white/12 bg-white/[0.04]'>
+                <Crop aria-hidden className='mr-2 h-4 w-4' />
+                Recadrer ma photo
+              </Button>
+              <p className='mt-2 text-xs leading-5 text-white/65'>Pour un cadre plus large, choisissez à nouveau la photo d’origine.</p>
+            </div>
+          )}
           <p className='text-xs font-medium leading-5 text-white/65'>
             Toutes les photos sont acceptées (JPG, PNG, WebP, HEIC iPhone), sans limite de poids : elles sont optimisées automatiquement avant l’envoi.
           </p>

@@ -7,6 +7,7 @@ import { useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { defaultMemberImage } from '@/lib/default-member-image'
+import { usePhotoCrop } from '@/components/photo-crop-dialog'
 import { uploadProfilePhoto } from '@/lib/profile-photo-upload'
 
 export function OnboardingAvatarStep({
@@ -23,6 +24,7 @@ export function OnboardingAvatarStep({
   onContinue: () => void
 }) {
   const { data: session, update } = useSession()
+  const { cropImage, cropDialog } = usePhotoCrop()
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')
@@ -33,14 +35,16 @@ export function OnboardingAvatarStep({
     if (!file) return
 
     setError('')
-    setSaved(false)
     setUploading(true)
     setProgress(0)
     try {
       const userId = String(session?.user?.id || '')
       if (!userId) throw new Error('Votre session a expiré. Reconnectez-vous.')
+      const cropped = await cropImage(file)
+      if (!cropped) return
+      setSaved(false)
       const result = await uploadProfilePhoto({
-        file,
+        file: cropped,
         purpose: 'avatar',
         userId,
         onProgress: setProgress
@@ -61,6 +65,7 @@ export function OnboardingAvatarStep({
 
   return (
     <div className='space-y-5'>
+      {cropDialog}
       <div className='text-center'>
         <h2 className='text-xl font-black'>Ajoutez votre photo principale</h2>
         <p className='mt-2 text-sm leading-6 text-purple-100/75'>

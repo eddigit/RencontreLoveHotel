@@ -11,7 +11,6 @@ import { toast } from '@/hooks/use-toast'
 import { Calendar, MapPin, Users, Clock, ArrowLeft, Heart, Share2, Check, Radio } from 'lucide-react'
 import Link from 'next/link'
 import MainLayout from '@/components/layout/main-layout'
-import { ParticipantProfilePopup } from '@/components/participant-profile-popup'
 import { CIRCLE_EVENT_PHOTOS, experienceLabels, formatEventDateTime, getEventImage } from '@/lib/event-presentation'
 import { displayMemberName } from '@/lib/display-member-name'
 
@@ -364,8 +363,8 @@ export default function EventDetailPage({ event }: EventDetailPageProps) {
                 <CardContent>
                   <div className="space-y-3">
                     {participants.slice(0, 10).map((participant) => (
-                      <ParticipantProfilePopup key={participant.id} participant={participant}>
-                        <div className="flex items-center gap-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 p-2 rounded-lg transition-colors">
+                      <Link key={participant.id} href={`/profile/${participant.id}`} className="block rounded-lg">
+                        <div className="flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-800 p-2 rounded-lg transition-colors">
                           <Avatar className="w-8 h-8">
                             <AvatarImage src={participant.avatar} />
                             <AvatarFallback>
@@ -381,7 +380,7 @@ export default function EventDetailPage({ event }: EventDetailPageProps) {
                             </div>
                           </div>
                         </div>
-                      </ParticipantProfilePopup>
+                      </Link>
                     ))}
                     {participants.length > 10 && (
                       <div className="text-sm text-gray-500 text-center">

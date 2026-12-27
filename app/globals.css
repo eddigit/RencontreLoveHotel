@@ -349,3 +349,7 @@ html:is(.ivoire, .blanc) .btn-gradient { background: rgb(var(--jt-soft)); border
   outline: 2px solid hsl(var(--ring) / 0.8);
   background: hsl(var(--ring) / 0.06);
 }
+
+/* Photo framing: the square is the card, the inner circle is the round portrait. */
+.joug-crop-frame { border: 2px solid #d6bc87 !important; }
+.joug-crop-frame::after { content: ''; position: absolute; inset: 0; border: 1px dashed rgb(255 255 255 / 0.75); border-radius: 50%; }

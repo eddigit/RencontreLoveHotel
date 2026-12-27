@@ -46,6 +46,7 @@ import { reportMember } from '@/actions/member-safety-actions'
 import { useNotifications } from '@/contexts/notification-context'
 import { VerifiedProfileBadge } from '@/components/verified-profile-badge'
 import { MemberAvatarImage } from '@/components/member-avatar-image'
+import { MemberProfileLink } from '@/components/member-profile-link'
 import { MediaViewerTrigger } from '@/components/media-viewer'
 
 interface MessageAttachment {
@@ -837,9 +838,9 @@ export default function ConversationPage ({
                   <ArrowLeft className='h-5 w-5' aria-hidden='true' />
                 </Link>
                 <div className='relative h-10 w-10 shrink-0'>
-                  <div className='h-full w-full overflow-hidden rounded-full bg-[#23262c] ring-2 ring-[#d6bc87]/35'>
+                  <MemberProfileLink memberId={conversationDetails?.other_user_id} name={conversationDetails?.other_user_name} className='h-full w-full overflow-hidden rounded-full bg-[#23262c] ring-2 ring-[#d6bc87]/35'>
                     <MemberAvatarImage src={conversationDetails?.other_user_avatar} gender={conversationDetails?.other_user_gender} profileStatus={conversationDetails?.other_user_profile_status} alt={displayMemberName(conversationDetails?.other_user_name, 'Profil')} className='h-full w-full object-cover' />
-                  </div>
+                  </MemberProfileLink>
                   {conversationDetails?.other_user_online && (
                     <PresenceDot className='-bottom-0.5 -right-0.5' />
                   )}
@@ -939,7 +940,7 @@ export default function ConversationPage ({
                               className={mine ? 'flex items-start justify-end gap-3' : 'flex items-start justify-start gap-3'}
                             >
                               <div className={mine ? 'hidden sm:block w-8 shrink-0' : 'hidden sm:block relative mt-1 h-8 w-8 shrink-0 overflow-hidden rounded-full ring-1 ring-[#aaa69e]/30'}>
-                                {!mine && <MemberAvatarImage src={msg.sender_avatar || conversationDetails?.other_user_avatar} gender={msg.sender_gender || conversationDetails?.other_user_gender} profileStatus={msg.sender_profile_status || conversationDetails?.other_user_profile_status} alt='' className='h-full w-full object-cover' />}
+                                {!mine && <MemberProfileLink decorative memberId={conversationDetails?.other_user_id} name={conversationDetails?.other_user_name} className='h-full w-full'><MemberAvatarImage src={msg.sender_avatar || conversationDetails?.other_user_avatar} gender={msg.sender_gender || conversationDetails?.other_user_gender} profileStatus={msg.sender_profile_status || conversationDetails?.other_user_profile_status} alt='' className='h-full w-full object-cover' /></MemberProfileLink>}
                               </div>
                               <div
                                 className={[
@@ -1089,9 +1090,9 @@ export default function ConversationPage ({
           {!loading && !error && <aside className='hidden min-h-0 overflow-y-auto border-l border-[#454952]/35 bg-[#0d0e11] xl:col-start-3 xl:block'>
             <div className='border-b border-[#454952]/35 p-5 text-center'>
               <div className='relative mx-auto h-20 w-20'>
-                <div className='h-full w-full overflow-hidden rounded-full bg-[#23262c] ring-2 ring-[#d6bc87] ring-offset-2 ring-offset-[#0d0e11]'>
+                <MemberProfileLink memberId={conversationDetails?.other_user_id} name={conversationDetails?.other_user_name} className='h-full w-full overflow-hidden rounded-full bg-[#23262c] ring-2 ring-[#d6bc87] ring-offset-2 ring-offset-[#0d0e11]'>
                   <MemberAvatarImage src={conversationDetails?.other_user_avatar} gender={conversationDetails?.other_user_gender} profileStatus={conversationDetails?.other_user_profile_status} alt={displayMemberName(conversationDetails?.other_user_name, 'Profil du membre')} className='h-full w-full object-cover' />
-                </div>
+                </MemberProfileLink>
                 {conversationDetails?.other_user_online && <PresenceDot className='-bottom-0.5 -right-0.5' />}
               </div>
               <h3 className='mt-4 text-lg font-bold text-[#f1eee8]'><VerifiedProfileBadge verified={conversationDetails?.other_user_photo_verified} />{displayMemberName(conversationDetails?.other_user_name, 'Membre du Cercle')}</h3>
