@@ -26,6 +26,7 @@ import { displayMemberName } from '@/lib/display-member-name'
 
 type MatchProfile = {
   id: string
+  conversationId?: string | null
   name: string
   age?: number
   location?: string
@@ -53,6 +54,7 @@ function writeMatchesUrlState(router: ReturnType<typeof useRouter>, tab: Matches
 function toProfile (relationship: any): MatchProfile {
   return {
     id: relationship.other_user_id,
+    conversationId: relationship.conversation_id,
     name: displayMemberName(relationship.other_user_name),
     age: relationship.other_user_age,
     location: relationship.other_user_location || 'Paris',
@@ -158,7 +160,7 @@ export default function MatchesPage () {
 
       if (response.ok && data.success) {
         setIncoming(items => items.filter(item => item.id !== profile.id))
-        setMatches(items => [profile, ...items])
+        setMatches(items => [{ ...profile, conversationId: data.conversationId }, ...items])
         if (data.conversationId) router.push(`/messages/${data.conversationId}`)
         return
       }
@@ -277,7 +279,7 @@ export default function MatchesPage () {
                     renderActions={profile => (
                       <>
                         <Button asChild className='flex-1 bg-graphite text-graphite-ink hover:bg-graphite-hover'>
-                          <Link href={`/profile/${profile.id}`}>
+                          <Link href={profile.conversationId ? `/messages/${profile.conversationId}` : `/profile/${profile.id}`}>
                             <MessageCircle className='mr-2 h-4 w-4' />
                             Écrire
                           </Link>
