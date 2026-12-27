@@ -34,6 +34,8 @@
 }
 
 .logoLockup {
+  /* On a short screen the rail scrolls; it must never squash the logo onto the menu. */
+  flex-shrink: 0;
   background: transparent;
   border-color: transparent;
 }
