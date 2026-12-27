@@ -85,6 +85,7 @@ export default function MatchesPage () {
   const [outgoing, setOutgoing] = useState<MatchProfile[]>([])
   const [acceptingId, setAcceptingId] = useState<string | null>(null)
   const errorRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [removing, setRemoving] = useState<MatchProfile | null>(null)
   const { markResourceAsRead } = useNotifications()
@@ -127,6 +128,17 @@ export default function MatchesPage () {
   useEffect(() => {
     if (error) errorRef.current?.scrollIntoView({ block: 'nearest' })
   }, [error])
+
+  function openTab (tab: MatchesTab) {
+    setActiveTab(tab)
+    writeMatchesUrlState(router, tab)
+  }
+
+  // A counter opens its list: on a phone the list starts below the fold, so bring it into view.
+  function openList (tab: MatchesTab) {
+    openTab(tab)
+    listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   async function acceptIncoming (profile: MatchProfile) {
     if (acceptingId) return
@@ -214,10 +226,10 @@ export default function MatchesPage () {
       >
         <div className='grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]'>
           <section className='space-y-5'>
-            <div className='grid gap-3 sm:grid-cols-3'>
-              <StatCard label='Matchs actifs' value={matches.length} icon={<Heart className='h-5 w-5' />} />
-              <StatCard label='Demandes à traiter' value={incoming.length} icon={<Clock className='h-5 w-5' />} />
-              <StatCard label='Demandes envoyées' value={outgoing.length} icon={<Send className='h-5 w-5' />} />
+            <div className='grid grid-cols-3 gap-2 sm:gap-3'>
+              <StatCard label='Matchs actifs' onOpen={() => openList('active')} value={matches.length} icon={<Heart className='h-5 w-5' />} />
+              <StatCard label='Demandes à traiter' onOpen={() => openList('incoming')} value={incoming.length} icon={<Clock className='h-5 w-5' />} />
+              <StatCard label='Demandes envoyées' onOpen={() => openList('outgoing')} value={outgoing.length} icon={<Send className='h-5 w-5' />} />
             </div>
 
             {error && (
@@ -244,15 +256,15 @@ export default function MatchesPage () {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-              <Tabs value={activeTab} onValueChange={value => writeMatchesUrlState(router, value as MatchesTab)}>
+              <Tabs ref={listRef} className='scroll-mt-20' value={activeTab} onValueChange={value => openTab(value as MatchesTab)}>
                 <TabsList className='grid h-auto w-full grid-cols-3 rounded-2xl border border-white/10 bg-white/[0.04] p-1'>
-                  <TabsTrigger value='active' className='rounded-xl data-[state=active]:bg-graphite data-[state=active]:text-graphite-ink'>
+                  <TabsTrigger value='active' className='min-h-11 whitespace-normal rounded-xl px-1.5 leading-tight sm:px-3 data-[state=active]:bg-graphite data-[state=active]:text-graphite-ink'>
                     Matchs actifs
                   </TabsTrigger>
-                  <TabsTrigger value='incoming' className='rounded-xl data-[state=active]:bg-graphite data-[state=active]:text-graphite-ink'>
+                  <TabsTrigger value='incoming' className='min-h-11 whitespace-normal rounded-xl px-1.5 leading-tight sm:px-3 data-[state=active]:bg-graphite data-[state=active]:text-graphite-ink'>
                     Demandes reçues
                   </TabsTrigger>
-                  <TabsTrigger value='outgoing' className='rounded-xl data-[state=active]:bg-graphite data-[state=active]:text-graphite-ink'>
+                  <TabsTrigger value='outgoing' className='min-h-11 whitespace-normal rounded-xl px-1.5 leading-tight sm:px-3 data-[state=active]:bg-graphite data-[state=active]:text-graphite-ink'>
                     Demandes envoyées
                   </TabsTrigger>
                 </TabsList>
@@ -355,15 +367,15 @@ export default function MatchesPage () {
   )
 }
 
-function StatCard ({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+function StatCard ({ label, value, icon, onOpen }: { label: string; value: number; icon: React.ReactNode; onOpen: () => void }) {
   return (
-    <div className='rounded-2xl border border-white/10 bg-white/[0.045] p-5'>
-      <div className='flex items-center justify-between text-white/58'>
+    <button type='button' onClick={onOpen} className='rounded-2xl border border-white/10 bg-white/[0.045] p-3 text-left transition hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d6bc87] sm:p-5'>
+      <span className='flex items-center justify-between text-white/58'>
         {icon}
-        <span className='text-3xl font-black text-white'>{value}</span>
-      </div>
-      <div className='mt-3 text-sm font-bold text-white/72'>{label}</div>
-    </div>
+        <span className='text-2xl font-black text-white sm:text-3xl'>{value}</span>
+      </span>
+      <span className='mt-2 block text-xs font-bold leading-tight text-white/72 sm:mt-3 sm:text-sm'>{label}</span>
+    </button>
   )
 }
 
@@ -409,13 +421,13 @@ function MatchGrid ({
             </Link>
             <div className='p-4'>
               <div className='flex items-start justify-between gap-3'>
-                <div className='min-w-0'>
+                <Link href={`/profile/${profile.id}`} className='block min-h-11 min-w-0 flex-1'>
                   <h3 className='truncate text-lg font-black'>
                     <VerifiedProfileBadge verified={profile.verified} />{profile.name}
                     {profile.age ? `, ${profile.age}` : ''}
                   </h3>
                   <p className='truncate text-sm text-white/58'>{profile.location}</p>
-                </div>
+                </Link>
                 {badge && <Badge className='shrink-0 rounded-full bg-white/10 text-white'>{badge}</Badge>}
               </div>
               <div className='mt-5 flex gap-2'>{renderActions(profile)}</div>

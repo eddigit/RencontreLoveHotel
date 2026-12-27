@@ -30,4 +30,14 @@ describe('matches V2 page', () => {
     expect(page).toContain('disabled={acceptingId === profile.id || busyId === profile.id}')
     expect(page).toContain('Acceptation...')
   })
+
+  it('leaves no dead zone on a phone: counters open their list and the name opens the profile', () => {
+    const page = readFileSync(join(root, 'app/matches/page.tsx'), 'utf8')
+
+    for (const tab of ['active', 'incoming', 'outgoing']) {
+      expect(page).toContain(`onOpen={() => openList('${tab}')}`)
+    }
+    expect(page).toMatch(/<Link href=\{`\/profile\/\$\{profile\.id\}`\}[^>]*>\s*<h3/)
+    expect(page.match(/whitespace-normal/g)).toHaveLength(3)
+  })
 })
