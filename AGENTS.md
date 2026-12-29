@@ -64,6 +64,7 @@ Damien/VPS2 peut aider a rappeler le contexte serveur et la migration PostgreSQL
 - Build : `npm run build`
 - Verification critique : `npm run verify:critical`
 - Verification avant livraison : `npm run verify:release`
+- Acces au schema de production et controle d'affichage de la messagerie : `docs/controle-schema-production.md`
 - Audit high : `npm audit --audit-level=high`
 
 ## Branche canonique et prevention des regressions

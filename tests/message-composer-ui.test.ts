@@ -46,4 +46,22 @@ describe('message composer media UI', () => {
     expect(page).toContain('Premier message')
     expect(page).toContain('safe-area-inset-bottom')
   })
+
+  it('keeps every bubble and the send button inside the screen (LHR-74)', () => {
+    const page = readFileSync('app/messages/[id]/page.tsx', 'utf8')
+
+    // Without a bounded column, one long word widens the whole thread past the phone screen.
+    expect(page).toContain('lhr-thread-panel grid min-h-0 grid-cols-[minmax(0,1fr)]')
+    expect(page).toContain("<section className='flex min-h-0 min-w-0 flex-col")
+    expect(page).toContain("'min-w-0 max-w-[88%]")
+    expect(page).toContain("whitespace-pre-wrap [overflow-wrap:anywhere]'>{msg.content}")
+    expect(page).toContain("min-w-0 [overflow-wrap:anywhere]'>{attachment.file_name")
+  })
+
+  it('measures the real page in a browser before every release (LHR-74)', () => {
+    const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'))
+
+    expect(scripts['verify:release']).toContain('npm run check:messaging-layout')
+    expect(scripts['verify:critical']).toContain('tests/message-composer-ui.test.ts')
+  })
 })

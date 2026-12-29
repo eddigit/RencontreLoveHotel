@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { describe, expect, it } from 'vitest'
 import { fantasyOptions, relationshipIntentOptions, seekingProfileTypeOptions, bdsmRoleOptions } from '../lib/member-profile-types'
-import { declaredSchema, expectedProfileChoices } from '../scripts/check-migrations.mjs'
+import { declaredSchema, expectedProfileChoices, productionDatabaseUrl } from '../scripts/check-migrations.mjs'
 
 describe('release gate on database migrations', () => {
   it('covers every selectable profile choice in the production constraint audit', () => {
@@ -27,7 +27,21 @@ describe('release gate on database migrations', () => {
     expect(scripts['verify:release']).toContain('npm run check:migrations && npm run build')
     const source = readFileSync('scripts/check-migrations.mjs', 'utf8')
     expect(source).toContain("'BEGIN READ ONLY'")
-    expect(source).toContain('cleanup()')
+    expect(source).toContain("rmSync(dir, { recursive: true, force: true })")
+    // The restricted account has no table privilege: information_schema would look empty to it.
+    expect(source).not.toContain('information_schema.columns')
     expect(source).not.toMatch(/\b(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP)\s+(INTO|TABLE|FROM)?\s*\w+\s*\(/)
+  })
+
+  it('prefers the restricted account, then falls back, and never repeats a command output', () => {
+    const vercel = () => 'vercel-url'
+    const bitwarden = () => 'bitwarden-url'
+    expect(productionDatabaseUrl({ JOUG_SCHEMA_CHECK_DATABASE_URL: 'restricted', DATABASE_URL: 'full' }, { bitwarden, vercel })).toBe('restricted')
+    expect(productionDatabaseUrl({ BWS_ACCESS_TOKEN: 'x' }, { bitwarden, vercel })).toBe('bitwarden-url')
+    expect(productionDatabaseUrl({}, { bitwarden, vercel })).toBe('vercel-url')
+    const broken = () => { throw Object.assign(new Error('x'), { status: 1, stderr: 'postgresql://user:secret@host login required' }) }
+    const run = () => productionDatabaseUrl({ BWS_ACCESS_TOKEN: 'x' }, { bitwarden: broken, vercel: broken })
+    expect(run).toThrow(/Bitwarden : accès refusé.*Vercel : accès refusé/)
+    expect(run).not.toThrow(/secret@/)
   })
 })

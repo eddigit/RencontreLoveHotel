@@ -1,7 +1,9 @@
 // Release gate: every table and column declared by migrations/*.sql must exist
-// in the production database. Read-only (BEGIN READ ONLY). Uses DATABASE_URL
-// when set; otherwise pulls the production variables with the Vercel CLI into
-// a private temporary file that is always deleted.
+// in the production database. Read-only (BEGIN READ ONLY), system catalogue only:
+// the dedicated `joug_schema_check` account sees the structure, never the data.
+// Address, first match wins: JOUG_SCHEMA_CHECK_DATABASE_URL, DATABASE_URL,
+// Bitwarden Secrets Manager (BWS_ACCESS_TOKEN + `bws`), then the Vercel CLI
+// through a private temporary file that is always deleted.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -51,37 +53,72 @@ export function expectedProfileChoices(root = ROOT) {
   })
 }
 
-function productionDatabaseUrl () {
-  if (process.env.DATABASE_URL) return { url: process.env.DATABASE_URL, cleanup: () => {} }
+/** Bitwarden Secrets Manager, project MYBOTIA-PROD: JOUG_RENCONTRE_SCHEMA_CHECK_DATABASE_URL. */
+const BITWARDEN_SECRET_ID = '5f708a3b-ab02-4f8a-90ac-b52f00f4f570'
+// Identifiers, not secrets: they target the right project even from an unlinked clone.
+const VERCEL_PROJECT = { VERCEL_ORG_ID: 'team_GHO9dPK2r5HnAAx68XC4tdsB', VERCEL_PROJECT_ID: 'prj_lGH3DRpqncqPQkCAgEPPF9bchiQ6' }
+
+/** Why a command failed, without ever repeating its output (it could hold a value). */
+function failure (error) {
+  if (error.code === 'ENOENT') return 'commande absente'
+  if (error.code === 'ETIMEDOUT') return 'délai dépassé'
+  const text = String(error.stderr || '')
+  if (/not linked|isn.t linked/i.test(text)) return 'projet non relié'
+  if (/token|log ?in|credential|unauthori[sz]ed|forbidden|40[13]/i.test(text)) return 'accès refusé ou session expirée'
+  return error.status == null ? error.message : `code ${error.status}`
+}
+
+function fromBitwarden () {
+  const output = execFileSync('bws', ['secret', 'get', BITWARDEN_SECRET_ID, '-o', 'json'], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] })
+  return JSON.parse(output).value
+}
+
+function fromVercel () {
   const dir = mkdtempSync(join(tmpdir(), 'joug-migrations-'))
   const file = join(dir, 'production.env')
-  const cleanup = () => rmSync(dir, { recursive: true, force: true })
   try {
-    execFileSync('vercel', ['env', 'pull', file, '--environment=production', '--yes'], { cwd: ROOT, stdio: 'ignore' })
+    execFileSync('vercel', ['env', 'pull', file, '--environment=production', '--yes'], { cwd: dir, env: { ...process.env, ...VERCEL_PROJECT }, timeout: 60000, stdio: ['ignore', 'ignore', 'pipe'] })
     const line = readFileSync(file, 'utf8').split('\n').find(entry => entry.startsWith('DATABASE_URL='))
-    if (!line) throw new Error('DATABASE_URL absent des variables de production')
-    return { url: line.slice('DATABASE_URL='.length).replace(/^"|"$/g, ''), cleanup }
-  } catch (error) {
-    cleanup()
-    throw new Error(`Impossible de lire les variables de production avec la CLI Vercel (${error.message}). Connectez-vous avec « vercel login » ou fournissez DATABASE_URL.`)
+    return line?.slice('DATABASE_URL='.length).trim().replace(/^"|"$/g, '')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
+}
+
+/** @param {Record<string, string | undefined>} env */
+export function productionDatabaseUrl (env = process.env, sources = { bitwarden: fromBitwarden, vercel: fromVercel }) {
+  if (env.JOUG_SCHEMA_CHECK_DATABASE_URL) return env.JOUG_SCHEMA_CHECK_DATABASE_URL
+  if (env.DATABASE_URL) return env.DATABASE_URL
+  const reasons = []
+  for (const [name, read] of [['Bitwarden', env.BWS_ACCESS_TOKEN && sources.bitwarden], ['Vercel', sources.vercel]]) {
+    if (!read) { reasons.push(`${name} : BWS_ACCESS_TOKEN absent`); continue }
+    try {
+      const url = read()
+      if (url) return url
+      reasons.push(`${name} : valeur vide`)
+    } catch (error) {
+      reasons.push(`${name} : ${failure(error)}`)
+    }
+  }
+  throw new Error(`Base de production non joignable pour le contrôle du schéma (${reasons.join(' ; ')}). Voir docs/controle-schema-production.md.`)
 }
 
 async function main () {
   const expected = declaredSchema()
-  const { url, cleanup } = productionDatabaseUrl()
+  const url = productionDatabaseUrl()
   const { Pool } = require('pg')
   const pool = new Pool({ connectionString: url, max: 1 })
   const client = await pool.connect()
   try {
     await client.query('BEGIN READ ONLY')
-    const { rows } = await client.query("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'")
+    const { rows } = await client.query("SELECT r.relname AS table_name, a.attname AS column_name FROM pg_attribute a JOIN pg_class r ON r.oid = a.attrelid JOIN pg_namespace n ON n.oid = r.relnamespace WHERE n.nspname = 'public' AND r.relkind IN ('r', 'p', 'v', 'f') AND a.attnum > 0 AND NOT a.attisdropped")
+    if (!rows.length) throw new Error('Aucune table visible : ce compte ne lit pas le catalogue de production.')
     const columns = new Set(rows.map(row => `${row.table_name}.${row.column_name}`))
     const tables = new Set(rows.map(row => row.table_name))
     const missing = expected
       .filter(item => item.column ? !columns.has(`${item.table}.${item.column}`) : !tables.has(item.table))
       .filter(item => !KNOWN_ABSENT.has(`${item.table}.${item.column}`))
-    const checks = await client.query("SELECT conname, pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid='public.user_profiles'::regclass AND contype='c'")
+    const checks = await client.query("SELECT k.conname, pg_get_constraintdef(k.oid) AS definition FROM pg_constraint k JOIN pg_class r ON r.oid = k.conrelid JOIN pg_namespace n ON n.oid = r.relnamespace WHERE n.nspname = 'public' AND r.relname = 'user_profiles' AND k.contype = 'c'")
     for (const { name, values } of expectedProfileChoices()) {
       const rule = checks.rows.find(row => row.conname === name)
       const actual = new Set([...(rule?.definition || '').matchAll(/'([^']+)'/g)].map(item => item[1]))
@@ -100,7 +137,6 @@ async function main () {
     await client.query('ROLLBACK').catch(() => {})
     client.release()
     await pool.end()
-    cleanup()
   }
 }
 

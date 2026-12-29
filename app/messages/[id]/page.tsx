@@ -148,9 +148,9 @@ function renderAttachment (attachment: MessageAttachment) {
       <video controls playsInline preload='metadata' className='max-h-[360px] w-full bg-black'>
         <source src={attachment.url} type={attachment.mime_type || undefined} />
       </video>
-      <div className='flex items-center justify-between px-3 py-2 text-xs text-white/56'>
-        <span>{attachment.file_name || 'Video partagee'}</span>
-        <span>{formatBytes(attachment.size_bytes)}</span>
+      <div className='flex items-center justify-between gap-3 px-3 py-2 text-xs text-white/56'>
+        <span className='min-w-0 [overflow-wrap:anywhere]'>{attachment.file_name || 'Video partagee'}</span>
+        <span className='shrink-0'>{formatBytes(attachment.size_bytes)}</span>
       </div>
     </div>
   )
@@ -831,11 +831,11 @@ export default function ConversationPage ({
       <div className='thread-layout p-0 sm:p-3 lg:p-4' onPlayCapture={handleMediaPlay}>
         <div
           ref={threadPanelRef}
-          className='lhr-thread-panel grid min-h-0 overflow-hidden rounded-2xl border border-[#454952]/45 bg-[#121318] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.7)] xl:grid-cols-[300px_minmax(0,1fr)_320px]'
+          className='lhr-thread-panel grid min-h-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-[#454952]/45 bg-[#121318] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.7)] xl:grid-cols-[300px_minmax(0,1fr)_320px]'
           style={threadHeight ? { height: `${threadHeight}px` } : undefined}
         >
           {!loading && !error && <aside className='hidden min-h-0 overflow-hidden border-r border-[#454952]/35 xl:block'><ConversationList conversations={threadConversations} loading={threadListLoading} activeConversationId={id} /></aside>}
-          <section className='flex min-h-0 flex-col bg-[#121318] xl:col-start-2'>
+          <section className='flex min-h-0 min-w-0 flex-col bg-[#121318] xl:col-start-2'>
             <div className='joug-lit-header sticky top-0 z-10 flex min-h-16 items-center justify-between gap-3 border-b border-[#454952]/35 bg-[#0d0e11]/95 px-3 py-2.5 backdrop-blur sm:px-5'>
               <div className='flex min-w-0 items-center gap-3'>
                 <Link
@@ -952,7 +952,7 @@ export default function ConversationPage ({
                               </div>
                               <div
                                 className={[
-                                  'max-w-[88%] rounded-2xl px-3.5 py-3 text-sm leading-6 shadow-md sm:max-w-[70%]',
+                                  'min-w-0 max-w-[88%] rounded-2xl px-3.5 py-3 text-sm leading-6 shadow-md sm:max-w-[70%]',
                                   mine
                                     ? 'rounded-tr-sm border border-[#d6bc87]/35 bg-gradient-to-br from-[#292d36] to-[#181a20] text-[#f1eee8] shadow-black/25'
                                     : 'rounded-tl-sm border border-[#454952]/35 bg-[#191b20] text-[#f1eee8] shadow-black/20'
@@ -967,7 +967,7 @@ export default function ConversationPage ({
                                   ))}
                                 </div>
                               )}
-                              {msg.content && <div className='break-words'>{msg.content}</div>}
+                              {msg.content && <div className='whitespace-pre-wrap [overflow-wrap:anywhere]'>{msg.content}</div>}
                               {!mine && (
                                 <Button
                                   type='button'
@@ -1022,7 +1022,7 @@ export default function ConversationPage ({
                   {pendingAttachments.length > 0 && (
                     <div className='mb-3 flex flex-wrap gap-2'>
                       {pendingAttachments.map((attachment, index) => (
-                        <div key={`${attachment.url}-${index}`} className='flex items-center gap-2 rounded-full border border-[#454952]/40 bg-[#191b20] px-3 py-2 text-xs text-[#f1eee8]'>
+                        <div key={`${attachment.url}-${index}`} className='flex max-w-full items-center gap-2 rounded-full border border-[#454952]/40 bg-[#191b20] px-3 py-2 text-xs text-[#f1eee8]'>
                           {attachment.mediaType === 'image' && <ImageIcon className='h-3.5 w-3.5 text-[#d6bc87]' />}
                           {attachment.mediaType === 'audio' && <Mic className='h-3.5 w-3.5 text-emerald-400' />}
                           {attachment.mediaType === 'video' && <Video className='h-3.5 w-3.5 text-[#ffd166]' />}
