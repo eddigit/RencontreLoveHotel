@@ -74,6 +74,20 @@ function displayName(
   )
 }
 
+function LocalPreview({ file }: { file: File }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    const local = URL.createObjectURL(file)
+    setUrl(local)
+    return () => URL.revokeObjectURL(local)
+  }, [file])
+  if (!url) return null
+  const style = "mx-auto max-h-[35svh] max-w-full rounded-lg object-contain"
+  return file.type.startsWith('video/')
+    ? <video className={style} src={url} controls playsInline preload="metadata" aria-label="Aperçu de la vidéo" />
+    : <img className={style} src={url} alt="Aperçu avant envoi" />
+}
+
 export function PrivateAlbumManager() {
   const refreshProfile = useRefreshProfile()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -130,10 +144,25 @@ export function PrivateAlbumManager() {
     void load()
   }, [load])
 
+  useEffect(() => {
+    if (!loading && window.location.hash === '#demandes-album') {
+      document.getElementById('demandes-album')?.scrollIntoView({ block: 'start' })
+    }
+  }, [loading])
+
+  const pending = requests.incoming.filter(r => r.status === 'pending')
+
   function selectFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
+    if (file.type.startsWith('video/') &&
+        (!['video/mp4', 'video/webm'].includes(file.type) || file.size > 3 * 1024 * 1024)) {
+      setSelectedFile(null)
+      setNotice(null)
+      setError('Choisissez une vidéo MP4 ou WebM de 3 Mo maximum.')
+      return
+    }
     setSelectedFile(file)
     setError(null)
     setNotice(null)
@@ -355,10 +384,16 @@ export function PrivateAlbumManager() {
           {error}
         </p>
       )}
+      {pending.length > 0 && (
+        <a href="#demandes-album" className="mt-3 flex min-h-11 items-center justify-between rounded-xl border border-[#d6bc87]/50 px-4 text-sm font-bold text-[#ead6aa]">
+          {pending.length} {pending.length === 1 ? 'demande en attente' : 'demandes en attente'}
+          <span>Répondre ↓</span>
+        </a>
+      )}
       <ProfileField step="gallery" className="mt-4 rounded-xl border border-white/10 bg-[#0a0f15] p-3">
         <p className="text-sm font-bold">Ajouter une photo ou une vidéo</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {(['members', 'private'] as Audience[]).map((value) => {
+          {(['private', 'members'] as Audience[]).map((value) => {
             const Icon = audienceCopy[value].icon
             return (
               <button
@@ -372,6 +407,7 @@ export function PrivateAlbumManager() {
                 <span className="flex items-center gap-2 font-bold">
                   <Icon className="h-4 w-4" />
                   {audienceCopy[value].label}
+                  {audience === value && <span aria-hidden className="ml-auto">✓</span>}
                 </span>
                 <span className="mt-1 block text-xs opacity-80">
                   {audienceCopy[value].help}
@@ -396,11 +432,11 @@ export function PrivateAlbumManager() {
           type="button"
           data-guide-focus
           onClick={() => inputRef.current?.click()}
-          disabled={uploading || photos.length >= 12}
-          className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#d6bc87]/50 px-4 text-sm font-bold text-[#ead6aa] hover:bg-graphite disabled:opacity-60"
+          disabled={loading || uploading || photos.length >= 12}
+          className="mt-3 inline-flex w-full min-h-14 items-center justify-center gap-2 rounded-xl border border-dashed border-[#d6bc87]/50 px-4 text-sm font-bold text-[#ead6aa] hover:bg-graphite disabled:opacity-60"
         >
           <ImagePlus className="h-4 w-4" />
-          Choisir un média
+          {photos.length >= 12 ? 'Album complet' : selectedFile ? 'Changer de fichier' : 'Choisir une photo ou une vidéo'}
         </button>
         <input
           ref={inputRef}
@@ -408,18 +444,21 @@ export function PrivateAlbumManager() {
           accept="image/*,video/mp4,video/webm"
           onChange={selectFile}
           className="sr-only"
-          disabled={uploading || photos.length >= 12}
+          disabled={loading || uploading || photos.length >= 12}
         />
         {selectedFile && (
           <div className="mt-3 rounded-xl border border-[#d6bc87]/30 bg-graphite p-3">
+            <LocalPreview file={selectedFile} />
             <p
-              className="truncate text-sm font-semibold"
+              className="mt-2 truncate text-sm font-semibold"
               title={selectedFile.name}
             >
               Fichier sélectionné : {selectedFile.name}
             </p>
             <p className="mt-1 text-xs text-[#c9c7c2]">
-              Vérifiez la visibilité ci-dessus avant confirmation.
+              {audience === 'private'
+                ? 'Privé • Seuls les membres autorisés peuvent voir ce média pendant leur accès.'
+                : publishToFeed ? 'Visible sur votre profil et sur le mur.' : 'Visible par les membres sur votre profil.'}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
@@ -431,9 +470,9 @@ export function PrivateAlbumManager() {
                 {uploading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : null}
-                {publishToFeed && audience === 'members'
-                  ? 'Ajouter et publier'
-                  : 'Ajouter'}
+                {uploading ? 'Envoi en cours…' : audience === 'private'
+                  ? 'Ajouter en privé'
+                  : publishToFeed ? 'Ajouter et publier' : 'Ajouter à la galerie membres'}
               </button>
               <button
                 type="button"
@@ -451,7 +490,7 @@ export function PrivateAlbumManager() {
           </div>
         )}
         <p className="mt-2 text-xs text-[#aaa69e]">
-          {photos.length}/12 médias · Photos de tout format et de tout poids (optimisées automatiquement) · Vidéos MP4 ou WebM jusqu’à 3 Mo.
+          {photos.length}/12 médias · Photos optimisées automatiquement · Vidéos MP4 ou WebM jusqu’à 3 Mo.
         </p>
       </ProfileField>
       {loading ? (
@@ -461,7 +500,7 @@ export function PrivateAlbumManager() {
         </p>
       ) : (
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          {(['members', 'private'] as Audience[]).map((group) => (
+          {(['private', 'members'] as Audience[]).map((group) => (
             <div key={group}>
               <h4 className="flex items-center gap-2 font-bold">
                 {group === 'members' ? (
@@ -532,11 +571,11 @@ export function PrivateAlbumManager() {
           ))}
         </div>
       )}
-      <div className="mt-6 border-t border-white/10 pt-5">
+      <div id="demandes-album" className="mt-6 scroll-mt-24 border-t border-white/10 pt-5">
         <h4 className="font-bold">Demandes d’accès reçues</h4>
         {requests.incoming.length ? (
           <ul className="mt-3 space-y-2">
-            {requests.incoming.map((request) => (
+            {[...pending, ...requests.incoming.filter(r => r.status !== 'pending')].map((request) => (
               <li
                 key={request.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0a0f15] p-3"
@@ -549,17 +588,17 @@ export function PrivateAlbumManager() {
                     {request.status === 'granted' && request.expiresAt
                       ? `Accès jusqu’au ${new Date(request.expiresAt).toLocaleString('fr-FR')}`
                       : request.status === 'pending'
-                        ? 'En attente de votre décision'
+                        ? 'Accès à toutes vos photos et vidéos privées pendant 1 h'
                         : (({ declined: 'Demande refusée', revoked: 'Accès retiré', expired: 'Accès expiré' } as Record<string,string>)[request.status] || 'Demande traitée')}
                   </p>
                 </div>
                 {request.status === 'pending' ? (
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={busyId === request.id}
                       onClick={() => void decide(request.id, 'grant')}
-                      className="min-h-10 rounded-lg bg-graphite px-3 text-sm font-bold text-graphite-ink disabled:opacity-60"
+                      className="min-h-11 rounded-lg bg-graphite px-3 text-sm font-bold text-graphite-ink disabled:opacity-60"
                     >
                       Accorder 1 h
                     </button>
@@ -567,7 +606,7 @@ export function PrivateAlbumManager() {
                       type="button"
                       disabled={busyId === request.id}
                       onClick={() => void decide(request.id, 'decline')}
-                      className="min-h-10 rounded-lg border border-white/15 px-3 text-sm font-semibold disabled:opacity-60"
+                      className="min-h-11 rounded-lg border border-white/15 px-3 text-sm font-semibold disabled:opacity-60"
                     >
                       Refuser
                     </button>
@@ -577,7 +616,7 @@ export function PrivateAlbumManager() {
                     type="button"
                     disabled={busyId === request.id}
                     onClick={() => void revoke(request)}
-                    className="min-h-10 rounded-lg border border-red-300/40 px-3 text-sm font-semibold text-red-100 disabled:opacity-60"
+                    className="min-h-11 rounded-lg border border-red-300/40 px-3 text-sm font-semibold text-red-100 disabled:opacity-60"
                   >
                     Retirer l’accès
                   </button>

@@ -19,3 +19,24 @@ describe('private album contract', () => {
     expect(migration).not.toContain('blob.vercel')
   })
 })
+
+describe('private album interactions', () => {
+  it('previews locally and requires an explicit choice to publish', () => {
+    const manager = readFileSync('components/private-album-manager.tsx', 'utf8')
+    expect(manager).toContain("useState<Audience>('private')")
+    expect(manager).toContain('URL.revokeObjectURL(local)')
+    expect(manager).toContain("audience === 'members' && publishToFeed ? 'true' : 'false'")
+    expect(manager).toContain('Ajouter en privé')
+  })
+
+  it('links to decisions and avoids duplicate requests during an active grant', () => {
+    const manager = readFileSync('components/private-album-manager.tsx', 'utf8')
+    const member = readFileSync('components/member-private-album.tsx', 'utf8')
+    const route = readFileSync('app/api/private-album/access-requests/route.ts', 'utf8')
+    expect(route).toContain('/profile?tab=photos#demandes-album')
+    expect(manager).toContain('id="demandes-album"')
+    expect(member).toContain('showRequest && !privateVisible')
+    expect(member).toContain("disabled={requesting || requestState === 'pending'}")
+    expect(member).toContain("if (requestState !== 'pending') return")
+  })
+})

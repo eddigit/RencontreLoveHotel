@@ -57,6 +57,7 @@ export function MemberPrivateAlbum({ ownerId }: { ownerId: string }) {
           setPhotos([])
           return
         }
+        setMessage(null)
         setPhotos(Array.isArray(payload.photos) ? payload.photos : [])
         setExpiresAt(payload.grantExpiresAt || null)
         setHasPrivateMedia(payload.hasPrivateMedia === true)
@@ -88,6 +89,13 @@ export function MemberPrivateAlbum({ ownerId }: { ownerId: string }) {
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
   }, [load])
+  useEffect(() => {
+    if (requestState !== 'pending') return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true)
+    }, 15000)
+    return () => window.clearInterval(timer)
+  }, [requestState, load])
   useEffect(() => {
     if (!expiresAt) return
     const poll = window.setInterval(() => {
@@ -124,20 +132,16 @@ export function MemberPrivateAlbum({ ownerId }: { ownerId: string }) {
       })
       const payload = await response.json().catch(() => null)
       if (response.status === 409) {
-        setRequestState('pending')
-        setMessage('Votre demande est déjà en attente.')
+        await load(true)
+        setMessage('Demande déjà en cours ou album indisponible.')
         return
       }
       if (!response.ok)
         throw new Error(
           payload?.error || 'La demande ne peut pas être envoyée.'
         )
-      setRequestState(
-        payload?.request?.status === 'granted' ? 'granted' : 'pending'
-      )
-      setMessage(
-        'Demande envoyée. Le membre peut accorder un accès d’une heure.'
-      )
+      if (payload?.request?.status === 'granted') await load(true)
+      else setRequestState('pending')
     } catch (cause) {
       setMessage(
         cause instanceof Error
@@ -161,7 +165,7 @@ export function MemberPrivateAlbum({ ownerId }: { ownerId: string }) {
   return (
     <section
       id="album-prive"
-      className="rounded-2xl border border-[#d6bc87]/25 bg-[#111821] p-5 text-[#ecebe7]"
+      className="scroll-mt-24 rounded-2xl border border-[#d6bc87]/25 bg-[#111821] p-5 text-[#ecebe7]"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -170,8 +174,9 @@ export function MemberPrivateAlbum({ ownerId }: { ownerId: string }) {
             Album protégé
           </h3>
           <p className="mt-1 text-sm text-[#c9c7c2]">
-            Les clichés « membres » sont visibles ici. Les clichés privés
-            nécessitent l’accord du membre.
+            {privateVisible ? 'Vous pouvez consulter les photos et vidéos privées.'
+              : showRequest ? 'Le membre peut vous ouvrir son album privé pendant une heure.'
+              : 'Photos et vidéos partagées avec les membres.'}
           </p>
         </div>
         {privateVisible && (
@@ -180,6 +185,27 @@ export function MemberPrivateAlbum({ ownerId }: { ownerId: string }) {
           </span>
         )}
       </div>
+      {!loading && (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          {showRequest && !privateVisible && (
+            <button type="button" disabled={requesting || requestState === 'pending'}
+              onClick={() => void askAccess()}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#d6bc87] px-4 py-2 text-sm font-bold text-[#111821] disabled:opacity-80 sm:w-auto">
+              {requesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
+              {requesting ? 'Envoi…' : requestState === 'pending' ? 'Demande envoyée' : 'Demander l’accès privé'}
+            </button>
+          )}
+          <button type="button" disabled={requesting} onClick={() => void load()}
+            className="min-h-11 text-sm font-semibold text-[#d6bc87] hover:underline">
+            Actualiser
+          </button>
+          {requestState === 'pending' && (
+            <p role="status" className="w-full text-sm text-[#c9c7c2]">
+              En attente de réponse. Si le membre accepte, les médias apparaîtront ici automatiquement.
+            </p>
+          )}
+        </div>
+      )}
       <p className="mt-3 rounded-xl border border-amber-300/20 bg-graphite p-3 text-xs leading-5 text-amber-100">
         <ShieldAlert className="mr-1 inline h-3.5 w-3.5" />
         Captures d’écran et enregistrements interdits. Le navigateur peut
@@ -242,39 +268,11 @@ export function MemberPrivateAlbum({ ownerId }: { ownerId: string }) {
               )
             })}
           </div>
-          {!photos.length && (
+          {!photos.length && !showRequest && (
             <p className="mt-4 rounded-xl border border-dashed border-white/10 p-4 text-sm text-[#aaa69e]">
               Aucun média accessible pour le moment.
             </p>
           )}
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            {showRequest && (
-              <button
-                type="button"
-                disabled={requesting || requestState === 'pending'}
-                onClick={() => void askAccess()}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#d6bc87]/50 px-4 text-sm font-bold text-[#ead6aa] hover:bg-graphite disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {requesting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-                {requestState === 'pending'
-                  ? 'Demande envoyée'
-                  : privateVisible
-                    ? 'Accès privé actif'
-                    : 'Demander l’accès privé'}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="min-h-11 text-sm font-semibold text-[#d6bc87] hover:underline"
-            >
-              Actualiser
-            </button>
-          </div>
         </>
       )}
       <Dialog

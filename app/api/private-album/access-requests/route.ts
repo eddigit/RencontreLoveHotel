@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
         type: 'private_album_request',
         title: 'Nouvelle demande d’accès',
         description: 'Un membre souhaite accéder à votre album privé.',
-        link: '/profile?tab=photos'
+        link: '/profile?tab=photos#demandes-album'
       })
     } catch {}
     return NextResponse.json(
