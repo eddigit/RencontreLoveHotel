@@ -63,3 +63,12 @@ describe('community home UI', () => {
     expect(page).toContain('aria-expanded={feedbackOpen}')
   })
 })
+
+it('places messages and matches above desktop presence and keeps the mobile insertion point', () => {
+  const page = readFileSync('app/discover/page.tsx', 'utf8')
+  const cards = readFileSync('components/circle-activity-cards.tsx', 'utf8')
+  expect(page).toContain('desktopSidebar ? null : activityCards')
+  expect(page).toMatch(/<aside[^>]*>\s*\{desktopSidebar && activityCards\}[\s\S]*?<OnlinePresenceCard[\s\S]*?<CircleAgendaWeek/)
+  expect(cards).toContain('sm:grid-cols-2 xl:grid-cols-1')
+  expect(cards.indexOf('Messages récents')).toBeLessThan(cards.indexOf('Matchs et affinités'))
+})

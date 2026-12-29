@@ -309,6 +309,15 @@ export default function DiscoverPage () {
   const [filters, setFilters] = useState<FilterOptions>(() => discoverFiltersFromSearchParams(initialSearchParams))
   const [profiles, setProfiles] = useState<DiscoverProfile[]>([])
   const [onlineMembers, setOnlineMembers] = useState<DiscoverProfile[]>([])
+  const [desktopSidebar, setDesktopSidebar] = useState(false)
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1280px)')
+    const syncSidebar = () => setDesktopSidebar(desktop.matches)
+    syncSidebar()
+    desktop.addEventListener('change', syncSidebar)
+    return () => desktop.removeEventListener('change', syncSidebar)
+  }, [])
+
   const [threads, setThreads] = useState<ConversationSummary[] | null>(null)
   const [matches, setMatches] = useState<MatchRow[]>([])
   const [events, setEvents] = useState<EventRow[]>([])
@@ -628,6 +637,25 @@ export default function DiscoverPage () {
     )
   }
 
+  const activityCards = (
+    <CircleActivityCards
+      threads={threads}
+      loading={loading}
+      unread={counts.messages}
+      matches={matches.slice(0, 3).map(match => {
+        const first = match.user_id_1 !== user.id
+        return {
+          id: first ? match.user_id_1 : match.user_id_2,
+          name: (first ? match.user1_name : match.user2_name) || 'Membre',
+          verified: first ? match.user1_photo_verified : match.user2_photo_verified,
+          avatar: first ? match.user1_avatar : match.user2_avatar,
+          gender: first ? match.user1_gender : match.user2_gender,
+          profileStatus: first ? match.user1_profile_status : match.user2_profile_status
+        }
+      })}
+    />
+  )
+
   return (
     <MainLayout user={user}>
       <OnlinePresenceCard members={onlineMembers} totalMembers={memberStats.totalMembers} loading={loading} error={error} compact />
@@ -641,22 +669,7 @@ export default function DiscoverPage () {
             <div className='min-w-0 space-y-5'>
               <section aria-label='Mur de la communauté' className='min-w-0'>
                 <CommunityWall currentUserId={user.id} currentUserName={user.name} currentUserAvatar={user.avatar} currentUserGender={user.gender} currentUserProfileStatus={user.profile_status} betweenComposerAndFeed={
-                  <CircleActivityCards
-                    threads={threads}
-                    loading={loading}
-                    unread={counts.messages}
-                    matches={matches.slice(0, 3).map(match => {
-                      const first = match.user_id_1 !== user.id
-                      return {
-                        id: first ? match.user_id_1 : match.user_id_2,
-                        name: (first ? match.user1_name : match.user2_name) || 'Membre',
-                        verified: first ? match.user1_photo_verified : match.user2_photo_verified,
-                        avatar: first ? match.user1_avatar : match.user2_avatar,
-                        gender: first ? match.user1_gender : match.user2_gender,
-                        profileStatus: first ? match.user1_profile_status : match.user2_profile_status
-                      }
-                    })}
-                  />
+                  desktopSidebar ? null : activityCards
                 } />
               </section>
 
@@ -779,7 +792,9 @@ export default function DiscoverPage () {
               </section>
             </div>
 
-            <aside id='agenda-du-cercle' aria-label='Agenda et présence' className='min-w-0 scroll-mt-20 space-y-5'>
+            <aside aria-label='Activité du cercle' className='min-w-0 space-y-5'>
+              {desktopSidebar && activityCards}
+              <div id='agenda-du-cercle' aria-label='Agenda et présence' className='min-w-0 scroll-mt-20 space-y-5'>
               <OnlinePresenceCard members={onlineMembers} totalMembers={memberStats.totalMembers} loading={loading} error={error} />
               <section aria-labelledby='next-event-title' className='rounded-xl border border-white/[0.07] bg-[#0d0e11] p-4'>
                 <div className='flex items-center justify-between gap-2'>
@@ -835,6 +850,7 @@ export default function DiscoverPage () {
                 <Link href='/events/new' className='mt-4 block rounded-lg border border-white/10 py-2 text-center text-sm font-semibold hover:bg-[#191b20]'>Proposer un événement</Link>
               </section>
               <Link href='/community-safety' className='block rounded-xl bg-[#0d0e11] p-4 text-sm text-[#f1eee8] hover:bg-[#191b20]'>Confidentialité et sécurité du cercle ↗</Link>
+              </div>
             </aside>
           </div>
         </div>
