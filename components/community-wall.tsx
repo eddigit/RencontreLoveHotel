@@ -12,6 +12,7 @@ import {
   Clock,
   Flag,
   ImagePlus,
+  Maximize2,
   MessageCircle,
   Send,
   Sparkles,
@@ -341,19 +342,19 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
 
         {imagePreview && (
           <div className='mt-3 overflow-hidden rounded-xl bg-[#191b20]'>
-            <div className='relative aspect-[4/3] max-h-[360px] w-full'>
+            <div className='flex flex-col items-center gap-2 p-2'>
               <img
                 src={imagePreview}
                 alt='Aperçu de la photo'
-                className='h-full w-full object-cover'
+                className='max-h-[50svh] w-auto max-w-full object-contain'
               />
               <button
                 type='button'
                 onClick={() => setImageFile(null)}
-                className='absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0d0e11] text-[#f1eee8] shadow-lg transition hover:bg-[#191b20]'
+                className='inline-flex gap-2 px-3 text-xs h-9 items-center justify-center rounded-full bg-[#0d0e11] text-[#f1eee8] shadow-lg transition hover:bg-[#191b20]'
                 aria-label='Retirer la photo'
               >
-                <X className='h-4 w-4' />
+                <X className='h-4 w-4' /> Retirer la photo
               </button>
             </div>
           </div>
@@ -471,13 +472,17 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
                   <MediaViewerTrigger
                     media={{ url: post.image_url, media_type: 'image', file_name: `Photo publiée par ${displayMemberName(post.author_name, 'un membre')}` }}
                     label='Agrandir la photo'
-                    className='block w-full'
+                    className='group flex w-full flex-col items-center gap-2 bg-gradient-to-b from-[#242126] to-[#101114] p-2 focus-visible:outline-offset-[-3px] sm:p-3'
                   >
                     <img data-member-photo
                       src={post.image_url}
                       alt={`Photo publiée par ${displayMemberName(post.author_name, 'un membre')}`}
-                      className='max-h-[520px] w-full object-cover'
+                      className='max-h-[min(75svh,840px)] w-auto max-w-full object-contain shadow-xl'
                     />
+                    <span className='inline-flex items-center gap-2 rounded-full border border-[#494136] px-3 py-1 text-xs font-medium text-[#d6bc87] transition-colors group-hover:bg-[#302a22]'>
+                      <Maximize2 aria-hidden className='h-3.5 w-3.5' />
+                      Agrandir la photo
+                    </span>
                   </MediaViewerTrigger>
                   )}
                 </div>

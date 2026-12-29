@@ -17,3 +17,14 @@ describe('community wall UI', () => {
     expect(source).toContain("{betweenComposerAndFeed && <div className='mt-4'>{betweenComposerAndFeed}</div>}")
   })
 })
+
+it('shows the entire flyer in the composer and the published post', () => {
+  const source = readFileSync('components/community-wall.tsx', 'utf8')
+  for (const src of ['imagePreview', 'post.image_url']) {
+    const image = source.match(/<img\b[^>]+>/g)?.find(tag => tag.includes(`src={${src}}`))
+    expect(image).toContain('object-contain')
+    expect(image).toContain('max-w-full')
+    expect(image).not.toContain('object-cover')
+  }
+  expect(source).toContain("label='Agrandir la photo'")
+})

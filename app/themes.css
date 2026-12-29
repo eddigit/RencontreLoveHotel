@@ -303,9 +303,11 @@ html:is(.ivoire, .blanc) .from-\[\#121318\]\/65 { --tw-gradient-from: rgb(var(--
 html:is(.ivoire, .blanc) .from-\[\#141416\]\/80 { --tw-gradient-from: rgb(var(--jt-surface) / 0.8) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#1a0d2e\] { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#1c1d20\] { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
+html:is(.ivoire, .blanc) .from-\[\#242126\] { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-\[\#292d36\] { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .from-graphite { --tw-gradient-from: rgb(var(--jt-surface)) var(--tw-gradient-from-position) }
 html:is(.ivoire, .blanc) .group:hover .group-hover\:bg-\[\#191b20\] { background-color: rgb(var(--jt-surface)) }
+html:is(.ivoire, .blanc) .group:hover .group-hover\:bg-\[\#302a22\] { background-color: rgb(var(--jt-soft)) }
 html:is(.ivoire, .blanc) .group:hover .group-hover\:border-\[\#d6bc87\]\/60 { border-color: rgb(var(--jt-goldline) / 0.6) }
 html:is(.ivoire, .blanc) .group:hover .group-hover\:text-\[\#e5d1aa\] { color: rgb(var(--jt-gold)) }
 html:is(.ivoire, .blanc) .group:hover .group-hover\:text-\[\#ffb2d9\] { color: rgb(var(--jt-pink)) }
@@ -532,6 +534,7 @@ html:is(.ivoire, .blanc) .text-yellow-500 { color: rgb(var(--jt-gold)) }
 html:is(.ivoire, .blanc) .text-zinc-200 { color: rgb(var(--jt-ink)) }
 html:is(.ivoire, .blanc) .text-zinc-300 { color: rgb(var(--jt-muted)) }
 html:is(.ivoire, .blanc) .text-zinc-400 { color: rgb(var(--jt-muted)) }
+html:is(.ivoire, .blanc) .to-\[\#101114\] { --tw-gradient-to: rgb(var(--jt-surface)) var(--tw-gradient-to-position) }
 html:is(.ivoire, .blanc) .to-\[\#141416\]\/15 { --tw-gradient-to: rgb(var(--jt-surface) / 0.15) var(--tw-gradient-to-position) }
 html:is(.ivoire, .blanc) .to-\[\#181a20\] { --tw-gradient-to: rgb(var(--jt-surface)) var(--tw-gradient-to-position) }
 html:is(.ivoire, .blanc) .to-\[\#1a0d2e\] { --tw-gradient-to: rgb(var(--jt-surface)) var(--tw-gradient-to-position) }
