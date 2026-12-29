@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { Check, Copy } from 'lucide-react'
 
 export function MemberReferralLink({ team = false }: {team?: boolean}) {
@@ -46,12 +47,12 @@ export function MemberReferralLink({ team = false }: {team?: boolean}) {
     }
   }
 
-  if (link === null) return team ? <p role='status'>Préparation de votre lien personnel…</p> : null
+  if (link === null) return <p role='status'>Préparation de votre lien personnel…</p>
   if (!link) return <p className='text-sm text-[#c9c7c2]'>Le lien de parrainage est temporairement indisponible.</p>
   return (
     <section aria-label='Parrainage facultatif' className='rounded-2xl border border-[#41454b] bg-[#111821] p-5 text-[#ecebe7]'>
       <h2 className='text-lg font-bold'>Inviter une personne au cercle</h2>
-      <p className='mt-1 text-sm text-[#c9c7c2]'>{team ? 'Votre lien personnel ouvre une inscription gratuite pour les adultes. Il crée un compte membre, sans accès à la modération.' : 'Partagez votre lien personnel avec la personne de votre choix.'}</p>
+      <p className='mt-1 text-sm text-[#c9c7c2]'>{team ? 'Votre lien personnel ouvre une inscription gratuite pour les adultes. Il crée un compte membre, sans accès à la modération.' : 'Ce lien et ce QR code sont liés à votre compte. Réservez-les à une personne majeure de confiance.'}</p>
       <div className='mt-3 flex gap-2'>
         <input ref={input} aria-label='Lien de parrainage' readOnly value={link} className='min-w-0 flex-1 rounded-lg border border-[#41454b] bg-[#0a0f15] px-3 text-sm' />
         <button type='button' onClick={copyLink} className='inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#c1121f] px-4 text-sm font-semibold text-white'>
@@ -59,7 +60,13 @@ export function MemberReferralLink({ team = false }: {team?: boolean}) {
           {copyState === 'copied' ? 'Copié' : 'Copier'}
         </button>
       </div>
-      {team && <button className='mt-3 rounded-xl border border-white/20 px-4 py-2 text-sm' onClick={share}>Partager mon invitation</button>}
+      <div className='mt-3 flex flex-wrap gap-3'>
+        <button type='button' className='mt-3 rounded-xl border border-white/20 px-4 py-2 text-sm' onClick={share}>Partager mon invitation</button>
+        <details className='mt-3'>
+          <summary className='cursor-pointer rounded-xl border border-white/20 px-4 py-2 text-sm'>Mon QR code</summary>
+          <QRCodeSVG value={link} size={224} marginSize={4} title='Invitation personnelle à rejoindre le cercle' className='mt-3 max-w-full h-auto' />
+        </details>
+      </div>
       {copyState === 'manual' && <p role='status' className='mt-2 text-sm'>Le lien est sélectionné. Utilisez la commande Copier de votre appareil.</p>}
     </section>
   )

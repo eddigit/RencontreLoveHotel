@@ -19,7 +19,7 @@ import { CommunityWall } from '@/components/community-wall'
 import { CommunityFeedbackWidget } from '@/components/community-feedback-widget'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { MemberReferralLink } from '@/components/member-referral-link'
+import { GrowCircle } from '@/components/grow-circle'
 import { LhrV2Shell } from '@/components/lhr-v2-shell'
 import { CIRCLE_EVENT_PHOTOS } from '@/lib/event-presentation'
 import { CircleAgendaWeek } from '@/components/circle-agenda-week'
@@ -667,6 +667,7 @@ export default function DiscoverPage () {
           </div>
           <div className='grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(17rem,30%)]'>
             <div className='min-w-0 space-y-5'>
+              <GrowCircle />
               <section aria-label='Mur de la communauté' className='min-w-0'>
                 <CommunityWall currentUserId={user.id} currentUserName={user.name} currentUserAvatar={user.avatar} currentUserGender={user.gender} currentUserProfileStatus={user.profile_status} betweenComposerAndFeed={
                   desktopSidebar ? null : activityCards
@@ -766,7 +767,6 @@ export default function DiscoverPage () {
               </section>
 
               <ProfileVisitors />
-              <MemberReferralLink />
               <section id='boite-a-idees' className='scroll-mt-24 rounded-xl border border-white/[0.07] bg-[#0d0e11]'>
                 <button
                   type='button'
