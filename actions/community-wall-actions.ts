@@ -1,5 +1,6 @@
 'use server'
 
+import { createNotificationInternal } from '@/lib/notification-service'
 import { verifiedPhotoPredicateSql } from '@/lib/photo-verification-badge'
 import { sql } from '@/lib/db'
 import { validateImageFile } from '@/lib/image-upload-validation'
@@ -463,13 +464,49 @@ export async function createWallPost(input: CreateWallPostInput | FormData) {
   return { success: true, postId: post.id, status: post.status }
 }
 
+/**
+ * Tells the author their post is appreciated, never by whom: the wall shows a count only.
+ * One notice per post until it is read, and at most one a day, so likes cannot flood anyone.
+ */
+async function notifyWallPostLiked(post: { id: string; user_id: string; body: string | null }) {
+  try {
+    const [recent] = await sql.query<Array<{ id: string }>>(
+      `
+        SELECT id
+        FROM notifications
+        WHERE user_id = $1
+          AND type = 'like'
+          AND metadata->>'wall_post_id' = $2
+          AND (COALESCE(read, false) = false OR created_at > NOW() - INTERVAL '1 day')
+        LIMIT 1
+      `,
+      [post.user_id, post.id]
+    )
+    if (recent) return
+
+    const text = (post.body || '').replace(/\s+/g, ' ').trim()
+    const excerpt = text.length > 80 ? `${text.slice(0, 80).trimEnd()}…` : text
+    await createNotificationInternal({
+      userId: post.user_id,
+      type: 'like',
+      title: 'Votre publication plaît',
+      description: excerpt ? `Nouveau « J’aime » sur : ${excerpt}` : 'Nouveau « J’aime » sur votre publication du mur.',
+      link: '/discover',
+      metadata: { wall_post_id: post.id }
+    })
+  } catch (error) {
+    // The like itself is saved: a failed notice must not make it look lost.
+    console.error('Wall like notification failed:', error)
+  }
+}
+
 /** Sets the member's like to the requested state; repeating the call changes nothing. */
 export async function setWallPostLike(input: { postId: string; liked: boolean }) {
   const user = await requireCurrentUser()
 
-  const [post] = await sql.query<Array<{ id: string }>>(
+  const [post] = await sql.query<Array<{ id: string; user_id: string; body: string | null }>>(
     `
-      SELECT id
+      SELECT id, user_id, body
       FROM wall_posts
       WHERE id = $1
         AND status = 'active'
@@ -483,12 +520,16 @@ export async function setWallPostLike(input: { postId: string; liked: boolean })
     throw new Error('Annonce introuvable ou expiree')
   }
 
-  await sql.query(
+  const changed = await sql.query<Array<{ post_id: string }>>(
     input.liked
-      ? 'INSERT INTO wall_post_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING'
-      : 'DELETE FROM wall_post_likes WHERE post_id = $1 AND user_id = $2',
+      ? 'INSERT INTO wall_post_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING post_id'
+      : 'DELETE FROM wall_post_likes WHERE post_id = $1 AND user_id = $2 RETURNING post_id',
     [post.id, user.id]
   )
+
+  if (input.liked && changed.length > 0 && post.user_id !== user.id) {
+    await notifyWallPostLiked(post)
+  }
 
   const [{ count }] = await sql.query<Array<{ count: string | number }>>(
     'SELECT COUNT(*) AS count FROM wall_post_likes WHERE post_id = $1',

@@ -5,15 +5,19 @@ vi.mock('@/lib/db', () => ({ sql: { query: vi.fn() } }))
 vi.mock('@/lib/server-auth', () => ({ requireCurrentUser: vi.fn(async () => ({ id: 'member-1', role: 'user' })) }))
 vi.mock('@/lib/content-safety-service', () => ({ enforceMemberContent: vi.fn() }))
 vi.mock('@/lib/image-upload-validation', () => ({ validateImageFile: vi.fn() }))
+vi.mock('@/lib/notification-service', () => ({ createNotificationInternal: vi.fn() }))
 vi.mock('@vercel/blob', () => ({ put: vi.fn() }))
 
 import { setWallPostLike } from '@/actions/community-wall-actions'
 import { sql } from '@/lib/db'
+import { createNotificationInternal } from '@/lib/notification-service'
 import { requireCurrentUser } from '@/lib/server-auth'
 
 const query = sql.query as any
 
-beforeEach(() => query.mockReset())
+const notify = vi.mocked(createNotificationInternal)
+
+beforeEach(() => { query.mockReset(); notify.mockReset() })
 
 describe('wall post likes', () => {
   it.each([[true, 'INSERT INTO wall_post_likes'], [false, 'DELETE FROM wall_post_likes']])(
@@ -38,5 +42,35 @@ describe('wall post likes', () => {
 
   it('allows one like per member and post in the database', () => {
     expect(readFileSync('migrations/20270101_wall_post_likes.sql', 'utf8')).toContain('PRIMARY KEY (post_id, user_id)')
+  })
+
+  const author = { id: 'post-1', user_id: 'author-1', body: 'Soirée sur la péniche' }
+
+  it('tells the author about a new like without naming who liked', async () => {
+    query.mockResolvedValueOnce([author]).mockResolvedValueOnce([{ post_id: 'post-1' }]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ count: 1 }])
+    await setWallPostLike({ postId: 'post-1', liked: true })
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(notify.mock.calls[0][0]).toMatchObject({ userId: 'author-1', type: 'like', metadata: { wall_post_id: 'post-1' } })
+    expect(JSON.stringify(notify.mock.calls[0][0])).not.toContain('member-1')
+  })
+
+  it.each([
+    ['the author likes their own post', true, { ...author, user_id: 'member-1' }, [{ post_id: 'post-1' }], []],
+    ['the like already existed', true, author, [], []],
+    ['a like is withdrawn', false, author, [{ post_id: 'post-1' }], []],
+    ['a notice is unread or recent', true, author, [{ post_id: 'post-1' }], [{ id: 'n-1' }]]
+  ])('stays silent when %s', async (_case, liked, post, changed, recent) => {
+    query.mockImplementation(async (text: string) =>
+      text.includes('FROM wall_posts') ? [post] : text.includes('COUNT(*)') ? [{ count: 1 }] : text.includes('FROM notifications') ? recent : changed)
+    await setWallPostLike({ postId: 'post-1', liked })
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('keeps the like when the notice fails', async () => {
+    query.mockResolvedValueOnce([author]).mockResolvedValueOnce([{ post_id: 'post-1' }]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ count: 1 }])
+    notify.mockRejectedValueOnce(new Error('down'))
+    const silent = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await setWallPostLike({ postId: 'post-1', liked: true })).toEqual({ liked: true, likeCount: 1 })
+    silent.mockRestore()
   })
 })

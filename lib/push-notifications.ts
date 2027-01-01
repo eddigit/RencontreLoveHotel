@@ -33,6 +33,7 @@ export const DISCREET_PUSH_TEXT: Record<string, string> = {
   new_message: 'Vous avez un nouveau message.',
   match_request: 'Vous avez une nouvelle demande.',
   match_accepted: 'Une de vos demandes a été acceptée.',
+  like: 'Votre publication a reçu un « J’aime ».',
   private_album_request: 'Quelqu’un souhaite voir votre album.',
   private_album_granted: 'Un accès à un album vous a été accordé.',
   post_meeting_word: 'Vous avez reçu un mot.',
