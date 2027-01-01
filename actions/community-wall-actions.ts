@@ -51,6 +51,8 @@ export type CommunityWallPost = {
   event_date?: string | Date | null
   event_time?: string | null
   comment_count?: number | string
+  like_count?: number | string
+  has_liked?: boolean
   has_reported?: boolean
 }
 
@@ -253,6 +255,10 @@ export async function getCommunityWallFeed(
         e.event_date,
         e.event_time,
         COUNT(wc.id) FILTER (WHERE wc.status = 'active') AS comment_count,
+        (SELECT COUNT(*) FROM wall_post_likes wl WHERE wl.post_id = wp.id) AS like_count,
+        EXISTS (
+          SELECT 1 FROM wall_post_likes wl WHERE wl.post_id = wp.id AND wl.user_id = $1
+        ) AS has_liked,
         EXISTS (
           SELECT 1
           FROM wall_reports wr
@@ -455,6 +461,41 @@ export async function createWallPost(input: CreateWallPostInput | FormData) {
   }
 
   return { success: true, postId: post.id, status: post.status }
+}
+
+/** Sets the member's like to the requested state; repeating the call changes nothing. */
+export async function setWallPostLike(input: { postId: string; liked: boolean }) {
+  const user = await requireCurrentUser()
+
+  const [post] = await sql.query<Array<{ id: string }>>(
+    `
+      SELECT id
+      FROM wall_posts
+      WHERE id = $1
+        AND status = 'active'
+        AND (type <> 'dispo_rideaux_ouverts' OR expires_at > NOW())
+      LIMIT 1
+    `,
+    [input.postId]
+  )
+
+  if (!post) {
+    throw new Error('Annonce introuvable ou expiree')
+  }
+
+  await sql.query(
+    input.liked
+      ? 'INSERT INTO wall_post_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING'
+      : 'DELETE FROM wall_post_likes WHERE post_id = $1 AND user_id = $2',
+    [post.id, user.id]
+  )
+
+  const [{ count }] = await sql.query<Array<{ count: string | number }>>(
+    'SELECT COUNT(*) AS count FROM wall_post_likes WHERE post_id = $1',
+    [post.id]
+  )
+
+  return { liked: input.liked, likeCount: Number(count) }
 }
 
 export async function addWallComment(input: {

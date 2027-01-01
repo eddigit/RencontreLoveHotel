@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Clock,
   Flag,
+  Heart,
   ImagePlus,
   Maximize2,
   MessageCircle,
@@ -31,6 +32,7 @@ import {
   removeOwnWallPost,
   reportWallComment,
   reportWallPost,
+  setWallPostLike,
   type CommunityWallComment,
   type CommunityWallPost
 } from '@/actions/community-wall-actions'
@@ -146,6 +148,7 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
+  const [likingPostIds, setLikingPostIds] = useState<Set<string>>(new Set())
 
   const remainingChars = useMemo(() => 500 - body.length, [body])
   const canSubmit = Boolean(body.trim() || imageFile)
@@ -222,6 +225,32 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
     const file = event.target.files?.[0] || null
     setImageFile(file)
     event.target.value = ''
+  }
+
+  async function handleToggleLike(post: CommunityWallPost) {
+    if (likingPostIds.has(post.id)) return
+
+    const liked = !post.has_liked
+    const showLike = (has_liked: boolean, like_count: number) => setPosts(current =>
+      current.map(item => item.id === post.id ? { ...item, has_liked, like_count } : item))
+    const previousCount = Number(post.like_count || 0)
+
+    setStatusMessage('')
+    setLikingPostIds(current => new Set(current).add(post.id))
+    showLike(liked, Math.max(0, previousCount + (liked ? 1 : -1)))
+    try {
+      const result = await setWallPostLike({ postId: post.id, liked })
+      showLike(result.liked, result.likeCount)
+    } catch (error) {
+      showLike(!liked, previousCount)
+      setStatusMessage('Votre « J’aime » n’a pas pu être enregistré.')
+    } finally {
+      setLikingPostIds(current => {
+        const next = new Set(current)
+        next.delete(post.id)
+        return next
+      })
+    }
   }
 
   async function toggleComments(postId: string) {
@@ -430,6 +459,7 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
           const expanded = expandedPostIds.has(post.id)
           const comments = commentsByPost[post.id] || []
           const commentCount = Number(post.comment_count || 0)
+          const likeCount = Number(post.like_count || 0)
           const expiration = expirationLabel(post.expires_at)
           return (
             <article key={post.id} className='rounded-xl border border-white/[0.045] bg-[#0d0e11] p-4 sm:p-5'>
@@ -502,15 +532,27 @@ export function CommunityWall({ currentUserId, currentUserName, currentUserAvata
               )}
 
               <div className='mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#494136] pt-3'>
-                <button
-                  type='button'
-                  onClick={() => toggleComments(post.id)}
-                  className='inline-flex items-center gap-2 rounded-full border border-[#494136] bg-[#0d0e11] px-3 py-1.5 text-sm text-[#aaa69e] transition hover:border-[#494136] hover:text-[#f1eee8]'
-                >
-                  <MessageCircle className='h-4 w-4' />
-                  {commentCount} commentaire{commentCount > 1 ? 's' : ''}
-                  <ChevronDown className={`h-4 w-4 transition ${expanded ? 'rotate-180' : ''}`} />
-                </button>
+                <div className='flex flex-wrap gap-2'>
+                  <button
+                    type='button'
+                    onClick={() => handleToggleLike(post)}
+                    aria-pressed={Boolean(post.has_liked)}
+                    aria-label={`J’aime cette publication (${likeCount})`}
+                    className={`inline-flex items-center gap-2 rounded-full border bg-[#0d0e11] px-3 py-1.5 text-sm transition hover:text-[#f1eee8] ${post.has_liked ? 'border-[#d6bc87] text-[#d6bc87]' : 'border-[#494136] text-[#aaa69e]'}`}
+                  >
+                    <Heart aria-hidden className={`h-4 w-4 ${post.has_liked ? 'fill-current' : ''}`} />
+                    J’aime{likeCount > 0 && ` · ${likeCount}`}
+                  </button>
+                  <button
+                    type='button'
+                    onClick={() => toggleComments(post.id)}
+                    className='inline-flex items-center gap-2 rounded-full border border-[#494136] bg-[#0d0e11] px-3 py-1.5 text-sm text-[#aaa69e] transition hover:border-[#494136] hover:text-[#f1eee8]'
+                  >
+                    <MessageCircle className='h-4 w-4' />
+                    {commentCount} commentaire{commentCount > 1 ? 's' : ''}
+                    <ChevronDown className={`h-4 w-4 transition ${expanded ? 'rotate-180' : ''}`} />
+                  </button>
+                </div>
                 <div className='flex gap-2'>
                   <button
                     type='button'
