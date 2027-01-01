@@ -467,22 +467,27 @@ export async function createWallPost(input: CreateWallPostInput | FormData) {
 /**
  * Tells the author their post is appreciated, never by whom: the wall shows a count only.
  * One notice per post until it is read, and at most one a day, so likes cannot flood anyone.
+ * Nothing is sent when either member has blocked the other.
  */
-async function notifyWallPostLiked(post: { id: string; user_id: string; body: string | null }) {
+async function notifyWallPostLiked(post: { id: string; user_id: string; body: string | null }, likerId: string) {
   try {
-    const [recent] = await sql.query<Array<{ id: string }>>(
+    const [silenced] = await sql.query<Array<{ silenced: number }>>(
       `
-        SELECT id
-        FROM notifications
-        WHERE user_id = $1
-          AND type = 'like'
-          AND metadata->>'wall_post_id' = $2
-          AND (COALESCE(read, false) = false OR created_at > NOW() - INTERVAL '1 day')
-        LIMIT 1
+        SELECT 1 AS silenced
+        WHERE EXISTS (
+          SELECT 1 FROM notifications
+          WHERE user_id = $1
+            AND type = 'like'
+            AND metadata->>'wall_post_id' = $2
+            AND (COALESCE(read, false) = false OR created_at > NOW() - INTERVAL '1 day')
+        ) OR EXISTS (
+          SELECT 1 FROM user_blocks
+          WHERE (blocker_id = $1 AND blocked_id = $3) OR (blocker_id = $3 AND blocked_id = $1)
+        )
       `,
-      [post.user_id, post.id]
+      [post.user_id, post.id, likerId]
     )
-    if (recent) return
+    if (silenced) return
 
     const text = (post.body || '').replace(/\s+/g, ' ').trim()
     const excerpt = text.length > 80 ? `${text.slice(0, 80).trimEnd()}…` : text
@@ -528,7 +533,7 @@ export async function setWallPostLike(input: { postId: string; liked: boolean })
   )
 
   if (input.liked && changed.length > 0 && post.user_id !== user.id) {
-    await notifyWallPostLiked(post)
+    await notifyWallPostLiked(post, user.id)
   }
 
   const [{ count }] = await sql.query<Array<{ count: string | number }>>(

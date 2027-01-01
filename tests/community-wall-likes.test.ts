@@ -58,12 +58,19 @@ describe('wall post likes', () => {
     ['the author likes their own post', true, { ...author, user_id: 'member-1' }, [{ post_id: 'post-1' }], []],
     ['the like already existed', true, author, [], []],
     ['a like is withdrawn', false, author, [{ post_id: 'post-1' }], []],
-    ['a notice is unread or recent', true, author, [{ post_id: 'post-1' }], [{ id: 'n-1' }]]
+    ['a notice is unread or recent, or one member blocked the other', true, author, [{ post_id: 'post-1' }], [{ silenced: 1 }]]
   ])('stays silent when %s', async (_case, liked, post, changed, recent) => {
     query.mockImplementation(async (text: string) =>
       text.includes('FROM wall_posts') ? [post] : text.includes('COUNT(*)') ? [{ count: 1 }] : text.includes('FROM notifications') ? recent : changed)
     await setWallPostLike({ postId: 'post-1', liked })
     expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('checks blocks in both directions with the real liker', async () => {
+    query.mockResolvedValueOnce([author]).mockResolvedValueOnce([{ post_id: 'post-1' }]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ count: 1 }])
+    await setWallPostLike({ postId: 'post-1', liked: true })
+    expect(query.mock.calls[2][0]).toContain('(blocker_id = $1 AND blocked_id = $3) OR (blocker_id = $3 AND blocked_id = $1)')
+    expect(query.mock.calls[2][1]).toEqual(['author-1', 'post-1', 'member-1'])
   })
 
   it('keeps the like when the notice fails', async () => {
